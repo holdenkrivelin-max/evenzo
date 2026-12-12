@@ -8,6 +8,7 @@ import type { AreaRead, ExpertId, FloorPayload, ItemTag, SwapRead, TradeExpertsR
 import { bandLabel } from '@/lib/traderead'
 import { TradeReadCard } from './trade-read'
 import { PlatformCountsCard } from './platform-counts'
+import { FutureBlueprint } from './future-blueprint'
 import { cn } from '@/lib/utils'
 import { Field, SectionTitle, inputClass } from './bits'
 import { ItemTagCard } from './item-tag'
@@ -323,6 +324,8 @@ export function AskView({
           </li>
         ))}
       </ol>
+
+      <FutureBlueprint />
     </div>
   )
 }

@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { LiveDot, Pct, SectionTitle, Trend } from './bits'
 import { FloorQueueStrip } from './queue-view'
 import { PlatformCountsStrip } from './platform-counts'
+import { FutureBlueprintFloorCard } from './future-blueprint'
 import { BusinessBadge, isBusinessTrader } from './business-badge'
 import { ItemTagCard } from './item-tag'
 import type { ItemTag } from '@/lib/types'
@@ -24,7 +25,7 @@ const FEED_VERB: Record<FeedEvent['kind'], string> = {
   completed: 'swapped',
 }
 
-export function FloorView({ floor, onOpenCounts, onOffer, canOffer = false, busyId }: { floor: FloorPayload; onOpenCounts?: () => void; onOffer?: (item: ItemTag) => void; canOffer?: boolean; busyId?: string | null }) {
+export function FloorView({ floor, onOpenCounts, onOpenBlueprint, onOffer, canOffer = false, busyId }: { floor: FloorPayload; onOpenCounts?: () => void; onOpenBlueprint?: () => void; onOffer?: (item: ItemTag) => void; canOffer?: boolean; busyId?: string | null }) {
   const [range, setRange] = useState<'week' | 'month'>('week')
   const [who, setWho] = useState<PeopleFilter>('all')
   const pass = (t: { accountType?: 'individual' | 'business'; kind?: string }) => who === 'all' || (who === 'business') === isBusinessTrader(t)
@@ -54,6 +55,8 @@ export function FloorView({ floor, onOpenCounts, onOffer, canOffer = false, busy
       </p>
 
       <FloorQueueStrip />
+
+      {onOpenBlueprint && <FutureBlueprintFloorCard onOpen={onOpenBlueprint} />}
 
       <section aria-label="Who is trading" data-testid="floor-filter" className="mx-4 flex flex-col gap-2">
         <p data-testid="floor-welcome" className="text-sm font-medium text-foreground">Individuals, local shops, brands, studios &amp; showrooms—everyone who trades is welcome on the Evenzo Showroom Floor.</p>

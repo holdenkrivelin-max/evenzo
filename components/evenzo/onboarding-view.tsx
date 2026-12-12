@@ -189,6 +189,13 @@ function Tour({ step, setStep, go, signedIn, onClose }: { step: number; setStep:
             <li key={p} className="flex gap-2"><BadgeCheck className="mt-0.5 size-4 shrink-0 text-live" aria-hidden="true" /><span>{p}</span></li>
           ))}
         </ul>
+        {last && (
+          <div data-testid="tour-blueprint-callout" className="flex flex-col items-start gap-2 rounded-xl border-2 border-value/60 bg-value/10 p-3">
+            <span className="inline-flex items-center rounded-full border border-value/60 bg-value/15 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-value">Blueprint · Coming with Licensed Partners</span>
+            <p className="text-sm font-bold leading-snug">What&apos;s Next on Evenzo: Future Asset Swaps Blueprint</p>
+            <p className="text-sm leading-relaxed text-soft">Stocks, Crypto (Bitcoin) &amp; Currencies — instant swaps as simple as trading a $20 for two $10s, coming with licensed partners. Find it on the Trade Read (Ask) tab and on the Live Floor.</p>
+          </div>
+        )}
         <div className="mt-auto grid grid-cols-5 gap-1.5 pt-2" aria-hidden="true">
           {TOUR.map((t, i) => (
             <span key={t.title} className={cn('h-1.5 rounded-full', i <= step ? 'bg-value' : 'bg-secondary')} />

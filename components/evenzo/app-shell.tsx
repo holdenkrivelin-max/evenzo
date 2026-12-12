@@ -85,6 +85,17 @@ export function AppShell() {
     setTab('ask')
     window.scrollTo({ top: 0 })
   }, [])
+  const openBlueprint = useCallback(() => {
+    setTab('ask')
+    // The Ask view mounts after this render; retry briefly until the blueprint card exists, then scroll to it.
+    let tries = 0
+    const scroll = () => {
+      const el = document.getElementById('future-blueprint')
+      if (el) return el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      if (++tries < 40) window.setTimeout(scroll, 50)
+    }
+    window.setTimeout(scroll, 50)
+  }, [])
   const openSearch = useCallback((category: CategoryId | null, micro: MicroId | null) => {
     setFilter({ category, micro })
     setQuery('')
@@ -204,7 +215,7 @@ export function AppShell() {
                 <span className="font-mono text-xs text-value">{floor.wants.length} wanted</span>
               </button>
             </div>
-            <FloorView floor={floor} onOpenCounts={() => go('ask')} onOffer={offer} canOffer={floor.myItems.some((i) => i.status === 'available')} busyId={busyId} />
+            <FloorView floor={floor} onOpenCounts={() => go('ask')} onOpenBlueprint={openBlueprint} onOffer={offer} canOffer={floor.myItems.some((i) => i.status === 'available')} busyId={busyId} />
           </>
         )}
         {floor && tab === 'search' && (
