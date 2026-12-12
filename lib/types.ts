@@ -274,6 +274,7 @@ export interface FloorPayload {
   dropStats: { closed: number; piecesMoved: number }
   valueRead: { bands: TradeBands; baselines: ValueBaselines; timing: TimingSample[]; choices: ChoiceBands; dropLinks: DropLinkStats }
   queue: QueueView
+  platform: PlatformCounts
   serverTime: number
 }
 
@@ -626,4 +627,31 @@ export interface QueueLineView {
 export interface QueueView {
   lines: QueueLineView[]
   mine: QueueTicketView[]
+}
+
+export interface PlatformWindow {
+  trades: number
+  tradersActive: number
+  tradersJoined: number
+  itemsListed: number
+  offersSent: number
+}
+export interface PlatformPeriod {
+  label: string
+  date?: string
+  trades: number
+  tradersJoined: number
+  tradersActive: number
+  itemsListed: number
+}
+export type PlatformWindowKey = 'today' | 'week' | 'month' | 'all'
+export interface PlatformCounts {
+  asOf: number
+  timeZone: 'America/New_York'
+  tradersTotal: number
+  tradersVerified: number
+  windows: Record<PlatformWindowKey, PlatformWindow & { label: string; note: string }>
+  daily: PlatformPeriod[]
+  weekly: PlatformPeriod[]
+  monthly: PlatformPeriod[]
 }

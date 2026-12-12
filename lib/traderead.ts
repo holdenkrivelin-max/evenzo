@@ -3,7 +3,7 @@
 // value-gap band — it is never invented: with fewer than MIN_ANSWERED answered offers it stays empty and says so.
 import type { CategoryId } from './catalog'
 import { getCategory, getMicro } from './catalog'
-import type { ChoiceBands, ChoiceRead, ChoiceRow, DropLinkStats, FullTradeTime, GapBand, ItemTag, QueueView, StampType, TimeStat, TimingSample, TradeBands, TradeRead, TradeTimeStats, TradeUpRead, TradeUpRow, ValueBaselines } from './types'
+import type { PlatformCounts, PlatformPeriod, PlatformWindow, ChoiceBands, ChoiceRead, ChoiceRow, DropLinkStats, FullTradeTime, GapBand, ItemTag, QueueView, StampType, TimeStat, TimingSample, TradeBands, TradeRead, TradeTimeStats, TradeUpRead, TradeUpRow, ValueBaselines } from './types'
 import { SLOT_MINUTES } from './queue'
 
 export const MIN_ANSWERED = 3
@@ -302,5 +302,93 @@ export function tradeUpPaths(input: {
     hi,
     rows: rows.slice(0, input.limit ?? 6),
     empty: rows.length ? null : 'Nothing up on the floor or in Drops is valued ' + lo + '–' + hi + ' (about ' + TRADE_UP_MIN + '%–' + TRADE_UP_MAX + '% above your ref ' + yourRef + ') right now. Nothing is made up — check back as new pieces go up.',
+  }
+}
+
+// ---------- Platform Trades & Traders counter: strictly real timestamps in America/New_York, 0 when nothing happened ----------
+export interface PlatformInput {
+  traders: { id: string; joinedAt: number; verified: boolean }[]
+  items: { ownerId: string; at: number }[]
+  offers: { fromId: string; at: number }[]
+  /** Every completed trade (completed offer, Clear-Out lot swap, Drop swap) with both traders. */
+  trades: { at: number; ids: string[] }[]
+}
+const NY_TZ = 'America/New_York'
+const NY_PARTS = new Intl.DateTimeFormat('en-US', { timeZone: NY_TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+function nyParts(ts: number) {
+  const p: Record<string, number> = {}
+  for (const x of NY_PARTS.formatToParts(new Date(ts))) if (x.type !== 'literal') p[x.type] = Number(x.value)
+  return { y: p.year, m: p.month, d: p.day, h: p.hour, mi: p.minute, s: p.second }
+}
+const nyOffset = (ts: number) => {
+  const p = nyParts(ts)
+  return Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi, p.s) - Math.floor(ts / 1000) * 1000
+}
+/** UTC ms of midnight America/New_York on the given calendar date (month 1-12, days may overflow). */
+export function nyMidnight(y: number, m: number, d: number) {
+  const base = Date.UTC(y, m - 1, d)
+  let t = base - nyOffset(base)
+  t = base - nyOffset(t)
+  return t
+}
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+function periodOf(input: PlatformInput, from: number, to: number): PlatformWindow {
+  const inside = (at: number) => at >= from && at < to
+  const active = new Set<string>()
+  const joined = new Set<string>()
+  for (const t of input.traders) if (inside(t.joinedAt)) { joined.add(t.id); active.add(t.id) }
+  let itemsListed = 0
+  for (const i of input.items) if (inside(i.at)) { itemsListed++; active.add(i.ownerId) }
+  let offersSent = 0
+  for (const o of input.offers) if (inside(o.at)) { offersSent++; active.add(o.fromId) }
+  let trades = 0
+  for (const x of input.trades) if (inside(x.at)) { trades++; for (const id of x.ids) active.add(id) }
+  return { trades, tradersActive: active.size, tradersJoined: joined.size, itemsListed, offersSent }
+}
+const slim = (label: string, w: PlatformWindow, date?: string): PlatformPeriod => ({ label, ...(date ? { date } : {}), trades: w.trades, tradersJoined: w.tradersJoined, tradersActive: w.tradersActive, itemsListed: w.itemsListed })
+
+export function platformCounts(input: PlatformInput, now: number): PlatformCounts {
+  const DAY = 86_400_000
+  const n = nyParts(now)
+  const todayStart = nyMidnight(n.y, n.m, n.d)
+  const end = now + 1
+  const win = (from: number, label: string, note: string) => ({ ...periodOf(input, from, end), label, note })
+  const daily: PlatformPeriod[] = []
+  for (let k = 6; k >= 0; k--) {
+    const s = nyMidnight(n.y, n.m, n.d - k)
+    const e = k === 0 ? end : nyMidnight(n.y, n.m, n.d - k + 1)
+    const p = nyParts(s + 12 * 3_600_000)
+    const label = k === 0 ? 'Today' : k === 1 ? 'Yesterday' : new Intl.DateTimeFormat('en-US', { timeZone: NY_TZ, weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(s + 12 * 3_600_000))
+    daily.push(slim(label, periodOf(input, s, e), p.y + '-' + pad2(p.m) + '-' + pad2(p.d)))
+  }
+  const weekly: PlatformPeriod[] = []
+  for (let k = 3; k >= 0; k--) {
+    const to = k === 0 ? end : now - k * 7 * DAY
+    const from = now - (k + 1) * 7 * DAY
+    weekly.push(slim(k === 0 ? 'Last 7 days' : k === 1 ? '7–14 days ago' : (k * 7) + '–' + ((k + 1) * 7) + ' days ago', periodOf(input, from, to)))
+  }
+  const monthly: PlatformPeriod[] = []
+  for (let k = 5; k >= 0; k--) {
+    const s = nyMidnight(n.y, n.m - k, 1)
+    const e = k === 0 ? end : nyMidnight(n.y, n.m - k + 1, 1)
+    const p = nyParts(s + 12 * 3_600_000)
+    monthly.push(slim(MON[p.m - 1] + ' ' + p.y, periodOf(input, s, e)))
+  }
+  return {
+    asOf: now,
+    timeZone: NY_TZ,
+    tradersTotal: input.traders.length,
+    tradersVerified: input.traders.filter((t) => t.verified).length,
+    windows: {
+      today: win(todayStart, 'Today', 'Since midnight New York time'),
+      week: win(now - 7 * DAY, 'This week', 'Last 7 days'),
+      month: win(now - 30 * DAY, 'This month', 'Last 30 days'),
+      all: win(0, 'All time', 'Since Evenzo began'),
+    },
+    daily,
+    weekly,
+    monthly,
   }
 }

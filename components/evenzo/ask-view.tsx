@@ -7,6 +7,7 @@ import { send, timeAgo } from '@/lib/floor-client'
 import type { AreaRead, ExpertId, FloorPayload, ItemTag, SwapRead, TradeExpertsResult, TradeRead, ValueRange } from '@/lib/types'
 import { bandLabel } from '@/lib/traderead'
 import { TradeReadCard } from './trade-read'
+import { PlatformCountsCard } from './platform-counts'
 import { cn } from '@/lib/utils'
 import { Field, SectionTitle, inputClass } from './bits'
 import { ItemTagCard } from './item-tag'
@@ -123,6 +124,12 @@ export function AskView({
 
   return (
     <div className="flex flex-col gap-4 py-4">
+      {floor && (
+        <div className="flex flex-col gap-2 px-4">
+          <h2 className="text-lg font-semibold">Trade Read</h2>
+          <PlatformCountsCard platform={floor.platform} />
+        </div>
+      )}
       <div className="flex flex-col gap-3 px-4">
         <h2 className="text-lg font-semibold">Trade Experts</h2>
         <div role="tablist" aria-label="Choose a trade expert" className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-card p-1">

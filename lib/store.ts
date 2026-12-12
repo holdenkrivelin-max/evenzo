@@ -21,6 +21,7 @@ import {
   type TraderKind,
 } from './catalog'
 import type {
+  PlatformCounts,
   CategoryStat,
   FeedEvent,
   FeedParty,
@@ -61,7 +62,7 @@ import type {
   QueueView,
 } from './types'
 import { SLOT_MINUTES, advanceQueues, isActiveTicket, lineOf, nextCode, queueKey, waitMinutes } from './queue'
-import { bandOf, gapPctOf, tradeUpPaths } from './traderead'
+import { bandOf, gapPctOf, platformCounts, tradeUpPaths } from './traderead'
 import * as db from './db'
 import { similarity, MATCH_THRESHOLD, type Fingerprint, type PhotoPurpose } from './photos'
 
@@ -1980,6 +1981,23 @@ function coachingFor(item: Item, stat: CategoryStat, offersReceived: number) {
   return tips
 }
 
+/** Real platform counts from actual timestamps: completed offers, Clear-Out lot swaps and Drop swaps; traders by join time. */
+export function getPlatformCounts(now = Date.now()): PlatformCounts {
+  const trades: { at: number; ids: string[] }[] = []
+  for (const o of state.offers.values()) if (o.status === 'accepted' && o.completedAt) trades.push({ at: o.completedAt, ids: [o.fromId, o.toId] })
+  for (const l of state.lots.values()) if (l.completedAt) trades.push({ at: l.completedAt, ids: [l.ownerId, l.takerId] })
+  for (const d of state.drops.values()) for (const e of d.edges) if (e.doneAt) trades.push({ at: e.doneAt, ids: [e.fromId, e.toId] })
+  return platformCounts(
+    {
+      traders: [...state.traders.values()].map((t) => ({ id: t.id, joinedAt: t.joinedAt, verified: !!t.verified })),
+      items: [...state.items.values()].map((i) => ({ ownerId: i.ownerId, at: i.createdAt })),
+      offers: [...state.offers.values()].map((o) => ({ fromId: o.fromId, at: o.createdAt })),
+      trades,
+    },
+    now,
+  )
+}
+
 export function getFloor(viewerId: string | null): FloorPayload {
   reopenExpiredStoops()
   tickDrops()
@@ -2096,9 +2114,8 @@ export function getFloor(viewerId: string | null): FloorPayload {
   const dayTotal = categories.reduce((s, c) => s + c.day, 0)
   const weekTotal = categories.reduce((s, c) => s + c.week, 0)
   const monthTotal = categories.reduce((s, c) => s + c.month, 0)
-  const tradesThisWeek =
-    [...state.offers.values()].filter((o) => o.status === 'accepted' && o.completedAt && now - o.completedAt <= WEEK_MS).length +
-    [...state.drops.values()].reduce((s, d) => s + d.edges.filter((e) => e.doneAt && now - e.doneAt <= WEEK_MS).length, 0)
+  const platform = getPlatformCounts(now)
+  const tradesThisWeek = platform.windows.week.trades
 
   return {
     me: viewer ? summarize(viewer, now) : null,
@@ -2118,6 +2135,7 @@ export function getFloor(viewerId: string | null): FloorPayload {
     ...clearOutBoard(viewerId, now, tagFor),
     ...dropBoard(viewerId, now, tagFor),
     queue: queueBoard(viewerId, now),
+    platform,
     valueRead: { bands: computeTradeBands(), baselines: computeBaselines(now), timing: computeTiming(), choices: computeChoiceBands(), dropLinks: computeDropLinkStats() },
     serverTime: now,
   }

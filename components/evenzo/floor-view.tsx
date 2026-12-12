@@ -8,6 +8,7 @@ import type { FeedEvent, FloorPayload } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { LiveDot, Pct, SectionTitle, Trend } from './bits'
 import { FloorQueueStrip } from './queue-view'
+import { PlatformCountsStrip } from './platform-counts'
 
 const FEED_VERB: Record<FeedEvent['kind'], string> = {
   listed: 'put up',
@@ -18,7 +19,7 @@ const FEED_VERB: Record<FeedEvent['kind'], string> = {
   completed: 'swapped',
 }
 
-export function FloorView({ floor }: { floor: FloorPayload }) {
+export function FloorView({ floor, onOpenCounts }: { floor: FloorPayload; onOpenCounts?: () => void }) {
   const [range, setRange] = useState<'week' | 'month'>('week')
   const top = [...floor.stats.categories]
     .filter((c) => c[range] > 0)
@@ -27,6 +28,8 @@ export function FloorView({ floor }: { floor: FloorPayload }) {
 
   return (
     <div className="flex flex-col gap-6 py-4">
+      <PlatformCountsStrip platform={floor.platform} onOpen={onOpenCounts} />
+
       <dl className="grid grid-cols-3 gap-2 px-4">
         <Count label="Online now" value={floor.counts.tradersOnline} tone="live" />
         <Count label="Items up" value={floor.counts.itemsListed} tone="offer" />
