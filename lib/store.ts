@@ -28,6 +28,7 @@ import type {
   OfferAction,
   OfferView,
   TraderSummary,
+  WantView,
 } from './types'
 import * as db from './db'
 import { similarity, MATCH_THRESHOLD, type Fingerprint, type PhotoPurpose } from './photos'
@@ -106,6 +107,7 @@ interface FloorState {
   offers: Map<string, Offer>
   photos: Map<string, PhotoMeta>
   feed: FeedEvent[]
+  wants: Map<string, Want>
 }
 
 const globalForFloor = globalThis as unknown as { __evenzoFloor?: FloorState }
@@ -116,7 +118,92 @@ const state: FloorState = (globalForFloor.__evenzoFloor ??= {
   offers: new Map(),
   photos: new Map(),
   feed: [],
+  wants: new Map(),
 })
+
+// ---------- The Wanted Board ----------
+interface WantMatch { itemId: string; at: number; offered: boolean; lookUntil?: number | null }
+interface Want {
+  id: string
+  traderId: string
+  title: string
+  category: CategoryId
+  micro: MicroId
+  neighborhood: NeighborhoodId
+  createdAt: number
+  status: 'open' | 'closed'
+  firstLookUntil: number | null
+  matches: WantMatch[]
+}
+const FIRST_LOOK_MS = 10 * 60_000
+const WANT_STOP = new Set(['the', 'and', 'for', 'with', 'any', 'looking', 'want', 'wanted', 'need', 'set', 'pair', 'some', 'old'])
+const wantWords = (s: string) =>
+  s.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !WANT_STOP.has(w))
+  .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
+
+/** Beck's match: same micro category and a shared word, or the wanted words all appear in the item title. */
+function wantMatchesItem(w: Want, item: Item) {
+  const ww = wantWords(w.title)
+  const iw = new Set(wantWords(`${item.title} ${getMicro(item.micro)?.name ?? ''}`))
+  const shared = ww.filter((x) => iw.has(x)).length
+  if (ww.length && shared === ww.length) return true
+  return w.micro === item.micro && (ww.length === 0 || shared > 0)
+}
+
+function heldForFirstLook(item: Item, viewerId: string | null, now: number) {
+  let held = false
+  for (const w of state.wants.values()) {
+    if (w.status !== 'open') continue
+    const m = w.matches.find((x) => x.itemId === item.id)
+    if (!m || m.offered || !m.lookUntil || m.lookUntil <= now) continue
+    if (w.traderId === viewerId) return false
+    held = true
+  }
+  return held
+}
+
+function matchNewItemToWants(item: Item) {
+  const now = Date.now()
+  let matched = false
+  for (const w of [...state.wants.values()].sort((a, b) => a.createdAt - b.createdAt)) {
+    if (w.status !== 'open' || w.traderId === item.ownerId) continue
+    if (!wantMatchesItem(w, item)) continue
+    w.matches.push({ itemId: item.id, at: now, offered: false, lookUntil: now + FIRST_LOOK_MS })
+    matched = true
+  }
+  return matched
+}
+
+export function addWant(traderId: string, input: Record<string, unknown>) {
+  const me = requireVerified(state.traders.get(traderId))
+  const title = cleanText(input.title, 'What you are looking for', 60, true)
+  if (input.category !== undefined && input.category !== '' && !isCategoryId(input.category)) throw new FloorError('Unknown category')
+  const placement = classifyItem(title, me.kind, typeof input.category === 'string' ? input.category : undefined)
+  const micro = typeof input.micro === 'string' && getMicro(input.micro) ? (input.micro as MicroId) : placement.micro
+  const category = getMicro(micro)!.category
+  const neighborhood = isNeighborhoodId(input.neighborhood) ? input.neighborhood : me.neighborhood
+  const open = [...state.wants.values()].filter((w) => w.traderId === traderId && w.status === 'open')
+  if (open.length >= 20) throw new FloorError('You can have up to 20 open wants')
+  if (open.some((w) => w.title.toLowerCase() === title.toLowerCase())) throw new FloorError('You already have that want on the board', 409)
+  const now = Date.now()
+  const want: Want = { id: randomUUID(), traderId, title, category, micro, neighborhood, createdAt: now, status: 'open', firstLookUntil: null, matches: [] }
+  // Items already on the floor that match show on the want right away (no first-look hold for older listings).
+  for (const item of state.items.values()) {
+    if (item.status === 'available' && item.ownerId !== traderId && wantMatchesItem(want, item)) want.matches.push({ itemId: item.id, at: now, offered: false })
+  }
+  state.wants.set(want.id, want)
+  save()
+  return { id: want.id, category, micro, matches: want.matches.length }
+}
+
+export function closeWant(traderId: string, wantId: string) {
+  requireVerified(state.traders.get(traderId))
+  const w = state.wants.get(wantId)
+  if (!w || w.traderId !== traderId) throw new FloorError('Want not found', 404)
+  w.status = 'closed'
+  w.firstLookUntil = null
+  save()
+}
 
 // ---------- persistence: one JSON snapshot in Postgres, loaded once, saved shortly after every change ----------
 const persistG = globalThis as unknown as { __evzLoaded?: Promise<void>; __evzSaveTimer?: ReturnType<typeof setTimeout> | null }
@@ -129,6 +216,7 @@ function serialize() {
     offers: [...state.offers.values()],
     photos: [...state.photos.values()],
     feed: state.feed,
+    wants: [...state.wants.values()],
   }
 }
 export function ready() {
@@ -140,6 +228,8 @@ export function ready() {
     state.items = new Map(data.items.map((i) => [i.id, i]))
     state.offers = new Map(data.offers.map((o) => [o.id, o]))
     state.photos = new Map((data.photos ?? []).map((ph) => [ph.id, ph]))
+    state.wants = new Map((data.wants ?? []).map((w) => [w.id, w]))
+    state.wants ??= new Map()
     state.feed = data.feed ?? []
   })().catch((e) => {
     persistG.__evzLoaded = undefined
@@ -394,6 +484,8 @@ export function addItem(traderId: string, input: Record<string, unknown>) {
   item.photoId = ph.id
   item.photoAt = ph.at
   state.items.set(item.id, item)
+  // First look: holders of a matching want get the item before it circulates on the floor.
+  matchNewItemToWants(item)
   save()
   pushFeed({
     kind: 'listed',
@@ -454,6 +546,8 @@ export function createOffer(traderId: string, input: Record<string, unknown>) {
     history: [{ by: from.id, action: 'offered', at: now, meetAt }],
   }
   state.offers.set(offer.id, offer)
+  // Once a wanter has made their offer, the item circulates on the floor as usual.
+  for (const w of state.wants.values()) for (const m of w.matches) if (m.itemId === toItem.id) m.offered = true
   save()
   pushFeed({
     kind: 'offered',
@@ -845,7 +939,7 @@ export function getFloor(viewerId: string | null): FloorPayload {
 
   const available = [...state.items.values()].filter((i) => i.status === 'available')
   const directory = evenDistribute(
-    available.filter((i) => i.ownerId !== viewerId),
+    available.filter((i) => i.ownerId !== viewerId && !heldForFirstLook(i, viewerId, now)),
     now,
   ).map((i) => tagFor(i))
 
@@ -920,8 +1014,43 @@ export function getFloor(viewerId: string | null): FloorPayload {
       itemsListed: available.length,
       tradesThisWeek,
     },
+    ...wantedBoard(viewerId, now, tagFor),
     serverTime: now,
   }
+}
+
+function wantedBoard(viewerId: string | null, now: number, tagFor: (i: Item, c?: boolean) => ItemTag) {
+  const viewer = viewerId ? state.traders.get(viewerId) ?? null : null
+  const view = (w: Want): WantView => {
+    const t = state.traders.get(w.traderId)!
+    const live = w.matches
+      .map((m) => ({ m, item: state.items.get(m.itemId) }))
+      .filter((x) => x.item && x.item.status === 'available')
+    return {
+      id: w.id,
+      title: w.title,
+      category: w.category,
+      micro: w.micro,
+      neighborhood: w.neighborhood,
+      createdAt: w.createdAt,
+      trader: summarize(t, now),
+      distanceMi: viewer ? Math.round(milesBetween(viewer.neighborhood, w.neighborhood) * 10) / 10 : 0,
+      mine: w.traderId === viewerId,
+      matches: live.map((x) => ({ item: tagFor(x.item!), at: x.m.at, offered: x.m.offered })),
+      firstLook: w.matches.some((m) => !!m.lookUntil && m.lookUntil > now && !m.offered),
+    }
+  }
+  const open = [...state.wants.values()].filter((w) => w.status === 'open').sort((a, b) => b.createdAt - a.createdAt)
+  const wants = open.map(view)
+  const myWants = wants.filter((w) => w.mine)
+  // Items I hold that someone else wants — seen before I ever think of tossing them.
+  const wantedFromMe = viewerId
+    ? [...state.items.values()]
+        .filter((i) => i.ownerId === viewerId && i.status === 'available')
+        .map((i) => ({ item: tagFor(i), wants: open.filter((w) => w.traderId !== viewerId && wantMatchesItem(w, i)).map(view) }))
+        .filter((x) => x.wants.length > 0)
+    : []
+  return { wants, myWants, wantedFromMe }
 }
 
 /** Real pairings: for completed swaps where one side was in this micro category, what the other side was. */

@@ -17,8 +17,9 @@ import { OffersView } from './offers-view'
 import { PlusView } from './plus-view'
 import { SearchView, type Filter } from './search-view'
 import { LiveDot } from './bits'
+import { WantedView } from './wanted-view'
 
-type Tab = 'floor' | 'search' | 'plus' | 'offers' | 'ask'
+type Tab = 'floor' | 'search' | 'plus' | 'offers' | 'ask' | 'wanted'
 
 export function AppShell() {
   const { data: floor, error, mutate } = useFloor()
@@ -47,7 +48,7 @@ export function AppShell() {
     window.scrollTo({ top: 0 })
   }
 
-  async function offer(item: ItemTag) {
+  async function offer(item: ItemTag, _wantId?: string) {
     if (!me) return setJoinOpen(true)
     if (!me.tagVerified) return setVerifyOpen(true)
     setBusyId(item.id)
@@ -127,13 +128,31 @@ export function AppShell() {
           </p>
         )}
         {!floor && !error && <p className="p-8 text-center text-sm text-muted-foreground">Opening the floor…</p>}
-        {floor && tab === 'floor' && <FloorView floor={floor} />}
+        {floor && tab === 'floor' && (
+          <>
+            <div className="flex flex-col gap-2 px-4 pt-4">
+              {floor.myWants.some((w) => w.matches.some((m) => !m.offered)) && (
+                <button type="button" onClick={() => go('wanted')} className="min-h-12 rounded-xl border border-live/50 bg-live/10 px-4 text-left text-sm font-semibold text-live">
+                  Beck found a match for your want — first read, one-tap offer →
+                </button>
+              )}
+              <button type="button" onClick={() => go('wanted')} className="flex min-h-12 items-center justify-between rounded-xl border border-border bg-card px-4 text-sm font-semibold">
+                <span>The Wanted Board</span>
+                <span className="font-mono text-xs text-value">{floor.wants.length} wanted</span>
+              </button>
+            </div>
+            <FloorView floor={floor} />
+          </>
+        )}
         {floor && tab === 'search' && (
           <SearchView floor={floor} query={query} setQuery={setQuery} filter={filter} setFilter={setFilter} onOffer={offer} busyId={busyId} />
         )}
         {floor && tab === 'plus' && <PlusView floor={floor} onPosted={refresh} onNeedVerify={() => setVerifyOpen(true)} />}
         {floor && tab === 'offers' && <OffersView floor={floor} onChange={refresh} />}
         {tab === 'ask' && <AskView />}
+        {floor && tab === 'wanted' && (
+          <WantedView floor={floor} onChange={refresh} onOffer={offer} onNeedJoin={() => setJoinOpen(true)} onNeedVerify={() => setVerifyOpen(true)} busyId={busyId} />
+        )}
       </main>
 
       {toast && (

@@ -129,5 +129,22 @@ export interface FloorPayload {
     movers: NeighborhoodMover[]
   }
   counts: { tradersOnline: number; itemsListed: number; tradesThisWeek: number }
+  wants: WantView[]
+  myWants: WantView[]
+  wantedFromMe: { item: ItemTag; wants: WantView[] }[]
   serverTime: number
+}
+
+export interface WantView {
+  id: string
+  title: string
+  category: CategoryId
+  micro: MicroId
+  neighborhood: NeighborhoodId
+  createdAt: number
+  trader: TraderSummary
+  distanceMi: number
+  mine: boolean
+  matches: { item: ItemTag; at: number; offered: boolean }[]
+  firstLook: boolean
 }
