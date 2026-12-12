@@ -108,22 +108,45 @@ function micro(id: string, name: string, words: string) {
 export const CATEGORIES = [
   {
     id: 'cards',
-    name: 'Collectibles, Toys, Dolls & Trading Cards',
+    name: 'Collectible Toys, Action Figures, Funko Pop!, Dolls & Trading Cards',
     search: 'trading card shop',
     micros: [
-      micro('funko', 'Funko Pops', 'funko funko-pop funko-pops pop-vinyl'),
+      micro('funko', 'Funko Pop! (Pop Funko — Vinyl Figures, Chases, Exclusives & Sealed)', 'funko funko-pop funko-pops pop-vinyl pop-funko funko-pop-vinyl funko-soda bitty-pop pop-figure pop-figures funko-chase funko-exclusive'),
       micro('pokemon-cards', 'Pokémon Cards (Old & New — Single Cards, Decks & Sealed Packs/Boxes/ETBs)', 'pokemon pokemon-card pokemon-cards pokemon-deck pokemon-pack booster-pack etb elite-trainer-box vintage-pokemon wotc charizard pikachu holo-pokemon pokemon-trading-cards pokemon-tcg pokemon-collection pokemon-binder pokemon-lot'),
       micro('yugioh-cards', 'Yu-Gi-Oh! Cards (Single Cards, Decks & Sealed Packs/Boxes)', 'yugioh yu-gi-oh yugioh-card yugioh-cards yugioh-deck yugioh-pack structure-deck duel-monsters blue-eyes dark-magician yugioh-trading-cards yugioh-collection yugioh-binder yugioh-lot'),
       micro('mtg-cards', 'Magic: The Gathering / MTG (Single Cards, Decks & Sealed Packs/Boxes)', 'magic-the-gathering mtg mtg-card mtg-cards mtg-deck commander-deck mtg-pack draft-booster collector-booster magic-the-gathering-cards magic-cards mtg-collection mtg-binder mtg-lot'),
-      micro('hero-figures', 'DC & Marvel Action Figures & Figurines', 'dc marvel batman superman spider-man spiderman avengers action-figure action-figures figurine figurines marvel-legends statue'),
+      micro('hero-figures', 'Marvel, DC, Batman, Spider-Man & Superhero Figures, Statues & Figurines', 'dc marvel batman superman spider-man spiderman avengers action-figure action-figures figurine figurines marvel-legends statue superhero superheroes superhero-figure superhero-figures superhero-statue superhero-statues hero-figure hero-figures iron-man captain-america hulk thor x-men deadpool wolverine joker justice-league dc-comics marvel-comics'),
       micro('dolls', 'Barbie & American Girl Dolls', 'barbie american-girl doll dolls dollhouse cabbage-patch bratz monster-high'),
-      micro('lego', 'LEGO & Building Sets', 'lego legos building-set building-blocks mega-bloks k-nex duplo lincoln-logs'),
-      micro('collectibles', 'Collectibles & Memorabilia', 'trading-cards collectible collectibles memorabilia autograph autographed pin pins stamp stamps souvenir keepsake'),
-      micro('toys-figures', 'Vintage Toys & Action Figures', 'action-figure figure figures vintage-toy hot-wheels diecast lego-minifigure transformers transformer gi-joe'),
+      micro('lego', 'LEGO & Collector Sets', 'lego legos building-set building-blocks mega-bloks k-nex duplo lincoln-logs lego-set lego-sets collector-set collector-sets lego-star-wars lego-technic lego-ideas lego-creator'),
+      micro('collectibles', 'Collectibles & Memorabilia', 'trading-cards collectible collectibles memorabilia pin pins stamp stamps souvenir keepsake'),
+      micro('toys-figures', 'Vintage & Sealed Collector Toys & Action Figures', 'action-figure figure figures vintage-toy hot-wheels diecast lego-minifigure transformers transformer gi-joe sealed-toy sealed-toys moc mint-on-card carded vintage-toys he-man masters-of-the-universe tmnt ninja-turtles star-wars-figures kenner collector-toy collector-toys'),
       micro('sports-cards', 'Sports Cards & Full Card Collections (Binders, Lots, Graded Slabs — PSA/BGS/CGC, Baseball, Basketball, Football, Hockey, Soccer)', 'baseball basketball football hockey soccer topps panini prizm rookie sports-card sports-cards baseball-card baseball-cards basketball-card basketball-cards football-card football-cards hockey-card hockey-cards soccer-card soccer-cards rookie-card rookie-cards card-collection card-collections card-binder card-binders card-lot card-lots card-bundle card-bundles card-set card-sets full-set collection-lot graded-card graded-cards graded-slab graded-slabs psa bgs cgc sgc'),
       micro('tcg', 'One Piece, Lorcana & All Other TCGs (Single Cards, Decks, Lots & Sealed Packs/Boxes)', 'lorcana disney-lorcana one-piece one-piece-card one-piece-cards digimon flesh-and-blood dragon-ball-super star-wars-unlimited tcg ccg collectible-card-game tcg-collection tcg-lot tcg-binder booster'),
       micro('graded', 'Graded slabs (PSA / BGS / CGC)', 'psa bgs cgc sgc graded slab slabs graded-slab psa-graded'),
       micro('sealed', 'Sealed boxes & packs', 'booster-box elite-trainer-box etb display-box blister-pack'),
+      micro('fig-capcom', 'Capcom, Anime & Gaming Figurines (Marvel vs. Capcom, Street Fighter, Resident Evil, Mega Man, Dragon Ball, Bandai)', 'capcom marvel-capcom marvel-vs-capcom street-fighter resident-evil mega-man monster-hunter anime-figure anime-figures anime-figurine anime-figurines gaming-figure gaming-figures bandai figuarts nendoroid good-smile dragon-ball-figure naruto-figure'),
+      micro('fig-premium', 'Hot Toys, Sideshow, NECA, McFarlane & Premium Collector Figures', 'hot-toys sideshow sideshow-collectibles neca mcfarlane mcfarlane-toys gentle-giant prime-1 mezco sixth-scale 1-6-scale premium-figure collector-figure collector-figures'),
+      micro('fig-plush', 'Plush & Limited Collector Editions', 'plush plushie plushies stuffed-animal stuffed-animals squishmallow squishmallows beanie-babies beanie-baby build-a-bear steiff limited-collector-edition collector-edition limited-collector-editions'),
+    ],
+  },
+  {
+    id: 'sports-memorabilia',
+    name: 'Sports Memorabilia & Jerseys',
+    search: 'sports memorabilia shop',
+    micros: [
+      micro('sm-nba', 'NBA Jerseys', 'nba nba-jersey nba-jerseys basketball-jersey basketball-jerseys swingman nba-swingman lakers celtics knicks nets bulls warriors lebron kobe nba-mitchell-ness'),
+      micro('sm-nfl', 'NFL Jerseys', 'nfl nfl-jersey nfl-jerseys football-jersey football-jerseys cowboys eagles patriots chiefs packers steelers 49ers broncos nfl-mitchell-ness'),
+      micro('sm-soccer', 'Soccer Jerseys', 'soccer-jersey soccer-jerseys soccer-kit soccer-kits football-kit futbol mls premier-league fifa barcelona real-madrid manchester-united arsenal liverpool inter-miami messi ronaldo world-cup'),
+      micro('sm-lacrosse', 'Lacrosse Jerseys & Gear', 'lacrosse lacrosse-jersey lacrosse-jerseys lacrosse-stick lacrosse-sticks lacrosse-gloves lacrosse-helmet lacrosse-pads lacrosse-goalie lax crosse stick sticks'),
+      micro('sm-mlb', 'MLB Jerseys', 'mlb mlb-jersey mlb-jerseys baseball-jersey baseball-jerseys yankees mets dodgers red-sox cubs braves mlb-mitchell-ness'),
+      micro('sm-nhl', 'NHL Jerseys', 'nhl nhl-jersey nhl-jerseys hockey-jersey hockey-jerseys rangers islanders bruins blackhawks maple-leafs penguins nhl-mitchell-ness'),
+      micro('sm-vintage', 'Vintage & Throwback Jerseys', 'throwback throwbacks throwback-jersey throwback-jerseys vintage-jersey vintage-jerseys retro-jersey retro-jerseys mitchell-ness mitchell-and-ness hardwood-classics starter-jersey champion-jersey'),
+      micro('sm-gameworn', 'Game-Worn & Team-Issued Gear', 'game-worn game-used team-issued player-issued pro-cut authentic-jersey authentic-jerseys warm-up-jersey practice-jersey locker-room'),
+      micro('sm-autographed', 'Autographed Memorabilia (COA / Authenticated)', 'autograph autographed autographs signed-memorabilia signed-photo signed-photos signed-jersey signed-jerseys coa certificate-of-authenticity authenticated jsa psa-dna beckett-authenticated fanatics-authentic steiner-sports upper-deck-authenticated'),
+      micro('sm-signed-gear', 'Signed Balls, Helmets, Bats & Sticks', 'signed-ball signed-balls signed-baseball signed-football signed-basketball signed-helmet signed-helmets signed-bat signed-bats signed-puck signed-pucks signed-stick signed-sticks game-ball game-balls mini-helmet'),
+      micro('sm-rings-banners', 'Championship Rings & Banners', 'championship-ring championship-rings super-bowl-ring world-series-ring stanley-cup championship-banner championship-banners championship pennant pennants trophy trophies'),
+      micro('sm-tickets', 'Vintage Tickets, Programs & Bobbleheads', 'ticket-stub ticket-stubs vintage-ticket vintage-tickets game-program game-programs program programs bobblehead bobbleheads press-pass yearbook yearbooks'),
+      micro('sm-fan', 'Other Team, College & Fan Gear', 'team-jersey college-jersey high-school-jersey fan-gear team-apparel team-hat team-hats pennant-flag foam-finger jersey jerseys'),
     ],
   },
   {
@@ -151,9 +174,11 @@ export const CATEGORIES = [
   },
   {
     id: 'art',
-    name: 'Art & Paintings',
+    name: 'Art, Portraits, Framed Art & Paintings',
     search: 'art and antiques shop',
     micros: [
+      micro('art-portraits', 'Portraits & Custom / Framed Portraits', 'portrait portraits framed-portrait framed-portraits custom-portrait custom-portraits commissioned-portrait family-portrait portrait-painting portrait-drawing charcoal-portrait pet-portrait caricature self-portrait'),
+      micro('art-fine-prints', 'Fine Art Prints & Canvases', 'fine-art-print fine-art-prints art-print art-prints canvas-print canvas-prints gallery-wrap wall-canvas stretched-canvas fine-art'),
       micro('paintings', 'Original Paintings (Oil, Acrylic, Watercolor)', 'painting paintings oil acrylic watercolor gouache original mural'),
       micro('statues', 'Sculptures, Statues & Ceramics', 'statue statues sculpture sculptures bust figurine bronze ceramic ceramics pottery marble carving'),
       micro('prints', 'Framed Prints & Lithographs', 'print prints lithograph lithographs framed etching serigraph giclee'),
@@ -166,7 +191,7 @@ export const CATEGORIES = [
   },
   {
     id: 'bags-luggage',
-    name: 'Bags, Wallets, Backpacks, Handbags & Luggage',
+    name: 'Bags, Wallets, Backpacks, Handbags, Luggage & Travel Gear',
     search: 'handbag and luggage store',
     micros: [
       micro('bag-wallets', 'Wallets & Cardholders (Men\'s & Women\'s)', 'wallet wallets cardholder cardholders card-holder card-case billfold bifold trifold coin-purse money-clip passport-holder wristlet mens-wallet womens-wallet'),
@@ -175,11 +200,13 @@ export const CATEGORIES = [
       micro('bag-backpacks', 'Backpacks & Laptop Bags', 'backpack backpacks rucksack laptop-bag messenger briefcase'),
       micro('bag-crossbody', 'Crossbody, Shoulder & Clutch Bags', 'crossbody shoulder-bag clutch clutches satchel hobo fanny-pack belt-bag'),
       micro('bag-luggage', 'Suitcases, Carry-Ons & Duffels', 'bag bags suitcase suitcases luggage carry-on duffel duffle duffels trolley rimowa samsonite'),
+      micro('bag-luxury', 'Luxury Bags & Travel (Hermès, Goyard, Rimowa, Birkin & Kelly)', 'goyard rimowa hermes birkin kelly-bag luxury-bag luxury-bags designer-bag designer-bags'),
+      micro('bag-travel', 'Travel Gear, Luggage Sets, Packing Cubes & Accessories', 'luggage-set luggage-sets travel-gear packing-cubes packing-cube travel-pillow luggage-tag luggage-tags garment-bag travel-organizer toiletry-bag weekender travel-bag'),
     ],
   },
   {
     id: 'footwear',
-    name: 'Shoes & Sneakers',
+    name: 'Shoes, Sneakers, Boots & Every Kind of Footwear',
     search: 'shoe store',
     micros: [
       micro('shoe-sneakers', 'Sneakers & Limited Kicks', 'sneaker sneakers kicks trainers'),
@@ -190,19 +217,33 @@ export const CATEGORIES = [
       micro('sn-other-brands', 'Puma, New Balance, Vans, Converse, ASICS, Reebok & More', 'puma pumas new-balance nb-550 vans converse chuck-taylor chuck-taylors all-star asics gel-kayano reebok club-c saucony hoka skechers'),
       micro('sn-infant', 'Infant & Baby Sneakers (Crib Shoes, Newborn & Toddler Sneakers, Mini Jordans & AF1s)', 'infant-sneakers infant-sneaker baby-sneakers baby-sneaker crib-shoes crib-shoe newborn-shoes newborn-sneakers baby-shoes baby-shoe infant-shoes toddler-sneakers toddler-sneaker toddler-shoes mini-jordans mini-jordan toddler-jordans toddler-jordan baby-jordans infant-jordans toddler-air-force baby-booties'),
       micro('sn-kids', 'Children\'s & Youth Sneakers (Kids\', Grade-School / GS, Cleats & Everyday Kids\' Shoes)', 'kids-sneakers kids-sneaker childrens-sneakers childrens-sneaker youth-sneakers boys-sneakers girls-sneakers grade-school-sneakers grade-school gs-sneakers kids-shoes childrens-shoes youth-shoes boys-shoes girls-shoes school-shoes kids-cleats youth-cleats kids-soccer-cleats kids-jordans kids-air-force'),
-      micro('sn-vintage-designer', 'Vintage, Retro & Designer Sneakers (Men\'s, Women\'s & Kids\')', 'vintage-sneakers retro-sneakers old-school-sneakers deadstock designer-sneakers luxury-sneakers mens-sneakers womens-sneakers vintage-kicks vintage-adidas vintage-nike vintage-jordans'),
-      micro('sh-mens-boots', 'Men\'s Boots (Timberland, Chelsea, Work, Combat, Winter/Snow, Cowboy & Dress)', 'mens-boots mens-boot timberland timberlands timberland-boots work-boots work-boot combat-boots combat-boot cowboy-boots cowboy-boot dress-boots dress-boot mens-chelsea-boots mens-work-boots mens-combat-boots mens-snow-boots mens-winter-boots mens-hiking-boots mens-rain-boots mens-cowboy-boots mens-dress-boots steel-toe-boots'),
-      micro('sh-womens-boots', 'Women\'s Boots (Ankle, Knee-High, Over-the-Knee, UGG & Shearling, Chelsea, Rain, Winter & Heeled)', 'womens-boots womens-boot ankle-boots ankle-boot knee-high-boots knee-high-boot over-the-knee-boots over-the-knee-boot thigh-high-boots ugg uggs shearling-boots womens-chelsea-boots womens-rain-boots womens-winter-boots womens-snow-boots womens-ankle-boots womens-combat-boots heeled-boots heeled-boot booties'),
+      micro('sn-vintage-designer', 'Vintage, Retro & Designer Sneakers (Men\'s, Women\'s & Kids\')', 'vintage-sneakers retro-sneakers old-school-sneakers deadstock vintage-kicks vintage-adidas vintage-nike vintage-jordans'),
+      micro('sh-mens-boots', 'Men\'s Boots (Timberland, Chelsea, Work, Combat, Winter/Snow, Cowboy & Dress)', 'mens-boots mens-boot combat-boots combat-boot mens-combat-boots'),
+      micro('sh-womens-boots', 'Women\'s Boots (Ankle, Knee-High, Over-the-Knee, UGG & Shearling, Chelsea, Rain, Winter & Heeled)', 'womens-boots womens-boot ankle-boots ankle-boot knee-high-boots knee-high-boot over-the-knee-boots over-the-knee-boot thigh-high-boots womens-ankle-boots womens-combat-boots heeled-boots heeled-boot booties'),
       micro('sh-kids-boots', 'Children\'s & Toddler Boots (Rain, Snow, Winter & Everyday)', 'kids-boots kids-boot childrens-boots childrens-boot toddler-boots toddler-boot youth-boots boys-boots girls-boots kids-rain-boots kids-snow-boots kids-winter-boots childrens-rain-boots childrens-snow-boots childrens-winter-boots toddler-rain-boots toddler-snow-boots baby-boots infant-boots'),
-      micro('shoe-boots', 'Boots', 'boot boots chelsea-boots hiking-boots doc-martens'),
-      micro('shoe-dress', 'Dress Shoes & Heels', 'heels heel pumps stilettos oxford oxfords dress-shoes wedges flats womens-heels high-heels platform-heels block-heels kitten-heels dress-shoe mens-dress-shoes monk-strap ballet-flats mary-janes'),
-      micro('shoe-sandals', 'Sandals', 'sandal sandals flip-flops slides birkenstock crocs'),
-      micro('shoe-loafers', 'Loafers & Everyday Footwear', 'loafer loafers shoes shoe slip-ons slippers mules clogs everyday-shoes'),
+      micro('shoe-boots', 'Chelsea & Dress Boots', 'chelsea-boots chelsea-boot dress-boots dress-boot mens-chelsea-boots womens-chelsea-boots mens-dress-boots paddock-boots riding-boots boot boots'),
+      micro('shoe-dress', 'Dress Shoes & Oxfords (Derbys, Brogues, Monk Straps)', 'oxford oxfords dress-shoes dress-shoe mens-dress-shoes monk-strap derby derbys brogues wingtip wingtips cap-toe'),
+      micro('shoe-sandals', 'Sandals, Slides & Flip-Flops', 'sandal sandals flip-flops slides slide birkenstock birkenstocks crocs gladiator-sandals sport-sandals'),
+      micro('shoe-loafers', 'Loafers & Moccasins', 'loafer loafers moccasin moccasins penny-loafers driving-shoes boat-shoes boat-shoe slip-ons mules everyday-shoes shoe shoes'),
+      micro('fw-ugg', 'UGG Boots & Shearling / Sheepskin Boots', 'ugg uggs ugg-boots ugg-classic ugg-tasman ugg-neumel ugg-ultra-mini ugg-tazz ugg-platform shearling-boots sheepskin-boots'),
+      micro('fw-timberland', 'Timberland Boots (6-Inch, Premium & More)', 'timberland timberlands timbs timberland-boots timberland-6-inch wheat-timbs'),
+      micro('fw-docs', 'Doc Martens / Dr. Martens', 'doc-martens doc-marten dr-martens dr-marten drmartens docs 1460 1461'),
+      micro('fw-snow-rain', 'Snow, Winter & Rain Boots', 'snow-boots snow-boot winter-boots winter-boot rain-boots rain-boot duck-boots bean-boots hunter-boots wellies wellingtons sorel muck-boots galoshes mens-snow-boots mens-winter-boots mens-rain-boots womens-rain-boots womens-winter-boots womens-snow-boots'),
+      micro('fw-work-hiking', 'Work & Hiking Boots', 'work-boots work-boot hiking-boots hiking-boot steel-toe steel-toe-boots trail-boots red-wing carhartt-boots wolverine merrell keen salomon mens-work-boots mens-hiking-boots'),
+      micro('fw-western', 'Cowboy & Western Boots', 'cowboy-boots cowboy-boot western-boots western-boot cowgirl-boots ariat justin-boots lucchese roper-boots mens-cowboy-boots'),
+      micro('fw-mens-sneakers', 'Men\'s Sneakers', 'mens-sneakers mens-sneaker mens-shoes mens-kicks mens-trainers mens-casual-shoes'),
+      micro('fw-womens-sneakers', 'Women\'s Sneakers', 'womens-sneakers womens-sneaker womens-shoes womens-kicks womens-trainers womens-casual-shoes'),
+      micro('fw-performance', 'Running, Basketball & Training Shoes', 'running-shoes running-shoe runners basketball-shoes basketball-shoe training-shoes training-shoe cross-trainers gym-shoes tennis-shoes court-shoes volleyball-shoes pickleball-shoes track-spikes'),
+      micro('fw-luxury', 'Luxury & Designer Shoes', 'designer-shoes designer-shoe luxury-shoes luxury-shoe designer-sneakers luxury-sneakers designer-heels louboutin christian-louboutin red-bottoms jimmy-choo manolo-blahnik golden-goose common-projects ferragamo tods valentino-garavani'),
+      micro('fw-heels', 'Heels & Pumps', 'heels heel pumps pump stilettos stiletto wedges womens-heels high-heels platform-heels block-heels kitten-heels'),
+      micro('fw-flats', 'Flats & Ballet Shoes', 'flats flat ballet-flats ballet-shoes mary-janes d-orsay slingbacks'),
+      micro('fw-slippers', 'Slippers & Clogs', 'slipper slippers house-slippers clog clogs mule-slippers indoor-shoes'),
+      micro('fw-cleats-skate', 'Sports Cleats & Skate Shoes', 'cleats cleat soccer-cleats football-cleats baseball-cleats lacrosse-cleats skate-shoes skateboarding-shoes'),
     ],
   },
   {
     id: 'holiday',
-    name: 'Holiday & Seasonal Decor',
+    name: 'Party, Wedding, Event & Holiday Decor',
     search: 'party and seasonal store',
     micros: [
       micro('hol-christmas', 'Christmas Trees & Decor', 'holiday-decorations holiday-decoration holiday-decor christmas xmas tree trees santa nativity stockings advent'),
@@ -211,13 +252,16 @@ export const CATEGORIES = [
       micro('hol-lights', 'String Lights & Wreaths', 'string-lights fairy-lights wreath wreaths garland lights'),
       micro('hol-ornaments', 'Ornaments', 'christmas-ornaments ornament ornaments bauble baubles'),
       micro('hol-party', 'Party & Event Decor', 'party balloons banner streamers centerpiece tablecloth confetti event-decor'),
+      micro('hol-wedding', 'Wedding, Bridal & Reception Decor', 'wedding wedding-decor wedding-decorations bridal bridal-shower centerpieces arch wedding-arch table-numbers guest-book cake-topper favors wedding-favors'),
+      micro('hol-events', 'Event Supplies, Backdrops & Photo Booth Props', 'backdrop backdrops photo-booth photo-booth-props event-supplies party-supplies tent-lights chair-covers table-runners'),
     ],
   },
   {
     id: 'clothing',
-    name: 'Clothing & Wardrobe — Designer & Non-Designer, Vintage, Old & New',
+    name: 'Clothing & Wardrobe — Designer, Luxury & Streetwear, Vintage, Old & New',
     search: 'clothing store',
     micros: [
+      micro('cl-luxury', 'Luxury, Designer & Streetwear Brands (Louis Vuitton, Gucci, Prada, Dior, Chanel, Moncler, Canada Goose, Supreme, Off-White, Fear of God, Stone Island, Arc\'teryx)', 'louis-vuitton lv gucci prada dior chanel balenciaga saint-laurent ysl bottega-veneta burberry fendi celine givenchy versace moncler canada-goose supreme off-white offwhite fear-of-god essentials stone-island arcteryx arc-teryx designer-clothing luxury-clothing streetwear luxury-apparel designer-apparel'),
       micro('cl-blazers', 'Blazers & Suits', 'blazer blazers suit suits tuxedo sport-coat suit-jacket three-piece'),
       micro('cl-dress-pants', 'Dress Pants & Trousers', 'dress-pants dress-pant slacks trousers chinos khakis dress-trousers'),
       micro('cl-dresses', 'Dresses & Skirts', 'dress dresses gown gowns skirt skirts sundress maxi cocktail-dress prom jumpsuit jumpsuits womens-romper formal-dress evening-dress evening-gown maxi-dress'),
@@ -228,13 +272,32 @@ export const CATEGORIES = [
       micro('cl-mens-jackets', 'Men\'s Jackets & Coats', 'mens-jacket mens-jackets mens-coat mens-coats men-jacket men-jackets men-coat men-coats guys-jacket mens-outerwear'),
       micro('cl-leather-shearling', 'Leather, Shearling & Bomber Jackets', 'leather-jacket leather-jackets leather-coat shearling shearling-jacket shearling-coat suede-jacket moto-jacket biker-jacket bomber bombers bomber-jacket flight-jacket'),
       micro('cl-puffers', 'Puffer & Down Jackets, Parkas', 'puffer puffers puffer-jacket puffer-coat down-jacket down-jackets down-coat parka parkas quilted-jacket'),
-      micro('cl-accessories', 'Scarves, Ties, Bow Ties, Belts, Hats & Gloves (Men\'s & Women\'s)', 'scarf scarves tie neckties necktie bow-tie bow-ties silk-tie silk-ties mens-ties pocket-square cufflinks suspenders belts leather-belt mens-belt womens-belt dress-belt hat hats baseball-cap snapback fedora bucket-hat beanie beanies gloves mittens headband bandana shawl'),
+      micro('cl-accessories', 'Scarves, Ties, Bow Ties, Belts, Hats & Gloves (Men\'s & Women\'s)', 'tie neckties necktie bow-tie bow-ties silk-tie silk-ties mens-ties pocket-square cufflinks suspenders belts leather-belt mens-belt womens-belt dress-belt hat hats baseball-cap snapback fedora bucket-hat headband bandana shawl'),
       micro('outerwear', 'Jackets & Coats (Old & New, Vintage & Designer)', 'jacket jackets coat coats vest windbreaker denim-jacket raincoat varsity denim-jackets jean-jacket'),
       micro('tops', 'Shirts & Tops', 'shirt shirts tee tees t-shirt t-shirts blouse blouses polo polos top tops tank henley jersey button-down dress-shirt button-up tunic camisole'),
       micro('cl-sweaters', 'Sweaters & Activewear', 'sweater sweaters sweatshirt sweatshirts hoodie hoodies cardigan pullover knit activewear sweatpants tracksuit yoga-pants athleisure workout cashmere turtleneck turtlenecks knitwear wool-sweater cashmere-sweater sweater-vest'),
       micro('bottoms', 'Shorts, Pants & Other Bottoms', 'pants shorts joggers cargo cargos leggings'),
       micro('shoes', 'Shoes & sneakers (older listings)', 'shoes sneakers boots jordan jordans dunks heels loafers'),
-      micro('bags', 'Bags & accessories (older listings)', 'hat cap belt scarf gloves beanie'),
+      micro('bags', 'Bags & accessories (older listings)', 'hat cap belt'),
+      micro('cl-belts-mens-designer', 'Men\'s Designer Belts (Hermès, Gucci, Louis Vuitton, Salvatore Ferragamo, Burberry, Prada, Dior, Versace, Bottega Veneta, Saint Laurent, Fendi, Chrome Hearts, Goyard)', 'mens mens-designer-belt mens-designer-belts designer-belt designer-belts luxury-belt luxury-belts reversible-belt hermes-belt hermes-belts gucci-belt gucci-belts louis-vuitton-belt louis-vuitton-belts lv-belt lv-belts ferragamo-belt ferragamo-belts salvatore-ferragamo-belt salvatore-ferragamo-belts burberry-belt burberry-belts prada-belt prada-belts dior-belt dior-belts versace-belt versace-belts bottega-veneta-belt bottega-veneta-belts saint-laurent-belt saint-laurent-belts ysl-belt ysl-belts fendi-belt fendi-belts chrome-hearts-belt chrome-hearts-belts goyard-belt goyard-belts balenciaga-belt balenciaga-belts givenchy-belt givenchy-belts armani-belt armani-belts dolce-gabbana-belt dolce-gabbana-belts tom-ford-belt tom-ford-belts off-white-belt off-white-belts cartier-belt cartier-belts'),
+      micro('cl-belts-mens', 'Men\'s Non-Designer & Everyday Belts (Leather, Dress, Casual, Braided, Work, Canvas)', 'mens-belt mens-belts mens-leather-belt mens-dress-belt mens-casual-belt mens-braided-belt mens-work-belt mens-canvas-belt mens belt belts leather-belt dress-belt braided-belt canvas-belt web-belt work-belt casual-belt'),
+      micro('cl-belts-womens-designer', 'Women\'s Designer Belts (Chanel, Hermès, Gucci, Dior, Louis Vuitton, Celine, Prada, Saint Laurent, Bottega Veneta, Versace, Fendi, Ferragamo, Valentino)', 'womens womens-designer-belt womens-designer-belts designer-belt designer-belts luxury-belt luxury-belts chanel-belt chanel-belts hermes-belt hermes-belts gucci-belt gucci-belts dior-belt dior-belts louis-vuitton-belt louis-vuitton-belts lv-belt lv-belts celine-belt celine-belts prada-belt prada-belts saint-laurent-belt saint-laurent-belts ysl-belt ysl-belts bottega-veneta-belt bottega-veneta-belts versace-belt versace-belts fendi-belt fendi-belts ferragamo-belt ferragamo-belts salvatore-ferragamo-belt salvatore-ferragamo-belts valentino-belt valentino-belts miu-miu-belt miu-miu-belts chloe-belt chloe-belts givenchy-belt givenchy-belts balenciaga-belt balenciaga-belts burberry-belt burberry-belts'),
+      micro('cl-belts-womens', 'Women\'s Non-Designer & Everyday Belts (Leather, Waist, Chain, Dress, Casual)', 'womens-belt womens-belts womens-leather-belt womens-waist-belt womens-chain-belt womens-dress-belt womens-casual-belt womens belt belts waist-belt chain-belt wide-belt skinny-belt'),
+    ],
+  },
+  {
+    id: 'gloves-winter',
+    name: 'Gloves, Scarves & Winter Accessories',
+    search: 'clothing store',
+    micros: [
+      micro('gl-mens', 'Men\'s Gloves', 'mens-gloves mens-glove men-gloves guys-gloves mens-mittens'),
+      micro('gl-womens', 'Women\'s Gloves', 'womens-gloves womens-glove women-gloves ladies-gloves womens-mittens'),
+      micro('gl-kids', 'Kids\' Gloves & Mittens', 'kids-gloves kids-glove childrens-gloves toddler-gloves youth-gloves kids-mittens baby-mittens toddler-mittens'),
+      micro('gl-leather', 'Leather & Dress Gloves', 'leather-gloves leather-glove dress-gloves driving-gloves suede-gloves lambskin-gloves cashmere-lined-gloves opera-gloves'),
+      micro('gl-winter', 'Winter, Snow & Ski Gloves', 'winter-gloves winter-glove snow-gloves ski-gloves snowboard-gloves insulated-gloves touchscreen-gloves thermal-gloves fleece-gloves'),
+      micro('gl-work-sports', 'Work & Sports Gloves', 'work-gloves gardening-gloves batting-gloves golf-gloves football-gloves receiver-gloves goalie-gloves goalkeeper-gloves boxing-gloves mma-gloves cycling-gloves weightlifting-gloves gym-gloves'),
+      micro('gl-winter-hats', 'Scarves, Beanies & Winter Hats', 'scarf scarves beanie beanies winter-hat winter-hats knit-hat earmuffs ear-muffs neck-warmer balaclava ski-mask pom-pom-hat'),
+      micro('gl-all', 'Gloves & Mittens (All Kinds)', 'gloves glove mittens mitten'),
     ],
   },
   {
@@ -259,7 +322,7 @@ export const CATEGORIES = [
       micro('chargers', 'Chargers, Outlet Plugs, Power Strips & Adapters', 'charger chargers cable cables power-bank powerbank adapter adapters usb usb-c lightning charging cord outlet-plug outlet-plugs plug plugs power-strip power-strips surge-protector extension-cord outlet-adapter travel-adapter wall-charger wall-plug charging-station phone-charger iphone-charger ipad-charger laptop-charger macbook-charger wireless-charger magsafe-charger'),
       micro('networking', 'Routers, Modems & Networking (Wi-Fi, Mesh, Switches)', 'router routers wifi wi-fi cable-modem modem modems mesh mesh-wifi network-switch ethernet-switch poe-switch access-point range-extender wifi-extender netgear linksys tp-link eero orbi ubiquiti ethernet ethernet-cable networking'),
       micro('gaming', 'Gaming PCs & gear', 'gaming-pc gaming-headset gaming-mouse gaming-keyboard'),
-      micro('cameras', 'Cameras, Lenses & Film/Polaroid', 'camera cameras lens lenses polaroid gopro drone film dslr mirrorless instant-camera 35mm slr camcorder'),
+      micro('cameras', 'Cameras, Lenses & Film/Polaroid (older listings)', ''),
       micro('apple-ms', 'Apple & Microsoft Gear (Apple TV, HomePod, Surface, AirTag)', 'apple microsoft surface surface-pro surface-laptop surface-go airtag airtags apple-tv homepod imac-pro time-capsule'),
     ],
   },
@@ -277,13 +340,15 @@ export const CATEGORIES = [
   },
   {
     id: 'office',
-    name: 'Office',
+    name: 'Office, School, Stationery & Desk Supplies',
     search: 'office supply store',
     micros: [
       micro('office-seating', 'Office chairs', 'aeron ergonomic task office-chair'),
       micro('office-desks', 'Desks & workstations', 'standing workstation sit-stand'),
       micro('office-tech', 'Printers & office tech', 'scanner projector whiteboard shredder'),
       micro('office-supplies', 'Filing & Office Supplies', 'filing file-cabinet supplies'),
+      micro('office-school', 'School Supplies, Calculators & Classroom Gear', 'school-supplies calculator calculators graphing-calculator classroom lunchbox lunch-box pencil-case school-bag art-supplies-school'),
+      micro('office-desk', 'Desk Accessories & Organizers', 'desk-pad desk-mat desk-accessories letter-tray pen-holder desk-caddy monitor-stand bookends paperweight name-plate'),
     ],
   },
   {
@@ -309,7 +374,7 @@ export const CATEGORIES = [
   },
   {
     id: 'movies',
-    name: 'Movies, VHS & Physical Media',
+    name: 'Vinyl Records, CDs, DVDs, Blu-Rays, VHS & Physical Media',
     search: 'record and video store',
     micros: [
       micro('mov-dvd', 'DVDs & Rare/Out-of-Print DVDs', 'dvd dvds out-of-print oop rare-dvd'),
@@ -331,7 +396,7 @@ export const CATEGORIES = [
       micro('magazines', 'Magazines & Zines', 'magazine magazines zine zines'),
       micro('stationery', 'Pens, Stationery, Notepads & Office Supplies (Pens, Notebooks, Planners, Desk Organizers)', 'spiral-notebook notebook-paper pen pens pencils marker markers notebook notebooks notepad notepads planner planners journal journals stationery sticky-notes post-it desk-organizer organizer binder binders stapler highlighter highlighters paper-clips envelope envelopes label-maker diary'),
       micro('vinyl', 'Vinyl & records', ''),
-      micro('games', 'Board games & puzzles', 'board-game boardgame puzzle chess catan'),
+      micro('games', 'Board games & puzzles (older listings)', ''),
     ],
   },
   {
@@ -466,6 +531,10 @@ export const CATEGORIES = [
     name: 'Jewelry, Watches & Eyewear',
     search: 'jewelry store',
     micros: [
+      micro('jw-lux-haute', 'Patek Philippe, Audemars Piguet, Vacheron Constantin, Richard Mille & Haute Horlogerie', 'patek patek-philippe nautilus aquanaut calatrava audemars-piguet ap royal-oak royal-oak-offshore vacheron vacheron-constantin richard-mille jaeger-lecoultre jlc reverso breguet a-lange-sohne haute-horlogerie'),
+      micro('jw-lux-sport', 'Rolex, Omega, TAG Heuer, Breitling, Tudor, IWC, Hublot, Panerai, Grand Seiko & Cartier Watches', 'rolex submariner datejust daytona gmt-master explorer omega speedmaster seamaster tag-heuer tag heuer carrera monaco aquaracer breitling navitimer tudor black-bay iwc portugieser hublot big-bang panerai luminor radiomir grand-seiko cartier-tank cartier-santos cartier-watch ballon-bleu'),
+      micro('jw-lux-everyday', 'Longines, Tissot, Seiko, Casio / G-Shock, Citizen, Hamilton & Everyday Watches', 'longines tissot seiko casio g-shock gshock baby-g citizen hamilton timex bulova orient movado fossil swatch'),
+      micro('jw-lux-jewelry', 'Tiffany & Co., Cartier, Van Cleef & Arpels, Bulgari, David Yurman, Chopard, Harry Winston, Graff, Chrome Hearts & Mikimoto', 'tiffany tiffanys tiffany-co tiffany-and-co cartier love-ring love-bracelet juste-un-clou trinity van-cleef van-cleef-arpels alhambra bulgari bvlgari serpenti david-yurman chopard harry-winston graff chrome-hearts mikimoto hermes-bracelet hermes-clic fine-jewelry designer-jewelry'),
       micro('jw-rings', 'Rings (Men\'s, Women\'s, Diamond, Gold, Sterling Silver, Engagement, Wedding & Signet)', 'ring rings mens-ring mens-rings womens-ring womens-rings diamond-ring diamond-rings gold-ring gold-rings silver-ring sterling-silver-ring sterling-silver-rings engagement-ring engagement-rings wedding-ring wedding-rings wedding-band wedding-bands signet-ring signet-rings gemstone-ring promise-ring class-ring pinky-ring'),
       micro('jw-bracelets', 'Bracelets (Men\'s & Women\'s — Cuban, Tennis, Bangle, Cuff, Charm, Gold & Sterling Silver)', 'bracelet bracelets mens-bracelet mens-bracelets womens-bracelet womens-bracelets cuban-bracelet cuban-link-bracelet tennis-bracelet bangle bangles cuff-bracelet charm-bracelet gold-bracelet silver-bracelet sterling-silver-bracelet beaded-bracelet'),
       micro('jw-pendants', 'Pendants & Tag Pendants (Dog Tags, Medallions, Charms, Lockets)', 'pendant pendants tag-pendant tag-pendants dog-tag dog-tags dog-tag-pendant medallion medallions charm charms locket lockets gold-pendant silver-pendant diamond-pendant cross-pendant name-pendant'),
@@ -474,12 +543,30 @@ export const CATEGORIES = [
       micro('jw-bullion', 'Gold & Silver Bars, Rounds & Bullion', 'bullion gold-bar gold-bars silver-bar silver-bars silver-round silver-rounds gold-round gold-rounds ingot ingots troy-ounce troy-oz'),
       micro('jw-jewelry', 'Rings, Necklaces, Bracelets & Earrings (Fine, Sterling, Gold & Everyday)', 'ring rings necklace necklaces bracelet bracelets earring earrings pendant chain chains bangle anklet brooch gold sterling silver diamond jewelry jewellery fine-jewelry estate-jewelry gemstone gemstones emerald ruby sapphire pearl pearls stud-earrings hoop-earrings'),
       micro('jw-vintage', 'Vintage & Estate Jewelry', 'estate vintage-jewelry antique-jewelry heirloom costume-jewelry'),
-      micro('jw-watches', 'Luxury, Automatic & Quartz Watches', 'watch watches wristwatch rolex omega seiko casio citizen tissot timex hamilton tag-heuer automatic quartz chronograph luxury-watch bulova cartier patek-philippe patek audemars-piguet breitling tudor g-shock gshock movado fossil swatch submariner datejust daytona dress-watch vintage-watch mechanical-watch automatic-watch'),
+      micro('jw-watches', 'Luxury, Automatic & Quartz Watches', 'watch watches wristwatch rolex omega seiko casio citizen tissot timex hamilton automatic quartz chronograph luxury-watch bulova g-shock gshock movado fossil swatch submariner datejust daytona dress-watch vintage-watch mechanical-watch automatic-watch'),
       micro('jw-digital-watches', 'Digital, Pocket & Retro Watches', 'watch watches digital-watch digital-watches pocket-watch pocket-watches led-watch calculator-watch timex-digital casio-digital'),
       micro('jw-apple', 'Apple Watches (All Series, SE & Ultra)', 'apple apple-watch apple-watches iwatch series ultra'),
       micro('jw-android', 'Android & Fitness Smartwatches (Samsung, Pixel, Garmin, Fitbit)', 'smartwatch smartwatches samsung galaxy galaxy-watch pixel pixel-watch garmin fitbit wear-os android-watch amazfit huawei smart-watch smart-watches'),
-      micro('jw-eyewear', 'Sunglasses & Eyewear', 'reading-glasses reading-glass sunglasses sunglass glasses eyewear eyeglasses spectacles blue-light ray-ban oakley glasses-case designer-sunglasses'),
+      micro('jw-eyewear', 'Sunglasses & Eyewear (older listings)', ''),
       micro('jw-bands', 'Watch Bands & Accessories', 'apple-watch-band watch-band watch-bands band bands strap straps watch-strap watch-accessories watch-winder watch-box'),
+    ],
+  },
+  {
+    id: 'eyewear',
+    name: 'Eyewear, Sunglasses & Designer Frames',
+    search: 'optical and sunglass shop',
+    micros: [
+      micro('ey-sunglasses', 'Sunglasses (All Brands & Unisex)', 'sunglasses sunglass shades polarized aviators wayfarers designer-sunglasses ray-ban oakley maui-jim gentle-monster tom-ford persol oliver-peoples costa ray-ban-aviator'),
+      micro('ey-frames', 'Eyeglasses & Frames (All Brands & Unisex)', 'eyeglasses eyeglass glasses eyewear spectacles designer-frames eyeglass-frames glasses-frames optical-frames oliver-peoples persol tom-ford warby-parker garrett-leight moscot linda-farrow mykita lindberg silhouette gentle-monster ray-ban oakley'),
+      micro('ey-mens-designer-glasses', 'Men\'s Designer Glasses & Eyeglasses (Cartier, Gucci, Prada, Tom Ford, Dior, Versace, Burberry, Saint Laurent, Celine, Chrome Hearts, Oliver Peoples, Persol, Gentle Monster, Ray-Ban, Oakley)', 'mens mens-designer-glasses mens-designer-eyeglasses mens-designer-frames cartier-glasses cartier-eyeglasses cartier-frames gucci-glasses gucci-eyeglasses gucci-frames prada-glasses prada-eyeglasses prada-frames dior-glasses dior-eyeglasses dior-frames versace-glasses versace-eyeglasses versace-frames burberry-glasses burberry-eyeglasses burberry-frames saint-laurent-glasses saint-laurent-eyeglasses saint-laurent-frames ysl-glasses ysl-eyeglasses ysl-frames celine-glasses celine-eyeglasses celine-frames chrome-hearts-glasses chrome-hearts-eyeglasses chrome-hearts-frames fendi-glasses fendi-eyeglasses fendi-frames bottega-veneta-glasses bottega-veneta-eyeglasses bottega-veneta-frames miu-miu-glasses miu-miu-eyeglasses miu-miu-frames chloe-glasses chloe-eyeglasses chloe-frames chanel-glasses chanel-eyeglasses chanel-frames givenchy-glasses givenchy-eyeglasses givenchy-frames balenciaga-glasses balenciaga-eyeglasses balenciaga-frames louis-vuitton-glasses louis-vuitton-eyeglasses louis-vuitton-frames hermes-glasses hermes-eyeglasses hermes-frames armani-glasses armani-eyeglasses armani-frames dolce-gabbana-glasses dolce-gabbana-eyeglasses dolce-gabbana-frames coach-glasses coach-eyeglasses coach-frames michael-kors-glasses michael-kors-eyeglasses michael-kors-frames ralph-lauren-glasses ralph-lauren-eyeglasses ralph-lauren-frames tiffany-glasses tiffany-eyeglasses tiffany-frames bulgari-glasses bulgari-eyeglasses bulgari-frames jimmy-choo-glasses jimmy-choo-eyeglasses jimmy-choo-frames valentino-glasses valentino-eyeglasses valentino-frames marc-jacobs-glasses marc-jacobs-eyeglasses marc-jacobs-frames kate-spade-glasses kate-spade-eyeglasses kate-spade-frames tom-ford-glasses tom-ford-eyeglasses tom-ford-frames oliver-peoples-glasses oliver-peoples-eyeglasses oliver-peoples-frames persol-glasses persol-eyeglasses persol-frames gentle-monster-glasses gentle-monster-eyeglasses gentle-monster-frames ray-ban-glasses ray-ban-eyeglasses ray-ban-frames oakley-glasses oakley-eyeglasses oakley-frames maui-jim-glasses maui-jim-eyeglasses maui-jim-frames warby-parker-glasses warby-parker-eyeglasses warby-parker-frames garrett-leight-glasses garrett-leight-eyeglasses garrett-leight-frames moscot-glasses moscot-eyeglasses moscot-frames linda-farrow-glasses linda-farrow-eyeglasses linda-farrow-frames mykita-glasses mykita-eyeglasses mykita-frames lindberg-glasses lindberg-eyeglasses lindberg-frames silhouette-glasses silhouette-eyeglasses silhouette-frames tom-ford oliver-peoples persol gentle-monster ray-ban oakley maui-jim'),
+      micro('ey-mens-everyday-glasses', 'Men\'s Non-Designer Glasses & Everyday Frames', 'mens-glasses mens-eyeglasses mens-frames mens-reading-glasses mens mens-everyday-glasses non-designer-glasses everyday-frames basic-frames zenni foster-grant flexon lenscrafters costco-frames mens-glasses-frames'),
+      micro('ey-mens-sunglasses', 'Men\'s Designer & Non-Designer Sunglasses', 'mens-sunglasses mens-sunglass mens-shades mens-aviators mens-polarized mens-designer-sunglasses mens-everyday-sunglasses mens-non-designer-sunglasses mens knockaround goodr costa quay diff-eyewear sunglass-hut cartier-sunglasses cartier-shades gucci-sunglasses gucci-shades prada-sunglasses prada-shades dior-sunglasses dior-shades versace-sunglasses versace-shades burberry-sunglasses burberry-shades saint-laurent-sunglasses saint-laurent-shades ysl-sunglasses ysl-shades celine-sunglasses celine-shades chrome-hearts-sunglasses chrome-hearts-shades fendi-sunglasses fendi-shades bottega-veneta-sunglasses bottega-veneta-shades miu-miu-sunglasses miu-miu-shades chloe-sunglasses chloe-shades chanel-sunglasses chanel-shades givenchy-sunglasses givenchy-shades balenciaga-sunglasses balenciaga-shades louis-vuitton-sunglasses louis-vuitton-shades hermes-sunglasses hermes-shades armani-sunglasses armani-shades dolce-gabbana-sunglasses dolce-gabbana-shades coach-sunglasses coach-shades michael-kors-sunglasses michael-kors-shades ralph-lauren-sunglasses ralph-lauren-shades tiffany-sunglasses tiffany-shades bulgari-sunglasses bulgari-shades jimmy-choo-sunglasses jimmy-choo-shades valentino-sunglasses valentino-shades marc-jacobs-sunglasses marc-jacobs-shades kate-spade-sunglasses kate-spade-shades tom-ford-sunglasses tom-ford-shades oliver-peoples-sunglasses oliver-peoples-shades persol-sunglasses persol-shades gentle-monster-sunglasses gentle-monster-shades ray-ban-sunglasses ray-ban-shades oakley-sunglasses oakley-shades maui-jim-sunglasses maui-jim-shades warby-parker-sunglasses warby-parker-shades garrett-leight-sunglasses garrett-leight-shades moscot-sunglasses moscot-shades linda-farrow-sunglasses linda-farrow-shades mykita-sunglasses mykita-shades lindberg-sunglasses lindberg-shades silhouette-sunglasses silhouette-shades'),
+      micro('ey-womens-designer-sunglasses', 'Women\'s Designer Sunglasses (Chanel, Dior, Gucci, Prada, Celine, Saint Laurent, Versace, Fendi, Bottega Veneta, Tom Ford, Cartier, Miu Miu, Chloé, Ray-Ban, Maui Jim, Gentle Monster)', 'womens womens-designer-sunglasses womens-designer-shades designer-womens-sunglasses oversized-sunglasses cat-eye-sunglasses cartier-sunglasses cartier-shades gucci-sunglasses gucci-shades prada-sunglasses prada-shades dior-sunglasses dior-shades versace-sunglasses versace-shades burberry-sunglasses burberry-shades saint-laurent-sunglasses saint-laurent-shades ysl-sunglasses ysl-shades celine-sunglasses celine-shades chrome-hearts-sunglasses chrome-hearts-shades fendi-sunglasses fendi-shades bottega-veneta-sunglasses bottega-veneta-shades miu-miu-sunglasses miu-miu-shades chloe-sunglasses chloe-shades chanel-sunglasses chanel-shades givenchy-sunglasses givenchy-shades balenciaga-sunglasses balenciaga-shades louis-vuitton-sunglasses louis-vuitton-shades hermes-sunglasses hermes-shades armani-sunglasses armani-shades dolce-gabbana-sunglasses dolce-gabbana-shades coach-sunglasses coach-shades michael-kors-sunglasses michael-kors-shades ralph-lauren-sunglasses ralph-lauren-shades tiffany-sunglasses tiffany-shades bulgari-sunglasses bulgari-shades jimmy-choo-sunglasses jimmy-choo-shades valentino-sunglasses valentino-shades marc-jacobs-sunglasses marc-jacobs-shades kate-spade-sunglasses kate-spade-shades tom-ford-sunglasses tom-ford-shades oliver-peoples-sunglasses oliver-peoples-shades persol-sunglasses persol-shades gentle-monster-sunglasses gentle-monster-shades ray-ban-sunglasses ray-ban-shades oakley-sunglasses oakley-shades maui-jim-sunglasses maui-jim-shades warby-parker-sunglasses warby-parker-shades garrett-leight-sunglasses garrett-leight-shades moscot-sunglasses moscot-shades linda-farrow-sunglasses linda-farrow-shades mykita-sunglasses mykita-shades lindberg-sunglasses lindberg-shades silhouette-sunglasses silhouette-shades tom-ford oliver-peoples persol gentle-monster ray-ban oakley maui-jim'),
+      micro('ey-womens-everyday-sunglasses', 'Women\'s Non-Designer Sunglasses & Everyday Shades', 'womens-sunglasses womens-sunglass womens-shades womens-polarized womens-everyday-sunglasses womens-non-designer-sunglasses womens knockaround goodr quay diff-eyewear sunglass-hut ladies-sunglasses'),
+      micro('ey-womens-glasses', 'Women\'s Designer & Non-Designer Eyeglasses & Frames', 'womens-glasses womens-eyeglasses womens-frames womens-designer-glasses womens-designer-eyeglasses womens-designer-frames womens-reading-glasses womens ladies-glasses ladies-eyeglasses cat-eye-glasses cat-eye-frames cartier-glasses cartier-eyeglasses cartier-frames gucci-glasses gucci-eyeglasses gucci-frames prada-glasses prada-eyeglasses prada-frames dior-glasses dior-eyeglasses dior-frames versace-glasses versace-eyeglasses versace-frames burberry-glasses burberry-eyeglasses burberry-frames saint-laurent-glasses saint-laurent-eyeglasses saint-laurent-frames ysl-glasses ysl-eyeglasses ysl-frames celine-glasses celine-eyeglasses celine-frames chrome-hearts-glasses chrome-hearts-eyeglasses chrome-hearts-frames fendi-glasses fendi-eyeglasses fendi-frames bottega-veneta-glasses bottega-veneta-eyeglasses bottega-veneta-frames miu-miu-glasses miu-miu-eyeglasses miu-miu-frames chloe-glasses chloe-eyeglasses chloe-frames chanel-glasses chanel-eyeglasses chanel-frames givenchy-glasses givenchy-eyeglasses givenchy-frames balenciaga-glasses balenciaga-eyeglasses balenciaga-frames louis-vuitton-glasses louis-vuitton-eyeglasses louis-vuitton-frames hermes-glasses hermes-eyeglasses hermes-frames armani-glasses armani-eyeglasses armani-frames dolce-gabbana-glasses dolce-gabbana-eyeglasses dolce-gabbana-frames coach-glasses coach-eyeglasses coach-frames michael-kors-glasses michael-kors-eyeglasses michael-kors-frames ralph-lauren-glasses ralph-lauren-eyeglasses ralph-lauren-frames tiffany-glasses tiffany-eyeglasses tiffany-frames bulgari-glasses bulgari-eyeglasses bulgari-frames jimmy-choo-glasses jimmy-choo-eyeglasses jimmy-choo-frames valentino-glasses valentino-eyeglasses valentino-frames marc-jacobs-glasses marc-jacobs-eyeglasses marc-jacobs-frames kate-spade-glasses kate-spade-eyeglasses kate-spade-frames tom-ford-glasses tom-ford-eyeglasses tom-ford-frames oliver-peoples-glasses oliver-peoples-eyeglasses oliver-peoples-frames persol-glasses persol-eyeglasses persol-frames gentle-monster-glasses gentle-monster-eyeglasses gentle-monster-frames ray-ban-glasses ray-ban-eyeglasses ray-ban-frames oakley-glasses oakley-eyeglasses oakley-frames maui-jim-glasses maui-jim-eyeglasses maui-jim-frames warby-parker-glasses warby-parker-eyeglasses warby-parker-frames garrett-leight-glasses garrett-leight-eyeglasses garrett-leight-frames moscot-glasses moscot-eyeglasses moscot-frames linda-farrow-glasses linda-farrow-eyeglasses linda-farrow-frames mykita-glasses mykita-eyeglasses mykita-frames lindberg-glasses lindberg-eyeglasses lindberg-frames silhouette-glasses silhouette-eyeglasses silhouette-frames'),
+      micro('ey-reading', 'Prescription-Ready Frames, Blue-Light & Reading Glasses', 'prescription-glasses prescription-frames prescription-ready rx-frames rx-glasses reading-glasses reading-glass blue-light blue-light-glasses readers progressive-lenses transition-lenses'),
+      micro('ey-sport', 'Sports, Polarized & Goggle Eyewear (Ski, Swim & Safety)', 'sports-glasses sport-glasses sports-eyewear sport-sunglasses polarized-sunglasses polarized-glasses goggles ski-goggles swim-goggles snow-goggles safety-glasses cycling-glasses running-sunglasses'),
+      micro('ey-cases', 'Cases, Chains & Eyewear Accessories', 'glasses-case sunglass-case eyeglass-case glasses-chain lens-cloth cleaning-kit'),
     ],
   },
   {
@@ -495,18 +582,22 @@ export const CATEGORIES = [
   },
   {
     id: 'sports',
-    name: 'Sports, Fitness & Outdoor Gear',
+    name: 'Sports, Fitness, Outdoor, Golf & Fishing Gear',
     search: 'sporting goods store',
     micros: [
-      micro('sports-team', 'Team Sports & Equipment', 'baseball bat glove basketball football soccer-ball hockey lacrosse helmet cleats tennis racket racquet golf'),
+      micro('sports-team', 'Team Sports & Equipment', 'baseball bat glove basketball football soccer-ball hockey helmet cleats'),
       micro('sports-fitness', 'Fitness & Gym Equipment', 'treadmill dumbbell dumbbells kettlebell barbell weights yoga yoga-mat peloton bench resistance-bands'),
       micro('sports-outdoor', 'Camping, Hiking & Outdoor', 'camping tent sleeping-bag hiking backpacking cooler lantern trekking'),
-      micro('sports-winter', 'Ski, Snow & Water Sports', 'ski skis snowboard surfboard fishing-rod fishing wetsuit'),
+      micro('sports-winter', 'Ski, Snow & Water Sports', 'ski skis snowboard surfboard wetsuit'),
+      micro('sports-golf', 'Golf Clubs, Bags & Gear', 'golf golf-club golf-clubs golf-bag golf-bags golf-balls driver putter irons wedges golf-cart golf-shoes'),
+      micro('sports-fishing', 'Fishing Rods, Reels & Tackle', 'fishing fishing-rod fishing-rods fishing-reel fishing-reels tackle tackle-box lures waders fly-fishing'),
+      micro('sports-court', 'Tennis, Pickleball, Racquet & Court Sports', 'tennis tennis-racket tennis-racquet racquet racket pickleball paddle badminton squash ping-pong table-tennis'),
+      micro('sports-combat-bike', 'Cycling, Skate, Boxing & Martial Arts Gear', 'cycling bike-helmet skateboard skateboards scooter-helmet roller-skates rollerblades inline-skates boxing martial-arts punching-bag heavy-bag'),
     ],
   },
   {
     id: 'music',
-    name: 'Musical Instruments & Studio/DJ Gear',
+    name: 'Musical Instruments, DJ, Studio & Pro Audio Gear',
     search: 'music store',
     micros: [
       micro('music-strings', 'Guitars & Basses (Acoustic, Electric, Old & New)', 'guitar guitars bass basses acoustic electric ukulele banjo mandolin fender gibson ibanez epiphone martin taylor'),
@@ -515,6 +606,8 @@ export const CATEGORIES = [
       micro('music-keys', 'Keyboards, Pianos & Synths', 'piano pianos keyboard keyboards synthesizer synth synths organ midi yamaha casio roland korg'),
       micro('music-studio', 'DJ, Studio & Recording Gear', 'dj dj-controller mixer microphone microphones audio-interface studio-monitors turntables turntable recording studio interface'),
       micro('music-band', 'Band, Strings, Brass & Woodwind Instruments', 'violin viola cello trumpet saxophone sax clarinet flute trombone harmonica oboe bassoon tuba horn recorder orchestra band brass woodwind'),
+      micro('music-pa', 'PA Speakers, Pro Audio & Live Sound', 'pa-speaker pa-speakers pa-system subwoofer line-array stage-monitor powered-speaker live-sound pro-audio mixing-console'),
+      micro('music-accessories', 'Instrument Accessories (Cases, Stands, Strings, Straps, Sheet Music)', 'guitar-case instrument-case music-stand guitar-strings guitar-strap guitar-picks drum-sticks sheet-music capo tuner'),
     ],
   },
   {
@@ -606,6 +699,61 @@ export const CATEGORIES = [
     ],
   },
   {
+    id: 'garden',
+    name: 'Patio, Lawn, Garden & Plants',
+    search: 'garden center',
+    micros: [
+      micro('gd-patio', 'Patio Furniture, Umbrellas & Hammocks', 'patio patio-furniture patio-set patio-chairs patio-table outdoor-furniture outdoor-chairs adirondack lawn-chairs umbrella-stand patio-umbrella hammock hammocks fire-pit'),
+      micro('gd-plants', 'Houseplants, Garden Plants & Seeds', 'houseplant houseplants plant plants succulent succulents cactus monstera fern seeds seedlings bulbs herbs bonsai orchid'),
+      micro('gd-planters', 'Planters, Pots, Trellises & Raised Beds', 'planter planters flower-pot flower-pots plant-pot plant-pots trellis raised-bed window-box hanging-planter'),
+      micro('gd-lawn', 'Lawn, Yard & Outdoor Cooking Gear', 'lawn lawn-chair yard grill grills bbq barbecue smoker outdoor-cooking birdhouse bird-feeder garden-statue wind-chimes'),
+    ],
+  },
+  {
+    id: 'crafts',
+    name: 'Crafts, Sewing, Fabrics, Yarn & DIY Supplies',
+    search: 'craft store',
+    micros: [
+      micro('cr-sewing', 'Sewing Machines, Notions & Patterns', 'sewing sewing-machine sewing-machines serger thread bobbins sewing-patterns pattern-books needles notions quilting-ruler'),
+      micro('cr-fabric', 'Fabrics, Quilting & Upholstery Material', 'fabric fabrics quilting-fabric cotton-fabric upholstery-fabric felt yardage remnants'),
+      micro('cr-yarn', 'Yarn, Knitting & Crochet', 'yarn skein skeins knitting crochet knitting-needles crochet-hooks wool-yarn cross-stitch embroidery needlepoint'),
+      micro('cr-diy', 'Craft Kits, Beads, Scrapbooking & DIY Supplies', 'craft-kit craft-kits beads beading scrapbooking cricut cutting-machine glue-gun paint-brushes diy-kit model-kit resin candle-making'),
+    ],
+  },
+  {
+    id: 'games-puzzles',
+    name: 'Board Games, Puzzles & Tabletop Games',
+    search: 'game store',
+    micros: [
+      micro('gp-board', 'Board Games (Family, Strategy & Classic)', 'board-game board-games boardgame boardgames monopoly scrabble risk catan clue ticket-to-ride carcassonne pandemic'),
+      micro('gp-puzzles', 'Jigsaw Puzzles & Brain Teasers', 'puzzle puzzles jigsaw jigsaw-puzzle jigsaw-puzzles 1000-piece 500-piece rubiks-cube brain-teaser'),
+      micro('gp-rpg', 'Tabletop RPGs, Miniatures & Dice', 'dungeons-dragons dnd d-d pathfinder tabletop-rpg warhammer miniatures dice dice-set battle-mat'),
+      micro('gp-classic', 'Card Games, Chess, Mahjong & Classic Games', 'uno card-game card-games cards-against-humanity playing-cards chess chess-set checkers backgammon mahjong dominoes'),
+    ],
+  },
+  {
+    id: 'photography',
+    name: 'Photography, Cameras, Lenses & Film Gear',
+    search: 'camera store',
+    micros: [
+      micro('ph-cameras', 'Digital Cameras (DSLR, Mirrorless & Compact)', 'camera cameras dslr mirrorless digital-camera canon nikon sony-alpha fujifilm leica olympus panasonic-lumix point-and-shoot camcorder gopro action-camera'),
+      micro('ph-lenses', 'Camera Lenses & Filters', 'lens lenses camera-lens zoom-lens prime-lens telephoto wide-angle lens-filter nd-filter 50mm 35mm-lens'),
+      micro('ph-film', 'Film Cameras, Polaroid & Instant Cameras', 'film-camera film-cameras 35mm slr instant-camera polaroid instax medium-format film film-roll film-rolls disposable-camera'),
+      micro('ph-gear', 'Tripods, Lighting, Gimbals, Drones & Camera Bags', 'tripod tripods monopod gimbal flash speedlight softbox ring-light camera-bag memory-card drone drones backdrop-stand light-stand'),
+    ],
+  },
+  {
+    id: 'antiques',
+    name: 'Antiques, Estate Pieces & Vintage Curiosities',
+    search: 'antique shop',
+    micros: [
+      micro('an-furniture', 'Antique Furniture & Estate Pieces', 'antique-furniture antique-chair antique-table antique-dresser estate-furniture mid-century-antique victorian art-deco'),
+      micro('an-glass-china', 'Antique Glass, Crystal, China & Silver', 'depression-glass crystal fine-china porcelain china-set bone-china cut-glass antique-silver silver-plate sterling-flatware-set'),
+      micro('an-clocks', 'Antique Clocks, Watches & Instruments', 'antique-clock grandfather-clock mantel-clock cuckoo-clock pocket-watch-antique barometer sextant compass-antique'),
+      micro('an-curios', 'Vintage Curiosities, Ephemera & Oddities', 'curio curios curiosity curiosities ephemera apothecary-bottles vintage-signs tin-toys antique-books old-maps estate-lot'),
+    ],
+  },
+  {
     id: 'trading-places',
     name: 'Trading Places',
     search: 'public library',
@@ -623,15 +771,16 @@ export const CATEGORIES = [
   },
   {
     id: 'other',
-    name: 'Everyday Household Items & Everything Else',
+    name: 'Everything Else (Legal Trade) — Everyday Household Items & Anything Lawful',
     search: 'thrift store',
     micros: [
+      micro('else-legal', 'Anything Else That Is Legal to Trade', 'oddity oddities misc miscellaneous assorted bundle bundles lot grab-bag'),
       micro('sports-gear', 'Sports & outdoors (older listings)', ''),
       micro('instruments', 'Instruments (older listings)', 'guitar bass piano keyboard-synth drum drums violin ukulele'),
       micro('kids', 'Kids & toys', 'toy toys kids'),
       micro('household', 'Everyday Household Items (Anything Usable Around the House)', 'vacuum broom mop iron fan heater humidifier curtains curtain basket hamper laundry rug-pad organizer dustpan bucket hanger hangers ironing-board drying-rack clothes-rack storage-bin storage-bins storage-container storage-containers food-storage trash-can garbage-can vase vases picture-frame picture-frames clock clocks umbrella umbrellas flashlight flashlights light-bulb light-bulbs doormat welcome-mat air-purifier cleaning-supplies sponges squeegee plunger rug rugs mirror'),
       micro('rare-finds', 'Rare & Unusual Finds', 'rare antique vintage unusual one-of-a-kind relic curio curiosity'),
-      micro('everything-else', 'Everything else', ''),
+      micro('everything-else', 'Everything Else (Legal Trade)', ''),
     ],
   },
 ] as const
@@ -669,6 +818,8 @@ export function getMicro(id: string) {
   return undefined
 }
 
+/** 'mens' / 'womens' only add to a micro that already matched on a real keyword (so "Mens watch" never lands in belts). */
+const GENDER_MODS = new Set(['mens', 'womens'])
 const PERIPHERAL_WORDS = new Set(['mouse', 'mice', 'keyboard', 'keyboards', 'trackpad', 'stylus'])
 const COMPUTER_WORDS = new Set(['laptop', 'laptops', 'computer', 'computers', 'macbook', 'pc', 'desktop', 'chromebook', 'imac'])
 const CASE_WORDS = new Set(['case', 'cases', 'sleeve', 'sleeves', 'bag', 'bags', 'cover', 'skin', 'stand'])
@@ -704,7 +855,7 @@ export function classifyItem(title: string, kind?: string, hint?: string, microH
       let score = 0
       const used = new Set<number>()
       for (const w of m.words) {
-        if (!w) continue
+        if (!w || GENDER_MODS.has(w)) continue
         if (w.includes('-')) {
           const phrase = ' ' + w.replace(/-/g, ' ')
           const padded = ' ' + joined + ' '
@@ -722,6 +873,7 @@ export function classifyItem(title: string, kind?: string, hint?: string, microH
         if (near >= 0) { used.add(near); score += 1 }
       }
       if (score === 0) continue
+      for (const g of GENDER_MODS) if (m.words.includes(g) && words.includes(g)) score += 2
       // A mouse or keyboard "for" a laptop/computer is a peripheral, not the computer itself (unless it is a case, sleeve or bag).
       if (m.id === 'peripherals' && words.some((x) => PERIPHERAL_WORDS.has(x)) && words.some((x) => COMPUTER_WORDS.has(x)) && !words.some((x) => CASE_WORDS.has(x))) score += 2
       if (hint === c.id) score += 1

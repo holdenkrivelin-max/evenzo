@@ -48,6 +48,42 @@ export function descriptionProblem(text: unknown, opts: { title?: string; catego
   return r.ok ? null : r.reason
 }
 
+export const CATEGORY_PROMPTS: Record<string, string> = {
+  'sports-memorabilia': 'Include the sport, team and player, year / era, size, game-worn or retail, and any COA / authenticator (JSA, PSA/DNA, Beckett).',
+  'gloves-winter': 'Include the size, material (leather, wool, fleece), lining, color, brand and wear.',
+  eyewear: 'Include men\'s or women\'s, brand, model, frame / lens size, lens type (prescription, polarized, blue-light, tint), case included and any scratches.',
+  garden: 'Include the type or species, size / dimensions, material, condition and anything included (pots, cushions, hardware).',
+  crafts: 'Include the material or fiber, yardage / quantity, brand, project type and whether it is new, partial or complete.',
+  'games-puzzles': 'Include the title, edition / year, piece count, whether it is complete and the box and piece condition.',
+  photography: 'Include the brand, model, mount, shutter count or film format, working condition and what accessories are included.',
+  antiques: 'Include the maker, era / age, materials, dimensions, provenance and any repairs or restoration.',
+  footwear: 'Include the brand, model, size (US), color, width, wear level and whether the box is included.',
+  jewelry: 'Include the brand, model / reference, material, sizing, authenticity / serial number and box / papers.',
+  'bags-luggage': 'Include the brand, model, size, material, color, serial / date code, wear and dust bag or box.',
+  clothing: 'Include the size (belts: length / waist size), brand, color, material, fit, wear and whether tags are included.',
+  holiday: 'Include the occasion or theme, quantity, size, material and whether lights and cords work.',
+  sports: 'Include the sport, brand, size, model year, wear and whether it is complete.',
+  music: 'Include the brand, model, year, working condition, serial number and any case or accessories included.',
+  office: 'Include the brand, model, dimensions, working condition and what is included.',
+  movies: 'Include the title, artist / film, format and pressing / edition, condition of media and sleeve, and whether it is sealed.',
+  cards: 'Include the character / franchise, brand (Funko, Hot Toys, NECA, Capcom, LEGO), item or set number, year, sealed / carded or opened, and any grade / COA.',
+  art: 'Include the artist or subject, medium, dimensions, framed or unframed, year, edition / signature and provenance.',
+  furniture: 'Include the type, maker, dimensions, material, color and any wear or repairs.',
+  lighting: 'Include the type, dimensions, bulb / wattage, cord condition and whether it works.',
+  kitchen: 'Include the brand, model, size / capacity, material and whether it is complete and working.',
+  'restaurant-bar': 'Include the item, brand, dimensions, material, working condition and quantity.',
+  hotel: 'Include the item, quantity, dimensions, material and condition.',
+  media: 'Include the title, author / artist, edition or printing, year and condition.',
+  'hair-beauty': 'Include the brand, product, size, shade, expiration date and that it is factory-sealed.',
+  'dog-supplies': 'Include the brand, size, material, wear and whether it is sealed and unexpired if a consumable.',
+  'cat-supplies': 'Include the brand, size, material, wear and whether it is sealed and unexpired if a consumable.',
+  'food-snacks': 'Include the brand, flavor, size, quantity, Best-By date and that it is factory-sealed.',
+  bedding: 'Include the size, material, thread count, color and that it is freshly laundered or new.',
+  medical: 'Include the brand, model, size, expiration date and that it is new and factory-sealed.',
+  'home-improvement': 'Include the brand, model, size, power source, working condition and what is included.',
+  other: 'Include what the item is, brand / maker, size or dimensions, exact wear / condition and what is included.',
+}
+
 const PROMPTS: { test: RegExp; prompt: string }[] = [
   { test: /trading.?places|\bplaces\b|apartment|house swap|stay|studio swap/, prompt: 'Include the neighborhood, rooms, swap dates, guest / pet / smoking rules and access details.' },
   { test: /digital|virtual/, prompt: 'Include the file format, resolution / license rights, edition details and proof of original ownership.' },
@@ -63,5 +99,7 @@ export const DEFAULT_PROMPT = 'Include the brand / maker, size or dimensions, ex
 /** Concise category-tailored prompt for what a good description includes. Accepts a category id, name or micro name. */
 export function getDescriptionPrompt(category?: string): string {
   const c = (category ?? '').toLowerCase()
+  const exact = CATEGORY_PROMPTS[c]
+  if (exact) return exact
   return PROMPTS.find((p) => p.test.test(c))?.prompt ?? DEFAULT_PROMPT
 }
