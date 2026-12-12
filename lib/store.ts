@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto'
+import { canonicalBrand } from './brand-directory'
 import {
   CATEGORIES,
   normalizeCondition,
@@ -1271,7 +1272,7 @@ function optionalSpecs(input: Record<string, unknown>) {
   const brand = cleanText(input.brand, 'Brand', 40)
   const size = cleanText(input.size, 'Size', 40)
   const weight = cleanText(input.weight, 'Weight', 30)
-  if (brand) out.brand = brand
+  if (brand) out.brand = canonicalBrand(brand)
   if (size) out.size = size
   if (weight) out.weight = weight
   return out

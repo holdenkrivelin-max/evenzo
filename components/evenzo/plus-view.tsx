@@ -2,6 +2,7 @@
 
 import { useDeferredValue, useState } from 'react'
 import useSWR from 'swr'
+import { BrandField } from './brand-field'
 import { BRAND_TIERS_NOTE, CATEGORIES, PLACES_LEGAL_ERROR, isTradingPlaces, placesMoneyProblem, brandLabel, requiresNewUntouchedCondition, expiryProblem, getCategory, getMicro, guidelineFor, type CategoryId, type MicroId } from '@/lib/catalog'
 import { GuidelineBox } from './guideline-box'
 import { ConditionField } from './condition-field'
@@ -185,9 +186,7 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2">
-          <Field label={brandLabel(effCat)} hint="Optional">
-            <input name="brand" maxLength={40} placeholder={effCat === 'art' ? 'Artist or maker' : 'IKEA'} className={inputClass} />
-          </Field>
+          <BrandField category={effCat} label={brandLabel(effCat)} />
           </div>
           <Field label="Model" hint="Optional">
             <input name="model" maxLength={60} placeholder="Civic LX" className={inputClass} />

@@ -1,6 +1,7 @@
 'use client'
 
 import { TraderItemsDropdown } from './trader-items-dropdown'
+import { BrandField } from './brand-field'
 import { useState } from 'react'
 import { expiryProblem, getCategory, getMicro, getNeighborhood, type CategoryId, type MicroId } from '@/lib/catalog'
 import { meetLabel, send, timeAgo } from '@/lib/floor-client'
@@ -274,6 +275,7 @@ function AddPiece({ clearOutId, onChange }: { clearOutId: string; onChange: () =
       <p className="text-sm font-medium">Add a piece to this clear-out</p>
       <CameraCapture key={camKey} purpose="listing" required missing={photoMissing} label="Take photo" onCaptured={(id) => { setPhotoId(id); setPhotoMissing(false) }} />
       <input name="title" required maxLength={60} value={pieceTitle} onChange={(e) => setPieceTitle(e.target.value)} placeholder="Piece name — oak bookshelf" aria-label="Piece name" className={inputClass} />
+      <BrandField category={categoryId} compact />
       <ConditionField value={condition} onChange={setCondition} newOnly={newOnly} compact />
       <div className="grid grid-cols-1 gap-2">
         <input name="valueRef" type="number" inputMode="numeric" required min={1} max={100000} step={1} placeholder="Value ref" aria-label="Value ref" className={inputClass} />

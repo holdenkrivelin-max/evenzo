@@ -1,3 +1,4 @@
+import { brandBoost } from './brand-directory'
 /** New York City (all 5 boroughs) & Long Island (Nassau and Suffolk). Evenzo started in Kips Bay (our home neighborhood, always first). */
 export const BOROUGHS = [
   { id: 'manhattan', name: 'Manhattan' },
@@ -847,6 +848,7 @@ export function classifyItem(title: string, kind?: string, hint?: string, microH
     .split(/\s+/)
     .filter(Boolean)
   const joined = words.join(' ')
+  const brandHit = brandBoost(title)
   let best: { category: CategoryId; micro: MicroId; score: number } | null = null
   const strict = hint && isCategoryId(hint) ? hint : null
   for (const c of CATEGORIES) {
@@ -873,6 +875,8 @@ export function classifyItem(title: string, kind?: string, hint?: string, microH
         if (near >= 0) { used.add(near); score += 1 }
       }
       if (score === 0) continue
+      // Brand directory: a known brand/maker (DeWalt, Fender, Rimowa…) nudges Beck toward the categories that brand belongs to.
+      score += brandHit.boost.get(c.id) ?? 0
       for (const g of GENDER_MODS) if (m.words.includes(g) && words.includes(g)) score += 2
       // A mouse or keyboard "for" a laptop/computer is a peripheral, not the computer itself (unless it is a case, sleeve or bag).
       if (m.id === 'peripherals' && words.some((x) => PERIPHERAL_WORDS.has(x)) && words.some((x) => COMPUTER_WORDS.has(x)) && !words.some((x) => CASE_WORDS.has(x))) score += 2
@@ -882,6 +886,11 @@ export function classifyItem(title: string, kind?: string, hint?: string, microH
     }
   }
   if (best) return { category: best.category, micro: best.micro, matched: true }
+  // No keyword matched, but the title names a brand that lives in exactly one category: place it there.
+  if (brandHit.strongCategory && (!strict || strict === brandHit.strongCategory)) {
+    const bc = CATEGORIES.find((c) => c.id === brandHit.strongCategory)
+    if (bc) return { category: bc.id as CategoryId, micro: bc.micros[0].id as MicroId, matched: true }
+  }
   const fallbackCategory =
     (hint && isCategoryId(hint) ? hint : kind ? HOSPITALITY_KINDS[kind] : undefined) ?? 'other'
   const cat = CATEGORIES.find((c) => c.id === fallbackCategory)!

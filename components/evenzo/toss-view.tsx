@@ -1,6 +1,7 @@
 'use client'
 
 import { TraderItemsDropdown } from './trader-items-dropdown'
+import { BrandField } from './brand-field'
 import { useState } from 'react'
 import { CURB_FINDS, expiryProblem, requiresNewUntouchedCondition, getCategory, getMicro, getNeighborhood, type CategoryId, type Guideline, type MicroId, type NeighborhoodId } from '@/lib/catalog'
 import { ConditionField } from './condition-field'
@@ -48,6 +49,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
   const [posted, setPosted] = useState<string | null>(null)
   const [confirmed, setConfirmed] = useState(false)
   const [expiresOn, setExpiresOn] = useState('')
+  const [brand, setBrand] = useState('')
 
   async function getRead(withRef = false) {
     setError(null)
@@ -89,6 +91,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
         valueRef: Number(valueRef),
         photoId: read.photoId,
         story,
+        brand: brand.trim() || undefined,
         legalGuidelinesAccepted: true,
       })
       setPosted(`Posted. Beck built its Digital Product Tag from your photo and placed it in ${getCategory(placed.category)?.name} › ${getMicro(placed.micro)?.name}. It is on the floor now.`)
@@ -195,6 +198,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
             )}
           </div>
           {read.guideline && <GuidelineBox guideline={read.guideline} categoryId={read.category} confirmed={confirmed} onConfirm={setConfirmed} expiresOn={expiresOn} onExpires={setExpiresOn} />}
+          <BrandField category={read.category} value={brand} onChange={setBrand} />
           <StoryField value={story} onChange={setStory} showError={storyShown} title={read.title} category={read.category} />
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2"><ConditionField value={condition} onChange={setCondition} newOnly={requiresNewUntouchedCondition(read.category, read.title, read.micro)} /></div>

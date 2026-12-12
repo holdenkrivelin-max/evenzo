@@ -51,6 +51,7 @@ export function ItemTagCard({
             <BusinessBadge trader={item.owner} /> {category?.name} <span aria-hidden="true">›</span> {micro?.name}
           </p>
           <h3 className="text-pretty text-base font-semibold leading-snug">{item.title}</h3>
+          {item.brand && <p><span data-testid="brand-pill" className="inline-flex max-w-full items-center truncate rounded-full border border-value/40 bg-value/10 px-2.5 py-1 text-xs font-medium text-value">{item.brand}</span></p>}
           <p className="text-xs text-muted-foreground">
             {item.condition} · value ref <span className="font-mono text-value">{item.valueRef}</span>
           </p>

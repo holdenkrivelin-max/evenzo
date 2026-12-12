@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { CATEGORIES, classifyItem, getCategory, getMicro, getNeighborhood, type CategoryId, type MicroId } from '@/lib/catalog'
 import { AreaOptions } from './area-options'
+import { BrandStrip } from './brand-field'
+import { brandCategories } from '@/lib/brand-directory'
 import type { FloorPayload, ItemTag } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { Pct, SectionTitle, Trend, inputClass } from './bits'
@@ -46,6 +48,7 @@ export function SearchView({
   const canOffer = floor.myItems.some((i) => i.status === 'available')
 
   const guess = useMemo(() => (query.trim() ? classifyItem(query) : null), [query])
+  const brandMatches = useMemo(() => (query.trim() ? brandCategories(query).slice(0, 2) : []), [query])
   const readMicro = filter.micro ?? (guess?.matched ? guess.micro : null)
   const microStat = readMicro ? floor.stats.micros.find((m) => m.micro === readMicro) : undefined
   const readCategory = filter.category ?? (guess?.matched ? guess.category : null)
@@ -91,6 +94,30 @@ export function SearchView({
             </Chip>
           ))}
         </div>
+        {filter.category && <BrandStrip category={filter.category} active={query} onPick={setQuery} />}
+        {brandMatches.length > 0 && (
+          <section aria-label="Brand directory match" data-testid="brand-match" className="flex flex-col gap-2 rounded-xl border border-value/30 bg-value/5 p-3">
+            <p className="text-xs font-semibold uppercase tracking-widest text-value">Brand directory</p>
+            {brandMatches.map((m) => (
+              <div key={m.brand} className="flex flex-col gap-2">
+                <p className="text-sm"><span className="font-semibold">{m.brand}</span> <span className="text-muted-foreground">trades in {m.categories.length === 1 ? '1 category' : m.categories.length + ' categories'} — tap to browse</span></p>
+                <div className="flex flex-wrap gap-2">
+                  {m.categories.slice(0, 6).map((cid) => (
+                    <button
+                      key={cid}
+                      type="button"
+                      data-testid="brand-match-cat"
+                      onClick={() => setFilter({ category: cid as CategoryId, micro: null })}
+                      className="min-h-11 rounded-full border border-value/50 px-4 text-left text-sm text-value"
+                    >
+                      {(getCategory(cid)?.name ?? cid).split(/[,(—]/)[0].trim()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
         {activeCat && (
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Micro category">
             {activeCat.micros.map((m) => (

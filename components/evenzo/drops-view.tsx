@@ -1,6 +1,7 @@
 'use client'
 
 import { TraderItemsDropdown } from './trader-items-dropdown'
+import { BrandField } from './brand-field'
 import { useState } from 'react'
 import { startAuthentication } from '@simplewebauthn/browser'
 import { CATEGORIES, getCategory, getNeighborhood } from '@/lib/catalog'
@@ -468,7 +469,7 @@ function EnterPanel({
           </div>
           <Field label="What is it?"><input name="title" required maxLength={60} value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Wool overcoat" className={inputClass} /></Field>
           {guideline && <GuidelineBox guideline={guideline} categoryId={categoryId} confirmed={confirmed} onConfirm={setConfirmed} expiresOn={expiresOn} onExpires={setExpiresOn} />}
-          <Field label="Brand"><input name="brand" maxLength={40} placeholder="Brand or label" className={inputClass} /></Field>
+          <BrandField category={categoryId || (d.category !== 'any' ? d.category : 'clothing')} label="Brand / Maker" />
           <div className="grid grid-cols-2 gap-3">
             <Field label="Size"><input name="size" maxLength={40} placeholder="M" className={inputClass} /></Field>
             <div className="col-span-2"><ConditionField value={condition} onChange={setCondition} newOnly={newOnly} compact /></div>
