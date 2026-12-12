@@ -7,6 +7,7 @@ import { meetLabel, timeAgo } from '@/lib/floor-client'
 import type { FeedEvent, FloorPayload } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { LiveDot, Pct, SectionTitle, Trend } from './bits'
+import { LivePulseStrip } from './live-pulse-view'
 import { FloorQueueStrip } from './queue-view'
 import { PlatformCountsStrip } from './platform-counts'
 import { FutureBlueprintFloorCard } from './future-blueprint'
@@ -26,7 +27,7 @@ const FEED_VERB: Record<FeedEvent['kind'], string> = {
   completed: 'swapped',
 }
 
-export function FloorView({ floor, onOpenCounts, onOpenBlueprint, onOpenPlaces, onOffer, canOffer = false, busyId }: { floor: FloorPayload; onOpenCounts?: () => void; onOpenBlueprint?: () => void; onOpenPlaces?: () => void; onOffer?: (item: ItemTag) => void; canOffer?: boolean; busyId?: string | null }) {
+export function FloorView({ floor, onOpenPulse, onOpenCounts, onOpenBlueprint, onOpenPlaces, onOffer, canOffer = false, busyId }: { floor: FloorPayload; onOpenPulse?: () => void; onOpenCounts?: () => void; onOpenBlueprint?: () => void; onOpenPlaces?: () => void; onOffer?: (item: ItemTag) => void; canOffer?: boolean; busyId?: string | null }) {
   const [range, setRange] = useState<'week' | 'month'>('week')
   const [who, setWho] = useState<PeopleFilter>('all')
   const pass = (t: { accountType?: 'individual' | 'business'; kind?: string }) => who === 'all' || (who === 'business') === isBusinessTrader(t)
@@ -43,6 +44,8 @@ export function FloorView({ floor, onOpenCounts, onOpenBlueprint, onOpenPlaces, 
 
   return (
     <div className="flex flex-col gap-6 py-4">
+      {onOpenPulse && <LivePulseStrip onOpen={onOpenPulse} />}
+
       <PlatformCountsStrip platform={floor.platform} onOpen={onOpenCounts} />
 
       <dl className="grid grid-cols-3 gap-2 px-4">

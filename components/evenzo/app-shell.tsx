@@ -26,10 +26,11 @@ import { TradeSheet, UpForTrade } from './up-for-trade'
 import { Avatar, AvatarAccessProvider } from './avatar'
 import { TraderItemsProvider } from './trader-items-dropdown'
 import { ProfileView } from './profile-view'
+import { LivePulseView } from './live-pulse-view'
 import { LegalHubProvider } from './legal-hub'
 import { OnboardingView, ONBOARDING_DISMISSED_KEY, type OnboardingMode } from './onboarding-view'
 
-type Tab = 'floor' | 'search' | 'plus' | 'offers' | 'ask' | 'wanted' | 'toss' | 'clearout' | 'drops' | 'profile'
+type Tab = 'pulse' | 'floor' | 'search' | 'plus' | 'offers' | 'ask' | 'wanted' | 'toss' | 'clearout' | 'drops' | 'profile'
 
 export function AppShell() {
   const { data: floor, error, mutate } = useFloor()
@@ -41,6 +42,7 @@ export function AppShell() {
   const [filter, setFilter] = useState<Filter>({ category: null, micro: null })
   const [askSeed, setAskSeed] = useState<AskSeed | null>(null)
   const [askNonce, setAskNonce] = useState(0)
+  const [pulseTab, setPulseTab] = useState<'feed' | 'suggestions'>('feed')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [tradeTarget, setTradeTarget] = useState<ItemTag | null>(null)
   const [onb, setOnb] = useState<{ open: boolean; mode: OnboardingMode }>({ open: false, mode: 'welcome' })
@@ -84,6 +86,11 @@ export function AppShell() {
     setAskSeed(seed)
     setAskNonce((n) => n + 1)
     setTab('ask')
+    window.scrollTo({ top: 0 })
+  }, [])
+  const openPulse = useCallback((which: 'feed' | 'suggestions' = 'feed') => {
+    setPulseTab(which)
+    setTab('pulse')
     window.scrollTo({ top: 0 })
   }, [])
   const openBlueprint = useCallback(() => {
@@ -217,7 +224,7 @@ export function AppShell() {
                 <span className="font-mono text-xs text-value">{floor.wants.length} wanted</span>
               </button>
             </div>
-            <FloorView floor={floor} onOpenCounts={() => go('ask')} onOpenBlueprint={openBlueprint} onOpenPlaces={() => openSearch('trading-places', null)} onOffer={offer} canOffer={floor.myItems.some((i) => i.status === 'available')} busyId={busyId} />
+            <FloorView floor={floor} onOpenPulse={() => openPulse('feed')} onOpenCounts={() => go('ask')} onOpenBlueprint={openBlueprint} onOpenPlaces={() => openSearch('trading-places', null)} onOffer={offer} canOffer={floor.myItems.some((i) => i.status === 'available')} busyId={busyId} />
           </>
         )}
         {floor && tab === 'search' && (
@@ -236,8 +243,9 @@ export function AppShell() {
         )}
         {floor && tab === 'offers' && <OffersView floor={floor} onChange={refresh} onMessage={offer} />}
         {tab === 'ask' && (
-          <AskView key={askNonce} floor={floor} seed={askSeed} onSeedUsed={() => setAskSeed(null)} onOffer={offer} busyId={busyId} onOpenSearch={openSearch} onOpenPlaces={() => openSearch('trading-places', null)} onOpenDrops={() => go('drops')} />
+          <AskView key={askNonce} floor={floor} seed={askSeed} onSeedUsed={() => setAskSeed(null)} onOffer={offer} busyId={busyId} onOpenSearch={openSearch} onOpenPlaces={() => openSearch('trading-places', null)} onOpenDrops={() => go('drops')} onOpenPulse={() => openPulse('feed')} />
         )}
+        {tab === 'pulse' && <LivePulseView key={pulseTab} me={me} initialTab={pulseTab} onNeedJoin={() => openOnboarding('welcome')} />}
         {floor && tab === 'clearout' && (
           <ClearOutView floor={floor} onChange={refresh} onOffer={offer} onNeedJoin={() => openOnboarding('welcome')} onNeedVerify={() => setVerifyOpen(true)} busyId={busyId} />
         )}

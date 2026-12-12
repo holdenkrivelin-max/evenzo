@@ -7,6 +7,7 @@ import {
   getMicro,
   getCategory,
   getNeighborhood,
+  getBorough,
   guidelineFor,
   expiryProblem,
   isExpired,
@@ -75,6 +76,10 @@ import * as db from './db'
 import { descriptionProblem } from './item-description'
 import { LEGAL_ERROR } from './legal-guidelines'
 import { areaNameOf, getSafeSpot, suggestSafeSpots, validateCustomSpot, SAFE_SPOT_TYPE_LABEL, SAFE_SPOT_WHY, SAFE_SPOTS } from './safe-spots'
+import {
+  SUGGESTION_MONEY, SUGGESTION_TRADE_ONLY, SUGGESTION_TYPES, SUGGESTION_STATUSES, etLabel, isSuggestionStatus, isSuggestionType,
+  type PulseEvent, type PulseParty, type PulsePayload, type SuggestionStatus, type SuggestionType, type SuggestionView, type SuggestionsPayload,
+} from './pulse'
 import { LISTING_PHOTO_MESSAGE, similarity, MATCH_THRESHOLD, type Fingerprint, type PhotoPurpose } from './photos'
 
 const ONLINE_WINDOW_MS = 45_000
@@ -207,7 +212,22 @@ interface FloorState {
   stamps: Map<string, TradeStamp>
   votes: Map<string, TradeVote>
   queue: Map<string, QueueTicket>
+  /** Trader Suggestions & Same-Day Updates (stored in the existing JSON state — no schema change). */
+  suggestions: Map<string, Suggestion>
   meta: { stampSeq: number; stampsBackfilled: boolean }
+}
+
+export interface Suggestion {
+  id: string
+  traderId: string
+  title: string
+  type: SuggestionType
+  details: string
+  status: SuggestionStatus
+  createdAt: number
+  statusAt: number
+  /** Trader ids that upvoted — one vote per trader, ever. */
+  voters: string[]
 }
 
 export type VoteChoice = 'would_trade' | 'stretch'
@@ -228,10 +248,12 @@ const state: FloorState = (globalForFloor.__evenzoFloor ??= {
   stamps: new Map(),
   votes: new Map(),
   queue: new Map(),
+  suggestions: new Map(),
   meta: { stampSeq: 0, stampsBackfilled: false },
 })
 state.votes ??= new Map()
 state.queue ??= new Map()
+state.suggestions ??= new Map()
 state.drops ??= new Map()
 state.stamps ??= new Map()
 state.meta ??= { stampSeq: 0, stampsBackfilled: false }
@@ -938,6 +960,7 @@ function serialize() {
     stamps: [...state.stamps.values()],
     votes: [...state.votes.values()],
     queue: [...state.queue.values()],
+    suggestions: [...state.suggestions.values()],
     meta: state.meta,
   }
 }
@@ -960,6 +983,7 @@ export function ready() {
     state.stamps = new Map((ext.stamps ?? []).map((t) => [t.id, t]))
     state.votes = new Map(((data as { votes?: TradeVote[] }).votes ?? []).map((v) => [v.pairKey + '#' + v.traderId, v]))
     state.queue = new Map(((data as { queue?: QueueTicket[] }).queue ?? []).map((t) => [t.id, t]))
+    state.suggestions = new Map(((data as { suggestions?: Suggestion[] }).suggestions ?? []).map((x) => [x.id, x]))
     state.meta = ext.meta ?? { stampSeq: 0, stampsBackfilled: false }
     rebuildStampIndex()
     backfillStamps()
@@ -3178,4 +3202,156 @@ function queueBoard(viewerId: string | null, now: number): QueueView {
 export function readQueue(viewerId: string | null) {
   tickQueues()
   return queueBoard(viewerId, Date.now())
+}
+
+
+// ---------- Evenzo Live Pulse ----------
+const PULSE_LIMIT = 60
+
+function pulseParty(t: Trader): PulseParty {
+  const n = getNeighborhood(t.neighborhood)
+  const b = getBorough(n?.borough ?? '')
+  return { id: t.id, name: t.name, areaName: n?.name ?? t.neighborhood, boroughId: n?.borough ?? '', boroughName: b?.name ?? '' }
+}
+
+/** A real-time, newest-first activity stream built only from real events: completed trades, listings, drops / clear-outs, and new traders. */
+export function getPulse(viewerId: string | null): PulsePayload {
+  const events: PulseEvent[] = []
+  const viewerT = viewerId ? state.traders.get(viewerId) : undefined
+  const viewerP = viewerT ? pulseParty(viewerT) : null
+  const boroughs = (...ps: (PulseParty | undefined)[]) => [...new Set(ps.filter(Boolean).map((p) => p!.boroughId).filter(Boolean))]
+  for (const o of state.offers.values()) {
+    if (o.status !== 'accepted' || !o.completedAt) continue
+    const a = state.traders.get(o.fromId)
+    const b = state.traders.get(o.toId)
+    const fi = state.items.get(o.fromItemId)
+    const ti = state.items.get(o.toItemId)
+    if (!a || !b || !fi || !ti) continue
+    const pa = pulseParty(a)
+    const pb = pulseParty(b)
+    const spot = o.handoff?.spotId ? getSafeSpot(o.handoff.spotId) : undefined
+    const safe = o.handoff?.safetyStatus === 'confirmed_safe'
+    const areaName = spot ? areaNameOf(spot.area) : pa.areaName
+    events.push({
+      id: 'trade-' + o.id, kind: 'trade', at: o.completedAt, atLabel: etLabel(o.completedAt), actor: pa, counterpart: pb,
+      itemA: fi.title, itemB: ti.title, areaName, boroughIds: boroughs(pa, pb), safe, spotName: safe ? o.handoff?.spotName : undefined,
+      line: `${a.name} just traded ${fi.title} ⇄ ${ti.title} with ${b.name} in ${areaName}`,
+    })
+  }
+  for (const l of state.lots.values()) {
+    if (l.status !== 'accepted' || !l.completedAt) continue
+    const a = state.traders.get(l.takerId)
+    const b = state.traders.get(l.ownerId)
+    const c = state.clearouts.get(l.clearOutId)
+    if (!a || !b || !c) continue
+    const pa = pulseParty(a)
+    const pb = pulseParty(b)
+    const mine = `${l.takerItemIds.length} piece${l.takerItemIds.length === 1 ? '' : 's'}`
+    events.push({
+      id: 'lot-' + l.id, kind: 'trade', at: l.completedAt, atLabel: etLabel(l.completedAt), actor: pa, counterpart: pb,
+      itemA: mine, itemB: `the whole lot: ${c.title}`, areaName: pa.areaName, boroughIds: boroughs(pa, pb), safe: false,
+      line: `${a.name} just traded ${mine} ⇄ the whole lot: ${c.title} with ${b.name} in ${pa.areaName}`,
+    })
+  }
+  for (const i of state.items.values()) {
+    if (i.heldDropId || i.clearOutId) continue
+    const t = state.traders.get(i.ownerId)
+    if (!t) continue
+    const p = pulseParty(t)
+    const cat = getCategory(i.category)?.name ?? 'Everything Else'
+    events.push({
+      id: 'item-' + i.id, kind: 'listing', at: i.createdAt, atLabel: etLabel(i.createdAt), actor: p, itemA: i.title, categoryName: cat,
+      areaName: p.areaName, boroughIds: boroughs(p), safe: false, line: `${t.name} just listed ${i.title} in ${cat}`,
+    })
+  }
+  const post = (id: string, at: number, owner: string, label: string, title: string) => {
+    const t = state.traders.get(owner)
+    if (!t) return
+    const p = pulseParty(t)
+    events.push({ id, kind: 'post', at, atLabel: etLabel(at), actor: p, itemA: title, postLabel: label, areaName: p.areaName, boroughIds: boroughs(p), safe: false, line: `${t.name} just posted ${label}: ${title}` })
+  }
+  for (const d of state.drops.values()) post('drop-' + d.id, d.createdAt, d.hostId, d.type === 'sample-sale' ? 'Sample-Sale Drop' : 'Drop', d.title)
+  for (const c of state.clearouts.values()) post('clearout-' + c.id, c.createdAt, c.ownerId, 'Clear-Out', c.title)
+  for (const t of state.traders.values()) {
+    const p = pulseParty(t)
+    events.push({ id: 'join-' + t.id, kind: 'joined', at: t.joinedAt, atLabel: etLabel(t.joinedAt), actor: p, areaName: p.areaName, boroughIds: boroughs(p), safe: false, line: `${t.name} joined Evenzo in ${p.areaName}` })
+  }
+  events.sort((x, y) => y.at - x.at)
+  return {
+    events: events.slice(0, PULSE_LIMIT),
+    serverTime: Date.now(),
+    viewer: viewerP ? { id: viewerP.id, areaName: viewerP.areaName, boroughId: viewerP.boroughId, boroughName: viewerP.boroughName } : null,
+  }
+}
+
+// ---------- Trader Suggestions & Same-Day Updates ----------
+const SUGGESTIONS_PER_DAY = 5
+
+function suggestionView(x: Suggestion, viewerId: string | null): SuggestionView {
+  const a = state.traders.get(x.traderId)
+  return {
+    id: x.id,
+    title: x.title,
+    type: x.type,
+    typeLabel: SUGGESTION_TYPES.find((t) => t.id === x.type)!.label,
+    details: x.details,
+    status: x.status,
+    statusLabel: SUGGESTION_STATUSES.find((t) => t.id === x.status)!.label,
+    authorName: a?.name ?? 'A trader',
+    authorAreaName: a ? areaNameOf(a.neighborhood) : '',
+    createdAt: x.createdAt,
+    createdLabel: etLabel(x.createdAt),
+    votes: x.voters.length,
+    votedByMe: !!viewerId && x.voters.includes(viewerId),
+    mine: !!viewerId && x.traderId === viewerId,
+  }
+}
+
+export function listSuggestions(viewerId: string | null): SuggestionsPayload {
+  const list = [...state.suggestions.values()].sort((a, b) => b.voters.length - a.voters.length || b.createdAt - a.createdAt)
+  return { suggestions: list.map((x) => suggestionView(x, viewerId)), serverTime: Date.now(), signedIn: !!viewerId }
+}
+
+export function addSuggestion(traderId: string, input: Record<string, unknown>) {
+  const t = state.traders.get(traderId)
+  if (!t) throw new FloorError('Join the floor first', 401)
+  const title = cleanText(input.title, 'Title', 80, true)
+  if (title.length < 5) throw new FloorError('Title must be at least 5 characters')
+  if (!isSuggestionType(input.type)) throw new FloorError('Pick a type: New Category, App Feature, Safety & Handoffs, Brand / Catalog or Other')
+  const details = cleanText(input.details, 'Details', 500, true)
+  if (details.length < 10) throw new FloorError('Details must be at least 10 characters')
+  if (SUGGESTION_MONEY.test(title) || SUGGESTION_MONEY.test(details)) throw new FloorError(SUGGESTION_TRADE_ONLY)
+  const now = Date.now()
+  const day = nyDay(now).days
+  const today = [...state.suggestions.values()].filter((x) => x.traderId === traderId && nyDay(x.createdAt).days === day).length
+  if (today >= SUGGESTIONS_PER_DAY) throw new FloorError(`You can send up to ${SUGGESTIONS_PER_DAY} suggestions a day — upvote one that is already on the board.`, 429)
+  const dupe = [...state.suggestions.values()].find((x) => x.traderId === traderId && x.title.toLowerCase() === title.toLowerCase())
+  if (dupe) throw new FloorError('You already sent that suggestion')
+  const s: Suggestion = { id: randomUUID(), traderId, title, type: input.type, details, status: 'submitted_today', createdAt: now, statusAt: now, voters: [traderId] }
+  state.suggestions.set(s.id, s)
+  save()
+  return suggestionView(s, traderId)
+}
+
+/** One vote per trader id: tapping again takes the vote back. */
+export function toggleSuggestionVote(traderId: string, input: Record<string, unknown>) {
+  if (!state.traders.has(traderId)) throw new FloorError('Join the floor first', 401)
+  const s = typeof input.id === 'string' ? state.suggestions.get(input.id) : undefined
+  if (!s) throw new FloorError('That suggestion is not on the board', 404)
+  const i = s.voters.indexOf(traderId)
+  if (i >= 0) s.voters.splice(i, 1)
+  else s.voters.push(traderId)
+  save()
+  return suggestionView(s, traderId)
+}
+
+/** Team-only: move a suggestion through Submitted Today → Building Today → Shipped (guarded by EVENZO_ADMIN_KEY at the route). */
+export function setSuggestionStatus(input: Record<string, unknown>) {
+  const s = typeof input.id === 'string' ? state.suggestions.get(input.id) : undefined
+  if (!s) throw new FloorError('That suggestion is not on the board', 404)
+  if (!isSuggestionStatus(input.status)) throw new FloorError('Unknown status')
+  s.status = input.status
+  s.statusAt = Date.now()
+  save()
+  return suggestionView(s, null)
 }

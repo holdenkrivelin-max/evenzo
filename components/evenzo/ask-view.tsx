@@ -10,6 +10,7 @@ import { TradeReadCard } from './trade-read'
 import { PlatformCountsCard } from './platform-counts'
 import { FutureBlueprint } from './future-blueprint'
 import { LegalHubCard } from './legal-hub'
+import { LivePulseAskCard } from './live-pulse-view'
 import { TradingPlacesFloorCard } from './trading-places-guide'
 import { cn } from '@/lib/utils'
 import { Field, SectionTitle, inputClass } from './bits'
@@ -45,6 +46,7 @@ export function AskView({
   onOpenSearch,
   onOpenPlaces,
   onOpenDrops,
+  onOpenPulse,
 }: {
   floor: FloorPayload | undefined
   seed: AskSeed | null
@@ -54,6 +56,7 @@ export function AskView({
   onOpenSearch: (category: CategoryId | null, micro: MicroId | null) => void
   onOpenPlaces?: () => void
   onOpenDrops?: (dropId?: string) => void
+  onOpenPulse?: () => void
 }) {
   const [expert, setExpert] = useState<Expert>('beck')
   const [question, setQuestion] = useState('')
@@ -330,6 +333,8 @@ export function AskView({
       </ol>
 
       {onOpenPlaces && <TradingPlacesFloorCard onOpen={onOpenPlaces} />}
+
+      {onOpenPulse && <LivePulseAskCard onOpen={onOpenPulse} />}
 
       <LegalHubCard />
 
