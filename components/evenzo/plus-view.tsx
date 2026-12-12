@@ -128,6 +128,9 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
             <input name="weight" maxLength={30} placeholder="12 lb" className={inputClass} />
           </Field>
         </div>
+        <Field label="Fit notes" hint="Optional — clothing: how it runs, cut, flaws. Rides the Product Tag.">
+          <input name="fitNotes" maxLength={160} placeholder="Runs small, roomy shoulders" className={inputClass} />
+        </Field>
         <Field label="Where you got it">
           <input name="acquiredFrom" maxLength={80} placeholder="Estate sale on 2nd Ave" className={inputClass} />
         </Field>

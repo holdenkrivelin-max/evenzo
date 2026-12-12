@@ -10,6 +10,7 @@ export interface TraderSummary {
   selfieId?: string | null
   online: boolean
   joinedAt: number
+  tradesCompleted: number
 }
 
 export interface CategoryStat {
@@ -40,6 +41,14 @@ export interface MicroStat {
   onlineTraders: number
 }
 
+export interface TradeHistoryEntry {
+  at: number
+  via: 'drop' | 'trade'
+  dropTitle?: string
+  from: string
+  to: string
+}
+
 export interface ItemTag {
   id: string
   title: string
@@ -54,6 +63,9 @@ export interface ItemTag {
   brand?: string | null
   size?: string | null
   weight?: string | null
+  fitNotes?: string | null
+  tradeHistory: TradeHistoryEntry[]
+  inDrop: { id: string; title: string } | null
   createdAt: number
   status: 'available' | 'traded'
   photoId: string | null
@@ -142,6 +154,8 @@ export interface FloorPayload {
   clearouts: ClearOutView[]
   lots: LotView[]
   clearoutStats: { completed: number; piecesTraded: number }
+  drops: DropView[]
+  dropStats: { closed: number; piecesMoved: number }
   serverTime: number
 }
 
@@ -271,3 +285,81 @@ export interface TradeExpertsResult {
     notes: string[]
   }
 }
+
+// ---------- Drops & Sample-Sale Drops ----------
+export type DropKind = 'sample-sale' | 'drop'
+export type FitStatus = 'match' | 'mismatch' | 'unknown' | 'na'
+
+export interface DropEntryView {
+  place: number
+  enteredAt: number
+  trader: TraderSummary
+  item: ItemTag
+  mySize: string
+  status: 'in' | 'passed' | 'stalled'
+  mine: boolean
+}
+
+export interface DropEdgeView {
+  itemId: string
+  itemTitle: string
+  giver: TraderSummary
+  receiver: TraderSummary
+  photoId: string | null
+  score: number | null
+  confirmed: boolean
+  done: boolean
+  iGive: boolean
+}
+
+export interface DropLinkView {
+  give: ItemTag
+  to: TraderSummary
+  get: ItemTag
+  from: TraderSummary
+  balance: number
+  fit: { status: FitStatus; text: string }
+  accepted: boolean
+  changed: boolean
+  outEdge: DropEdgeView | null
+  inEdge: DropEdgeView | null
+}
+
+export interface DropRecordView {
+  chainLength: number
+  completedLinks: number
+  moved: { pieceTitle: string; fromName: string; toName: string; mineGave: boolean; mineGot: boolean }[]
+  rolled: { itemId: string; pieceTitle: string; ownerName: string; why: string; mine: boolean; canRoll: boolean }[]
+  note: string
+}
+
+export interface DropView {
+  id: string
+  title: string
+  type: DropKind
+  category: string
+  neighborhood: string
+  opensAt: number
+  instant: boolean
+  note: string
+  createdAt: number
+  status: 'upcoming' | 'open' | 'closed'
+  due: boolean
+  host: TraderSummary
+  hostIsMe: boolean
+  entries: DropEntryView[]
+  myEntry: DropEntryView | null
+  canOpenNow: boolean
+  phase: 'accepting' | 'handoff' | null
+  acceptBy: number | null
+  handoffBy: number | null
+  chainRun: number
+  chainLength: number
+  reroutes: { at: number; text: string }[]
+  chain: { trader: TraderSummary; give: string; get: string; accepted: boolean; handoffDone: boolean }[]
+  myLink: DropLinkView | null
+  record: DropRecordView | null
+  closedAt: number | null
+  nextDrop: { id: string; title: string; opensAt: number } | null
+}
+

@@ -26,6 +26,7 @@ export function ItemTagCard({
   const mine = !onOffer
   const askExperts = useAskExperts()
   const specs = [item.brand, item.size, item.weight].filter(Boolean).join(' · ')
+  const showFacts = item.category === 'clothing' || !!item.fitNotes || (item.tradeHistory?.length ?? 0) > 0
 
   return (
     <article className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
@@ -47,7 +48,9 @@ export function ItemTagCard({
           <p className="text-xs text-muted-foreground">
             {item.condition} · value ref <span className="font-mono text-value">{item.valueRef}</span>
           </p>
-          {specs && <p className="text-xs text-foreground/80">{specs}</p>}
+          {specs && !showFacts && <p className="text-xs text-foreground/80">{specs}</p>}
+          {item.fitNotes && !showFacts && <p className="break-words text-xs text-foreground/80">Fit: {item.fitNotes}</p>}
+          {item.inDrop && <p className="text-xs font-semibold text-offer">Entered in a Drop · {item.inDrop.title}</p>}
         </div>
         {item.status === 'traded' ? (
           <span className="shrink-0 rounded-full bg-live/15 px-2 py-1 text-xs font-medium text-live">Traded</span>
@@ -57,6 +60,8 @@ export function ItemTagCard({
           </span>
         )}
       </header>
+
+      {showFacts && <PieceFacts item={item} compact />}
 
       <dl className="grid grid-cols-3 gap-2 rounded-lg bg-surface p-3">
         <div className="flex flex-col gap-1">
@@ -134,7 +139,10 @@ export function ItemTagCard({
         </button>
       </div>
 
-      {!mine && item.status === 'available' && (
+      {!mine && item.status === 'available' && item.inDrop && (
+        <p className="rounded-lg bg-offer/10 p-3 text-center text-sm font-medium text-offer">Entered in a Drop — it trades there</p>
+      )}
+      {!mine && item.status === 'available' && !item.inDrop && (
         <button
           type="button"
           disabled={!canOffer || busy}
@@ -153,6 +161,44 @@ function TagRow({ label, value }: { label: string; value: string }) {
     <div className="flex flex-col gap-1">
       <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</dt>
       <dd className="leading-relaxed">{value || <span className="text-muted-foreground">Not given by the owner</span>}</dd>
+    </div>
+  )
+}
+
+
+export function PieceFacts({ item, compact = false }: { item: ItemTag; compact?: boolean }) {
+  const hist = item.tradeHistory ?? []
+  const when = (at: number) => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return (
+    <div className="min-w-0 rounded-lg border border-value/30 bg-value/5 p-3 text-sm" aria-label="Product Tag facts">
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
+        <Fact label="Brand" value={item.brand} />
+        <Fact label="Size" value={item.size} />
+        <Fact label="Condition" value={item.condition} />
+        <Fact label="Trade history" value={hist.length ? hist.length + (hist.length === 1 ? ' trade' : ' trades') : 'Not traded yet'} />
+        <div className="col-span-2 min-w-0">
+          <Fact label="Fit notes" value={item.fitNotes} />
+        </div>
+      </dl>
+      {hist.length > 0 && !compact && (
+        <ul className="mt-2 flex flex-col gap-1 border-t border-border pt-2 text-xs text-muted-foreground">
+          {hist.slice(-4).map((h, i) => (
+            <li key={i} className="break-words">
+              {when(h.at)} · {h.from} → {h.to}
+              {h.dropTitle ? ' · ' + h.dropTitle : h.via === 'trade' ? ' · floor trade' : ''}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function Fact({ label, value }: { label: string; value?: string | null }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</dt>
+      <dd className="break-words font-medium leading-snug">{value || <span className="font-normal text-muted-foreground">Not given</span>}</dd>
     </div>
   )
 }

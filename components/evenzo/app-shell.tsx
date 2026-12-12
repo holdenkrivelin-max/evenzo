@@ -21,8 +21,9 @@ import { LiveDot } from './bits'
 import { WantedView } from './wanted-view'
 import { TossView } from './toss-view'
 import { ClearOutView } from './clearout-view'
+import { DropsView } from './drops-view'
 
-type Tab = 'floor' | 'search' | 'plus' | 'offers' | 'ask' | 'wanted' | 'toss' | 'clearout'
+type Tab = 'floor' | 'search' | 'plus' | 'offers' | 'ask' | 'wanted' | 'toss' | 'clearout' | 'drops'
 
 export function AppShell() {
   const { data: floor, error, mutate } = useFloor()
@@ -42,6 +43,7 @@ export function AppShell() {
   const closeJoin = useCallback(() => setJoinOpen(false), [])
 
   const me = floor?.me ?? null
+  const myLinkDrops = floor?.drops.filter((d) => d.myLink && (d.phase === 'handoff' || !d.myLink.accepted)).length ?? 0
   const myTurnCount = floor?.offers.filter((o) => o.status === 'open' && o.myTurn).length ?? 0
 
   function go(next: Tab) {
@@ -150,6 +152,15 @@ export function AppShell() {
         {floor && tab === 'floor' && (
           <>
             <div className="flex flex-col gap-2 px-4 pt-4">
+              {myLinkDrops > 0 && (
+                <button type="button" onClick={() => go('drops')} className="min-h-12 rounded-xl border border-live/60 bg-live/10 px-4 text-left text-sm font-semibold text-live">
+                  Your link in the chain is waiting — Becka walks you through it →
+                </button>
+              )}
+              <button type="button" onClick={() => go('drops')} className="flex min-h-16 items-center justify-between gap-3 rounded-xl bg-offer px-4 text-left font-semibold text-offer-foreground">
+                <span className="flex flex-col"><span>Drops &amp; Sample-Sale Trades</span><span className="text-xs font-medium">No line, no cash — enter with a piece</span></span>
+                <span className="font-mono text-xs">{floor.drops.filter((d) => d.status !== 'closed').length} live</span>
+              </button>
               <button type="button" onClick={() => go('toss')} className="flex min-h-14 items-center justify-between rounded-xl bg-value px-4 text-left font-semibold text-value-foreground">
                 <span>Before you toss it</span>
                 <span className="text-xs font-medium">One photo · Beck&apos;s read →</span>
@@ -192,6 +203,7 @@ export function AppShell() {
         {floor && tab === 'clearout' && (
           <ClearOutView floor={floor} onChange={refresh} onOffer={offer} onNeedJoin={() => setJoinOpen(true)} onNeedVerify={() => setVerifyOpen(true)} busyId={busyId} />
         )}
+        {floor && tab === 'drops' && <DropsView floor={floor} onChange={refresh} onNeedJoin={() => setJoinOpen(true)} onNeedVerify={() => setVerifyOpen(true)} />}
         {floor && tab === 'toss' && <TossView floor={floor} onPosted={refresh} onNeedVerify={() => setVerifyOpen(true)} />}
         {floor && tab === 'wanted' && (
           <WantedView floor={floor} onChange={refresh} onOffer={offer} onNeedJoin={() => setJoinOpen(true)} onNeedVerify={() => setVerifyOpen(true)} busyId={busyId} />
@@ -234,6 +246,7 @@ export function AppShell() {
         open={menuOpen}
         onClose={closeMenu}
         floor={floor}
+        onDrops={() => { setMenuOpen(false); setTab('drops'); window.scrollTo({ top: 0 }) }}
         onPick={(category: CategoryId | null, micro: MicroId | null) => {
           setFilter({ category, micro })
           setQuery('')

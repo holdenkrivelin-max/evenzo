@@ -12,11 +12,13 @@ export function CategoryMenu({
   onClose,
   floor,
   onPick,
+  onDrops,
 }: {
   open: boolean
   onClose: () => void
   floor: FloorPayload | undefined
   onPick: (category: CategoryId | null, micro: MicroId | null) => void
+  onDrops?: () => void
 }) {
   const [expanded, setExpanded] = useState<string | null>(null)
   const [q, setQ] = useState('')
@@ -25,6 +27,12 @@ export function CategoryMenu({
   return (
     <Sheet open={open} onClose={onClose} title="Main menu · every category" side="left">
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search categories & micro categories" aria-label="Search categories" className="mb-2 min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm" />
+      {onDrops && (
+        <button type="button" onClick={onDrops} className="mb-2 flex min-h-12 w-full items-center justify-between gap-2 rounded-lg bg-offer px-3 text-left text-sm font-semibold text-offer-foreground">
+          <span>Drops &amp; Sample-Sale Trades</span>
+          <span className="font-mono text-xs">{floor?.drops.filter((d) => d.status !== 'closed').length ?? 0} live</span>
+        </button>
+      )}
       <button type="button" onClick={() => onPick(null, null)} className="mb-2 min-h-11 w-full rounded-lg bg-secondary px-3 text-left text-sm font-medium">
         Walk the whole floor
       </button>

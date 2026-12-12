@@ -28,6 +28,7 @@ export async function POST(req: Request) {
       brand: body.brand,
       size: body.size,
       weight: body.weight,
+      fitNotes: body.fitNotes,
       photoId: body.photoId,
     })
     return NextResponse.json(placed)

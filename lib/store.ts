@@ -31,6 +31,12 @@ import type {
   WantView,
   ClearOutView,
   LotView,
+  DropView,
+  DropEntryView,
+  DropLinkView,
+  DropEdgeView,
+  DropRecordView,
+  TradeHistoryEntry,
 } from './types'
 import * as db from './db'
 import { similarity, MATCH_THRESHOLD, type Fingerprint, type PhotoPurpose } from './photos'
@@ -50,6 +56,7 @@ export interface Trader {
   tag: string
   joinedAt: number
   lastSeen: number
+  completedTrades?: number
   verified?: { at: number; credentialId: string; publicKey: string; counter: number; transports?: string[]; selfieId: string } | null
   challenge?: { value: string; at: number } | null
 }
@@ -79,6 +86,9 @@ export interface Item {
   brand?: string
   size?: string
   weight?: string
+  fitNotes?: string
+  tradeHistory?: TradeHistoryEntry[]
+  heldDropId?: string
   createdAt: number
   status: 'available' | 'traded'
   photoId?: string
@@ -121,6 +131,7 @@ interface FloorState {
   wants: Map<string, Want>
   clearouts: Map<string, ClearOut>
   lots: Map<string, Lot>
+  drops: Map<string, Drop>
 }
 
 const globalForFloor = globalThis as unknown as { __evenzoFloor?: FloorState }
@@ -134,7 +145,9 @@ const state: FloorState = (globalForFloor.__evenzoFloor ??= {
   wants: new Map(),
   clearouts: new Map(),
   lots: new Map(),
+  drops: new Map(),
 })
+state.drops ??= new Map()
 
 // ---------- The Wanted Board ----------
 interface WantMatch { itemId: string; at: number; offered: boolean; lookUntil?: number | null }
@@ -388,7 +401,7 @@ function closeClearOutIfDone(clearOutId: string | undefined) {
 
 /** Beck balances the lot: the taker's available pieces, closest value refs first, until they cover the lot's total. */
 function balanceLot(takerId: string, pieces: Item[], chosen?: unknown) {
-  const mine = [...state.items.values()].filter((i) => i.ownerId === takerId && i.status === 'available' && !inOpenLot(i.id))
+  const mine = [...state.items.values()].filter((i) => i.ownerId === takerId && i.status === 'available' && !i.heldDropId && !inOpenLot(i.id))
   if (Array.isArray(chosen) && chosen.length) {
     const ids = chosen.filter((x): x is string => typeof x === 'string')
     const picked = ids.map((id) => mine.find((i) => i.id === id))
@@ -408,7 +421,7 @@ function balanceLot(takerId: string, pieces: Item[], chosen?: unknown) {
 }
 
 function lotPieces(c: ClearOut) {
-  return [...state.items.values()].filter((i) => i.clearOutId === c.id && i.status === 'available' && !inOpenLot(i.id))
+  return [...state.items.values()].filter((i) => i.clearOutId === c.id && i.status === 'available' && !i.heldDropId && !inOpenLot(i.id))
 }
 
 export function previewLot(traderId: string, clearOutId: string) {
@@ -543,6 +556,7 @@ function serialize() {
     wants: [...state.wants.values()],
     clearouts: [...state.clearouts.values()],
     lots: [...state.lots.values()],
+    drops: [...state.drops.values()],
   }
 }
 export function ready() {
@@ -558,6 +572,7 @@ export function ready() {
     state.wants ??= new Map()
     state.clearouts = new Map((data.clearouts ?? []).map((c) => [c.id, c]))
     state.lots = new Map((data.lots ?? []).map((l) => [l.id, l]))
+    state.drops = new Map(((data as { drops?: Drop[] }).drops ?? []).map((d) => [d.id, d]))
     state.feed = data.feed ?? []
   })().catch((e) => {
     persistG.__evzLoaded = undefined
@@ -778,7 +793,9 @@ export function touch(traderId: string) {
 
 /** Optional brand / size / weight (older listings simply do not have them). */
 function optionalSpecs(input: Record<string, unknown>) {
-  const out: { brand?: string; size?: string; weight?: string } = {}
+  const out: { brand?: string; size?: string; weight?: string; fitNotes?: string } = {}
+  const fit = cleanText(input.fitNotes, 'Fit notes', 160)
+  if (fit) out.fitNotes = fit
   const brand = cleanText(input.brand, 'Brand', 40)
   const size = cleanText(input.size, 'Size', 40)
   const weight = cleanText(input.weight, 'Weight', 30)
@@ -790,7 +807,7 @@ function optionalSpecs(input: Record<string, unknown>) {
 
 /** Read-only view of the floor for Beck & Becka's trade intelligence. */
 export function rawFloor() {
-  return { items: [...state.items.values()], offers: [...state.offers.values()], traders: state.traders }
+  return { items: [...state.items.values()].filter((i) => !i.heldDropId), offers: [...state.offers.values()], traders: state.traders }
 }
 
 export function addItem(traderId: string, input: Record<string, unknown>) {
@@ -858,7 +875,7 @@ export function createOffer(traderId: string, input: Record<string, unknown>) {
       [...state.offers.values()].filter((o) => o.status === 'open').map((o) => `${o.fromItemId}:${o.toItemId}`),
     )
     fromItem = [...state.items.values()]
-      .filter((i) => i.ownerId === traderId && i.status === 'available' && !openPairs.has(`${i.id}:${toItem.id}`))
+      .filter((i) => i.ownerId === traderId && i.status === 'available' && !i.heldDropId && !openPairs.has(`${i.id}:${toItem.id}`))
       .sort((a, b) => Math.abs(a.valueRef - toItem.valueRef) - Math.abs(b.valueRef - toItem.valueRef))[0]
     if (!fromItem) throw new FloorError('Put an item up with the Plus first — that is what you trade with')
   }
@@ -870,6 +887,7 @@ export function createOffer(traderId: string, input: Record<string, unknown>) {
   if (inOpenLot(fromItem.id) || inOpenLot(toItem.id)) {
     throw new FloorError('One of those items is held in a whole-lot offer', 409)
   }
+  if (fromItem.heldDropId || toItem.heldDropId) throw new FloorError('One of those pieces is entered in a Drop right now — it trades there', 409)
   const duplicate = [...state.offers.values()].some(
     (o) => o.status === 'open' && o.fromItemId === fromItem.id && o.toItemId === toItem.id,
   )
@@ -940,6 +958,7 @@ export function actOnOffer(traderId: string, offerId: string, input: Record<stri
       if (fromItem.status !== 'available' || toItem.status !== 'available') {
         throw new FloorError('One of these items has already traded', 409)
       }
+      if (fromItem.heldDropId || toItem.heldDropId) throw new FloorError('One of these pieces is entered in a Drop right now — it trades there', 409)
       offer.status = 'accepted'
       offer.lastAction = 'accepted'
       offer.acceptedAt = now
@@ -984,7 +1003,7 @@ export function actOnOffer(traderId: string, offerId: string, input: Record<stri
       const side = input.side === 'mine' ? 'mine' : 'theirs'
       const item = typeof input.itemId === 'string' ? state.items.get(input.itemId) : undefined
       const expectedOwner = side === 'mine' ? traderId : otherId
-      if (!item || item.ownerId !== expectedOwner || item.status !== 'available') {
+      if (!item || item.ownerId !== expectedOwner || item.status !== 'available' || item.heldDropId) {
         throw new FloorError('Pick an available item for the counter')
       }
       const iAmFrom = offer.fromId === traderId
@@ -1108,6 +1127,10 @@ function swapStep(offer: Offer, traderId: string, action: string, input: Record<
     const ti = state.items.get(offer.toItemId)!
     offer.updatedAt = now
     pushFeed({ kind: 'completed', actor: party(a), counterpart: party(b), item: { title: fi.title, category: fi.category }, otherItem: { title: ti.title, category: ti.category } })
+    a.completedTrades = (a.completedTrades ?? 0) + 1
+    b.completedTrades = (b.completedTrades ?? 0) + 1
+    ;(fi.tradeHistory ??= []).push({ at: now, via: 'trade', from: a.name, to: b.name })
+    ;(ti.tradeHistory ??= []).push({ at: now, via: 'trade', from: b.name, to: a.name })
     closeClearOutIfDone(fi.clearOutId)
     closeClearOutIfDone(ti.clearOutId)
   }
@@ -1271,6 +1294,7 @@ function summarize(trader: Trader, now: number): TraderSummary {
     selfieId: trader.verified?.selfieId ?? null,
     online: now - trader.lastSeen <= ONLINE_WINDOW_MS,
     joinedAt: trader.joinedAt,
+    tradesCompleted: trader.completedTrades ?? 0,
   }
 }
 
@@ -1293,6 +1317,7 @@ function coachingFor(item: Item, stat: CategoryStat, offersReceived: number) {
 
 export function getFloor(viewerId: string | null): FloorPayload {
   reopenExpiredStoops()
+  tickDrops()
   const now = Date.now()
   const viewer = viewerId ? state.traders.get(viewerId) ?? null : null
   const categories = computeCategoryStats(now)
@@ -1322,6 +1347,9 @@ export function getFloor(viewerId: string | null): FloorPayload {
       brand: item.brand ?? null,
       size: item.size ?? null,
       weight: item.weight ?? null,
+      fitNotes: item.fitNotes ?? null,
+      tradeHistory: item.tradeHistory ?? [],
+      inDrop: item.heldDropId ? { id: item.heldDropId, title: state.drops.get(item.heldDropId)?.title ?? 'a Drop' } : null,
       createdAt: item.createdAt,
       status: item.status,
       photoId: item.photoId ?? null,
@@ -1337,7 +1365,7 @@ export function getFloor(viewerId: string | null): FloorPayload {
 
   const available = [...state.items.values()].filter((i) => i.status === 'available')
   const directory = evenDistribute(
-    available.filter((i) => i.ownerId !== viewerId && !heldForFirstLook(i, viewerId, now)),
+    available.filter((i) => i.ownerId !== viewerId && !i.heldDropId && !heldForFirstLook(i, viewerId, now)),
     now,
   ).map((i) => tagFor(i))
 
@@ -1399,9 +1427,9 @@ export function getFloor(viewerId: string | null): FloorPayload {
   const dayTotal = categories.reduce((s, c) => s + c.day, 0)
   const weekTotal = categories.reduce((s, c) => s + c.week, 0)
   const monthTotal = categories.reduce((s, c) => s + c.month, 0)
-  const tradesThisWeek = [...state.offers.values()].filter(
-    (o) => o.status === 'accepted' && o.completedAt && now - o.completedAt <= WEEK_MS,
-  ).length
+  const tradesThisWeek =
+    [...state.offers.values()].filter((o) => o.status === 'accepted' && o.completedAt && now - o.completedAt <= WEEK_MS).length +
+    [...state.drops.values()].reduce((s, d) => s + d.edges.filter((e) => e.doneAt && now - e.doneAt <= WEEK_MS).length, 0)
 
   return {
     me: viewer ? summarize(viewer, now) : null,
@@ -1418,6 +1446,7 @@ export function getFloor(viewerId: string | null): FloorPayload {
     },
     ...wantedBoard(viewerId, now, tagFor),
     ...clearOutBoard(viewerId, now, tagFor),
+    ...dropBoard(viewerId, now, tagFor),
     serverTime: now,
   }
 }
@@ -1543,3 +1572,519 @@ function clearOutBoard(viewerId: string | null, now: number, tagFor: (i: Item, c
     },
   }
 }
+
+
+// ---------- Drops & Sample-Sale Drops ----------
+// A Drop is a scheduled trading event: you enter with one piece (its fresh-photo Digital Product Tag attached), and when it
+// opens Beck runs a value- and fit-balanced chain across distinct traders. Nothing is bought or sold — entry is a trade.
+interface DropEntry { traderId: string; itemId: string; enteredAt: number; mySize: string; status: 'in' | 'passed' | 'stalled' }
+interface DropLink {
+  traderId: string
+  giveItemId: string
+  toId: string
+  getItemId: string
+  fromId: string
+  balance: number
+  fit: { status: 'match' | 'mismatch' | 'unknown' | 'na'; text: string }
+  acceptedAt: number | null
+  changed: boolean
+  doneAt?: number
+}
+interface DropEdge { itemId: string; fromId: string; toId: string; photo?: SwapSide; doneAt?: number }
+interface DropRecord {
+  chainLength: number
+  completedLinks: number
+  moved: { itemId: string; pieceTitle: string; fromId: string; toId: string; fromName: string; toName: string }[]
+  rolled: { itemId: string; pieceTitle: string; ownerId: string; ownerName: string; why: string }[]
+  note: string
+}
+interface Drop {
+  id: string
+  hostId: string
+  title: string
+  type: 'sample-sale' | 'drop'
+  category: CategoryId | 'any'
+  neighborhood: NeighborhoodId | 'floor'
+  opensAt: number
+  instant: boolean
+  note: string
+  createdAt: number
+  status: 'upcoming' | 'open' | 'closed'
+  entries: DropEntry[]
+  phase: 'accepting' | 'handoff' | null
+  acceptBy: number | null
+  handoffBy: number | null
+  chainRun: number
+  links: DropLink[]
+  edges: DropEdge[]
+  reroutes: { at: number; text: string }[]
+  openedAt: number | null
+  closedAt: number | null
+  record: DropRecord | null
+}
+
+const acceptWindowMs = () => Number(process.env.EVENZO_DROP_ACCEPT_MS) || 30 * 60_000
+const handoffWindowMs = () => Number(process.env.EVENZO_DROP_HANDOFF_MS) || 12 * 60 * 60_000
+
+const dropCat = (d: Drop): CategoryId => (d.category === 'any' ? 'other' : d.category)
+const activeEntries = (d: Drop) => d.entries.filter((e) => e.status === 'in')
+const sizeKey = (s: string | undefined | null) => (s ?? '').toLowerCase().replace(/[^a-z0-9.]/g, '')
+
+function releaseHold(d: Drop, itemId: string) {
+  const it = state.items.get(itemId)
+  if (it && it.heldDropId === d.id) it.heldDropId = undefined
+}
+
+function closeOpenOffersOn(itemId: string, now: number) {
+  for (const o of state.offers.values()) {
+    if (o.status === 'open' && (o.fromItemId === itemId || o.toItemId === itemId)) {
+      o.status = 'declined'
+      o.closedBySystem = true
+      o.lastAction = 'declined'
+      o.updatedAt = now
+    }
+  }
+}
+
+function fitFor(d: Drop, receiver: DropEntry, piece: Item): DropLink['fit'] {
+  if (d.type !== 'sample-sale') return { status: 'na', text: 'Balanced on value.' }
+  const want = receiver.mySize
+  const have = piece.size ?? ''
+  const notes = piece.fitNotes ? ' Fit notes: ' + piece.fitNotes : ''
+  if (!want || !have) {
+    return { status: 'unknown', text: (!have ? 'The owner did not list a size.' : 'You did not give Beck your size.') + ' Read the fit notes before you accept.' + notes }
+  }
+  if (sizeKey(want) === sizeKey(have) || sizeKey(have).includes(sizeKey(want)) || sizeKey(want).includes(sizeKey(have))) {
+    return { status: 'match', text: 'Fits: size ' + have + ' matches the size you gave (' + want + ').' + notes }
+  }
+  return { status: 'mismatch', text: 'Heads up: this is size ' + have + ' and you told Beck you are ' + want + '. Read the fit notes — pass if it will not fit.' + notes }
+}
+
+/** Beck: one cycle through distinct traders — each trader gives to the next and gets from the previous — with value balanced link by link and fit checked. */
+function planCycle(d: Drop, entries: DropEntry[]): DropEntry[] {
+  const item = (e: DropEntry) => state.items.get(e.itemId)!
+  const val = (e: DropEntry) => item(e).valueRef
+  const sorted = [...entries].sort((a, b) => val(a) - val(b) || a.enteredAt - b.enteredAt)
+  let order = [...sorted.filter((_, i) => i % 2 === 0), ...sorted.filter((_, i) => i % 2 === 1).reverse()]
+  const n = order.length
+  const cost = (o: DropEntry[]) => {
+    let c = 0
+    for (let i = 0; i < n; i++) {
+      const r = o[i]
+      const g = o[(i - 1 + n) % n]
+      const a = val(r)
+      const b = val(g)
+      c += Math.abs(a - b) / Math.max(a, b)
+      const fit = fitFor(d, r, item(g)).status
+      c += fit === 'mismatch' ? 1 : fit === 'unknown' ? 0.05 : 0
+    }
+    return c
+  }
+  let best = cost(order)
+  for (let pass = 0; pass < 50; pass++) {
+    let improved = false
+    const rev = [...order].reverse()
+    const rc = cost(rev)
+    if (rc < best - 1e-9) { order = rev; best = rc; improved = true }
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const t = [...order]
+        ;[t[i], t[j]] = [t[j], t[i]]
+        const c = cost(t)
+        if (c < best - 1e-9) { order = t; best = c; improved = true }
+      }
+    }
+    if (!improved) break
+  }
+  return order
+}
+
+function nameOf(id: string) {
+  return state.traders.get(id)?.name ?? 'A trader'
+}
+
+function startHandoff(d: Drop, now: number) {
+  d.phase = 'handoff'
+  d.acceptBy = null
+  d.handoffBy = now + handoffWindowMs()
+  d.edges = d.links.map((l) => ({ itemId: l.giveItemId, fromId: l.traderId, toId: l.toId }))
+  const host = state.traders.get(d.hostId)
+  if (host) pushFeed({ kind: 'accepted', actor: party(host), item: { title: 'Drop locked in: ' + d.title + ' — every link accepted', category: dropCat(d) } })
+}
+
+/** Beck runs (or re-runs) the chain over everyone still in. Accepts carry over for links that did not change. */
+function routeChain(d: Drop, now: number, why?: string) {
+  const active = activeEntries(d)
+  if (active.length < 2) {
+    closeDrop(d, now, active.length ? 'Not enough traders were left to run a chain — every piece rolled back to its owner.' : 'Nobody was left in the drop.')
+    return
+  }
+  const order = planCycle(d, active)
+  const n = order.length
+  const prev = d.links
+  d.links = order.map((e, i) => {
+    const to = order[(i + 1) % n]
+    const from = order[(i - 1 + n) % n]
+    const give = state.items.get(e.itemId)!
+    const get = state.items.get(from.itemId)!
+    const old = prev.find((l) => l.traderId === e.traderId)
+    const same = !!old && old.toId === to.traderId && old.fromId === from.traderId && old.giveItemId === e.itemId && old.getItemId === from.itemId
+    return {
+      traderId: e.traderId,
+      giveItemId: e.itemId,
+      toId: to.traderId,
+      getItemId: from.itemId,
+      fromId: from.traderId,
+      balance: Math.round((Math.min(give.valueRef, get.valueRef) / Math.max(give.valueRef, get.valueRef)) * 100),
+      fit: fitFor(d, e, get),
+      acceptedAt: same ? old!.acceptedAt : null,
+      changed: !!old && !same,
+    }
+  })
+  const first = d.chainRun === 0
+  d.chainRun += 1
+  d.status = 'open'
+  d.openedAt ??= now
+  d.phase = 'accepting'
+  d.acceptBy = now + acceptWindowMs()
+  d.edges = []
+  if (why) d.reroutes.push({ at: now, text: why })
+  const host = state.traders.get(d.hostId)
+  if (first && host) pushFeed({ kind: 'listed', actor: party(host), item: { title: 'Drop opened: ' + d.title + ' — the chain is running (' + n + ' traders)', category: dropCat(d) } })
+  if (d.links.every((l) => l.acceptedAt)) startHandoff(d, now)
+}
+
+function closeDrop(d: Drop, now: number, note: string) {
+  const movedEdges = d.edges.filter((e) => e.doneAt)
+  const moved: DropRecord['moved'] = movedEdges.map((e) => ({
+    itemId: e.itemId,
+    pieceTitle: state.items.get(e.itemId)?.title ?? 'A piece',
+    fromId: e.fromId,
+    toId: e.toId,
+    fromName: nameOf(e.fromId),
+    toName: nameOf(e.toId),
+  }))
+  const rolled: DropRecord['rolled'] = []
+  for (const e of d.entries) {
+    releaseHold(d, e.itemId)
+    if (movedEdges.some((m) => m.itemId === e.itemId)) continue
+    const it = state.items.get(e.itemId)
+    rolled.push({
+      itemId: e.itemId,
+      pieceTitle: it?.title ?? 'A piece',
+      ownerId: e.traderId,
+      ownerName: nameOf(e.traderId),
+      why: e.status === 'passed' ? 'Passed on their link' : e.status === 'stalled' ? 'Stalled — no accept in time' : d.chainRun === 0 ? 'The chain never ran' : 'The handoff did not finish',
+    })
+  }
+  const completedLinks = d.links.filter((l) => !!l.doneAt).length
+  d.record = { chainLength: d.links.length, completedLinks, moved, rolled, note }
+  d.status = 'closed'
+  d.phase = null
+  d.acceptBy = null
+  d.handoffBy = null
+  d.closedAt = now
+  const host = state.traders.get(d.hostId)
+  if (host && moved.length) {
+    pushFeed({ kind: 'completed', actor: party(host), item: { title: 'Drop closed: ' + d.title + ' — ' + moved.length + ' piece' + (moved.length === 1 ? '' : 's') + ' moved in a ' + d.links.length + '-link chain', category: dropCat(d) } })
+  }
+}
+
+function finishEdge(d: Drop, edge: DropEdge, now: number) {
+  const item = state.items.get(edge.itemId)!
+  const giver = state.traders.get(edge.fromId)!
+  const taker = state.traders.get(edge.toId)!
+  edge.doneAt = now
+  item.ownerId = edge.toId
+  item.heldDropId = undefined
+  item.clearOutId = undefined
+  item.acquiredFrom = 'Received in ' + d.title
+  ;(item.tradeHistory ??= []).push({ at: now, via: 'drop', dropTitle: d.title, from: giver.name, to: taker.name })
+  closeOpenOffersOn(item.id, now)
+  pushFeed({ kind: 'completed', actor: party(giver), counterpart: party(taker), item: { title: item.title, category: item.category } })
+  for (const tid of [edge.fromId, edge.toId]) {
+    const link = d.links.find((l) => l.traderId === tid)
+    const out = d.edges.find((e) => e.fromId === tid)
+    const inn = d.edges.find((e) => e.toId === tid)
+    if (link && !link.doneAt && out?.doneAt && inn?.doneAt) {
+      link.doneAt = now
+      const t = state.traders.get(tid)
+      if (t) t.completedTrades = (t.completedTrades ?? 0) + 1
+    }
+  }
+  if (d.edges.every((e) => e.doneAt)) closeDrop(d, now, 'Every link in the chain completed.')
+}
+
+export function tickDrops() {
+  const now = Date.now()
+  let changed = false
+  for (const d of state.drops.values()) {
+    if (d.status === 'closed') continue
+    if (d.status === 'upcoming') {
+      if (now >= d.opensAt && activeEntries(d).length >= 2) { routeChain(d, now); changed = true }
+    } else if (d.phase === 'accepting' && d.acceptBy && now > d.acceptBy) {
+      const slow = d.links.filter((l) => !l.acceptedAt).map((l) => l.traderId)
+      if (!slow.length) startHandoff(d, now)
+      else {
+        for (const e of d.entries) if (e.status === 'in' && slow.includes(e.traderId)) { e.status = 'stalled'; releaseHold(d, e.itemId) }
+        routeChain(d, now, slow.map(nameOf).join(' and ') + " did not accept in time, so Beck rerouted the chain around them to the next best matching pieces.")
+      }
+      changed = true
+    } else if (d.phase === 'handoff' && d.handoffBy && now > d.handoffBy) {
+      closeDrop(d, now, 'The handoff window ended — unfinished handoffs rolled back.')
+      changed = true
+    }
+  }
+  if (changed) save()
+}
+
+export function addDrop(traderId: string, input: Record<string, unknown>) {
+  const me = requireVerified(state.traders.get(traderId))
+  tickDrops()
+  const title = cleanText(input.title, 'Drop name', 60, true)
+  const type: Drop['type'] = input.type === 'drop' ? 'drop' : 'sample-sale'
+  let category: Drop['category'] = type === 'sample-sale' ? 'clothing' : 'any'
+  if (input.category !== undefined && input.category !== '') {
+    if (input.category === 'any' || isCategoryId(input.category)) category = input.category as Drop['category']
+    else throw new FloorError('Unknown category')
+  }
+  const neighborhood: Drop['neighborhood'] = input.neighborhood === 'floor' ? 'floor' : isNeighborhoodId(input.neighborhood) ? input.neighborhood : me.neighborhood
+  const now = Date.now()
+  const instant = input.instant === true
+  let opensAt = now
+  if (!instant) {
+    const ms = typeof input.opensAt === 'string' ? new Date(input.opensAt).getTime() : NaN
+    if (Number.isNaN(ms)) throw new FloorError('Pick when the drop opens')
+    if (ms < now - 60_000) throw new FloorError('The opening time has to be in the future')
+    if (ms > now + 60 * DAY_MS) throw new FloorError('The opening time has to be within 60 days')
+    opensAt = Math.max(ms, now)
+  }
+  const mine = [...state.drops.values()].filter((d) => d.hostId === traderId && d.status !== 'closed')
+  if (mine.length >= 10) throw new FloorError('You can host up to 10 drops at a time')
+  const d: Drop = {
+    id: randomUUID(), hostId: traderId, title, type, category, neighborhood, opensAt, instant,
+    note: cleanText(input.note, 'Host note', 200), createdAt: now, status: 'upcoming', entries: [],
+    phase: null, acceptBy: null, handoffBy: null, chainRun: 0, links: [], edges: [], reroutes: [],
+    openedAt: null, closedAt: null, record: null,
+  }
+  state.drops.set(d.id, d)
+  save()
+  pushFeed({ kind: 'listed', actor: party(me), item: { title: (type === 'sample-sale' ? 'Sample-Sale Drop: ' : 'Drop: ') + title, category: dropCat(d) } })
+  return { id: d.id }
+}
+
+export function actOnDrop(traderId: string, dropId: string, input: Record<string, unknown>) {
+  const me = requireVerified(state.traders.get(traderId))
+  tickDrops()
+  const d = state.drops.get(dropId)
+  if (!d) throw new FloorError('Drop not found', 404)
+  const now = Date.now()
+  const action = input.action
+  const entry = d.entries.find((e) => e.traderId === traderId && e.status === 'in')
+  const link = d.links.find((l) => l.traderId === traderId)
+
+  if (action === 'enter') {
+    if (d.status !== 'upcoming') throw new FloorError('The chain is already running — entry is closed for this drop. Roll your piece into the next one.', 409)
+    if (d.entries.some((e) => e.traderId === traderId)) throw new FloorError('You are already in this drop', 409)
+    let item: Item | undefined
+    if (typeof input.itemId === 'string' && input.itemId) {
+      item = state.items.get(input.itemId)
+      if (!item || item.ownerId !== traderId) throw new FloorError('Pick one of your own pieces', 404)
+      if (item.status !== 'available') throw new FloorError('That piece has already traded', 409)
+      if (item.heldDropId) throw new FloorError('That piece is already entered in a drop', 409)
+      if (inOpenLot(item.id)) throw new FloorError('That piece is held in a whole-lot offer', 409)
+      if (!item.photoId) throw new FloorError('That piece has no fresh-photo Product Tag yet')
+    } else if (input.piece && typeof input.piece === 'object' && !Array.isArray(input.piece)) {
+      const p = input.piece as Record<string, unknown>
+      const placed = addItem(traderId, { condition: 'Good', ...p, category: d.category === 'any' ? undefined : d.category })
+      item = state.items.get(placed.id)!
+    } else {
+      throw new FloorError('No piece, no entry — enter with one of your own items, with its fresh-photo Digital Product Tag')
+    }
+    if (d.type === 'drop' && d.category !== 'any' && item.category !== d.category) {
+      throw new FloorError('This drop is themed ' + (getCategory(d.category)?.name ?? d.category) + ' — enter a piece from that category')
+    }
+    d.entries.push({ traderId, itemId: item.id, enteredAt: now, mySize: cleanText(input.mySize, 'Your size', 40), status: 'in' })
+    item.heldDropId = d.id
+    closeOpenOffersOn(item.id, now)
+    if (now >= d.opensAt && activeEntries(d).length >= 2) routeChain(d, now)
+  } else if (action === 'withdraw') {
+    if (d.status !== 'upcoming') throw new FloorError('The chain is running — use Pass on your link instead', 409)
+    const idx = d.entries.findIndex((e) => e.traderId === traderId)
+    if (idx < 0) throw new FloorError('You are not in this drop', 404)
+    releaseHold(d, d.entries[idx].itemId)
+    d.entries.splice(idx, 1)
+  } else if (action === 'open_now') {
+    if (d.hostId !== traderId) throw new FloorError('Only the host opens the drop', 403)
+    if (d.status !== 'upcoming') throw new FloorError('This drop is already open', 409)
+    if (activeEntries(d).length < 2) throw new FloorError('At least two traders have to enter before the chain can run', 409)
+    d.opensAt = Math.min(d.opensAt, now)
+    routeChain(d, now)
+  } else if (action === 'close') {
+    if (d.hostId !== traderId) throw new FloorError('Only the host closes the drop', 403)
+    if (d.status === 'closed') throw new FloorError('This drop is already closed', 409)
+    closeDrop(d, now, d.status === 'upcoming' ? 'The host called this drop off before it opened — every piece is back on its owner’s floor list.' : 'The host closed the drop.')
+  } else if (action === 'pass') {
+    if (d.status === 'upcoming') throw new FloorError('Use Withdraw before the drop opens', 409)
+    if (d.status !== 'open' || !entry || !link) throw new FloorError('You have no live link in this drop', 409)
+    if (d.phase !== 'accepting') throw new FloorError('The chain is locked and in handoff — finish your handoffs, or ask the host to close the drop', 409)
+    entry.status = 'passed'
+    releaseHold(d, entry.itemId)
+    routeChain(d, now, me.name + ' passed on their link, so Beck rerouted the chain to the next best matching pieces.')
+  } else if (action === 'accept') {
+    if (d.status !== 'open' || d.phase !== 'accepting' || !link) throw new FloorError('You have no link waiting on you in this drop', 409)
+    if (link.acceptedAt) throw new FloorError('You already accepted your link', 409)
+    link.acceptedAt = now
+    if (d.links.every((l) => l.acceptedAt)) startHandoff(d, now)
+  } else if (action === 'handoff_photo' || action === 'handoff_confirm') {
+    if (d.status !== 'open' || d.phase !== 'handoff') throw new FloorError('This drop is not in handoff', 409)
+    const itemId = typeof input.itemId === 'string' ? input.itemId : ''
+    const edge = d.edges.find((e) => e.itemId === itemId)
+    if (!edge) throw new FloorError('That piece is not part of this chain')
+    if (edge.doneAt) throw new FloorError('That handoff is already done', 409)
+    const item = state.items.get(itemId)!
+    if (action === 'handoff_photo') {
+      if (edge.fromId !== traderId) throw new FloorError('Only the person handing a piece over photographs it')
+      const ph = takeFreshPhoto(traderId, input.photoId, 'swap')
+      const listing = item.photoId ? state.photos.get(item.photoId) : undefined
+      edge.photo = { photoId: ph.id, score: listing ? similarity(listing.fp, ph.fp) : 0, at: now, confirmed: false }
+    } else {
+      if (edge.toId !== traderId) throw new FloorError('The person receiving the piece confirms it')
+      if (!edge.photo) throw new FloorError('Waiting on the fresh handoff photo of this piece')
+      if (edge.photo.score < MATCH_THRESHOLD && input.override !== true) {
+        throw new FloorError('The handoff photo only matches the listing photo ' + edge.photo.score + '%. Check the piece in front of you — confirm only if it is the same piece.', 409)
+      }
+      edge.photo.confirmed = true
+      edge.photo.confirmedAt = now
+      finishEdge(d, edge, now)
+    }
+  } else {
+    throw new FloorError('Unknown action')
+  }
+  save()
+}
+
+function dropBoard(viewerId: string | null, now: number, tagFor: (i: Item, c?: boolean) => ItemTag) {
+  const nextFor = (d: Drop) =>
+    [...state.drops.values()]
+      .filter((x) => x.id !== d.id && x.status === 'upcoming' && x.type === d.type && (!viewerId || !x.entries.some((e) => e.traderId === viewerId)))
+      .sort((a, b) => a.opensAt - b.opensAt)[0] ?? null
+  const views: DropView[] = []
+  for (const d of state.drops.values()) {
+    const involved = !!viewerId && (d.hostId === viewerId || d.entries.some((e) => e.traderId === viewerId))
+    if (d.status === 'closed' && !involved && now - (d.closedAt ?? 0) > 14 * DAY_MS) continue
+    const host = state.traders.get(d.hostId)
+    if (!host) continue
+    const entryViews: DropEntryView[] = d.entries
+      .map((e, i) => ({ e, i, t: state.traders.get(e.traderId), item: state.items.get(e.itemId) }))
+      .filter((x) => x.t && x.item)
+      .map((x) => ({
+        place: x.i + 1,
+        enteredAt: x.e.enteredAt,
+        trader: summarize(x.t!, now),
+        item: tagFor(x.item!),
+        mySize: x.e.mySize,
+        status: x.e.status,
+        mine: x.e.traderId === viewerId,
+      }))
+    const myEntry = entryViews.find((e) => e.mine) ?? null
+    const edgeView = (e: DropEdge | undefined): DropEdgeView | null =>
+      e
+        ? {
+            itemId: e.itemId,
+            itemTitle: state.items.get(e.itemId)?.title ?? 'A piece',
+            giver: summarize(state.traders.get(e.fromId)!, now),
+            receiver: summarize(state.traders.get(e.toId)!, now),
+            photoId: e.photo?.photoId ?? null,
+            score: e.photo?.score ?? null,
+            confirmed: !!e.photo?.confirmed,
+            done: !!e.doneAt,
+            iGive: e.fromId === viewerId,
+          }
+        : null
+    let myLink: DropLinkView | null = null
+    const l = viewerId ? d.links.find((x) => x.traderId === viewerId) : undefined
+    if (l && d.status === 'open') {
+      myLink = {
+        give: tagFor(state.items.get(l.giveItemId)!),
+        to: summarize(state.traders.get(l.toId)!, now),
+        get: tagFor(state.items.get(l.getItemId)!),
+        from: summarize(state.traders.get(l.fromId)!, now),
+        balance: l.balance,
+        fit: l.fit,
+        accepted: !!l.acceptedAt,
+        changed: l.changed,
+        outEdge: edgeView(d.edges.find((e) => e.fromId === viewerId)),
+        inEdge: edgeView(d.edges.find((e) => e.toId === viewerId)),
+      }
+    }
+    const next = d.status === 'closed' ? nextFor(d) : null
+    let record: DropRecordView | null = null
+    if (d.record && (involved || d.status === 'closed')) {
+      record = {
+        chainLength: d.record.chainLength,
+        completedLinks: d.record.completedLinks,
+        moved: d.record.moved.map((m) => ({ pieceTitle: m.pieceTitle, fromName: m.fromName, toName: m.toName, mineGave: m.fromId === viewerId, mineGot: m.toId === viewerId })),
+        rolled: d.record.rolled.map((r) => {
+          const it = state.items.get(r.itemId)
+          return {
+            itemId: r.itemId,
+            pieceTitle: r.pieceTitle,
+            ownerName: r.ownerName,
+            why: r.why,
+            mine: r.ownerId === viewerId,
+            canRoll: r.ownerId === viewerId && !!next && !!it && it.ownerId === viewerId && it.status === 'available' && !it.heldDropId,
+          }
+        }),
+        note: d.record.note,
+      }
+    }
+    const chain: DropView['chain'] =
+      involved && d.status === 'open'
+        ? d.links.map((x) => ({
+            trader: summarize(state.traders.get(x.traderId)!, now),
+            give: state.items.get(x.giveItemId)?.title ?? '',
+            get: state.items.get(x.getItemId)?.title ?? '',
+            accepted: !!x.acceptedAt,
+            handoffDone: !!x.doneAt,
+          }))
+        : []
+    views.push({
+      id: d.id,
+      title: d.title,
+      type: d.type,
+      category: d.category,
+      neighborhood: d.neighborhood,
+      opensAt: d.opensAt,
+      instant: d.instant,
+      note: d.note,
+      createdAt: d.createdAt,
+      status: d.status,
+      due: d.status === 'upcoming' && now >= d.opensAt,
+      host: summarize(host, now),
+      hostIsMe: d.hostId === viewerId,
+      entries: entryViews,
+      myEntry,
+      canOpenNow: d.hostId === viewerId && d.status === 'upcoming' && activeEntries(d).length >= 2,
+      phase: d.phase,
+      acceptBy: d.acceptBy,
+      handoffBy: d.handoffBy,
+      chainRun: d.chainRun,
+      chainLength: d.links.length,
+      reroutes: d.reroutes,
+      chain,
+      myLink,
+      record,
+      closedAt: d.closedAt,
+      nextDrop: next ? { id: next.id, title: next.title, opensAt: next.opensAt } : null,
+    })
+  }
+  const rank = (v: DropView) => (v.myLink ? 0 : v.status === 'open' ? 1 : v.status === 'upcoming' ? 2 : 3)
+  views.sort((a, b) => rank(a) - rank(b) || (a.status === 'closed' ? (b.closedAt ?? 0) - (a.closedAt ?? 0) : a.opensAt - b.opensAt))
+  const closed = [...state.drops.values()].filter((x) => x.status === 'closed')
+  return {
+    drops: views,
+    dropStats: { closed: closed.length, piecesMoved: closed.reduce((s, x) => s + (x.record?.moved.length ?? 0), 0) },
+  }
+}
+
