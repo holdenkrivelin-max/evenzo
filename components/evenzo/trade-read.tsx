@@ -17,7 +17,7 @@ export function TimeRow({ time }: { time: TradeRead['time'] }) {
   return (
     <div data-testid="read-time" className="flex min-w-0 flex-col gap-1 rounded-lg bg-card/70 p-2 text-foreground">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-widest">Full-trade time</span>
+        <span className="text-xs font-semibold uppercase tracking-widest">Full-trade time</span>
         <span data-testid="read-time-est" className="font-mono text-base font-semibold tabular-nums">{time.estimatedMinutes === null ? '—' : '~' + fmtMinutes(time.estimatedMinutes)}</span>
       </div>
       {time.sampleCount > 0 && (
@@ -26,7 +26,7 @@ export function TimeRow({ time }: { time: TradeRead['time'] }) {
         </p>
       )}
       {time.queueWaitMinutes > 0 && <p data-testid="read-time-queue" className="text-xs text-foreground/80">Includes {time.queueWaitMinutes} min live Digital Queue wait</p>}
-      <p data-testid="read-time-note" className="break-words text-[11px] leading-snug text-foreground/70">{time.note}</p>
+      <p data-testid="read-time-note" className="break-words text-xs leading-snug text-foreground/70">{time.note}</p>
     </div>
   )
 }
@@ -41,16 +41,16 @@ export function ChoiceStrip({ choices }: { choices: TradeRead['choices'] }) {
   ]
   return (
     <div data-testid="read-choices" className="flex min-w-0 flex-col gap-1 rounded-lg bg-card/70 p-2 text-foreground">
-      <span className="text-[11px] font-semibold uppercase tracking-widest">Decision choices</span>
+      <span className="text-xs font-semibold uppercase tracking-widest">Decision choices</span>
       <ul className="grid grid-cols-4 gap-1 text-center">
         {cells.map((c) => (
           <li key={c.k} className="min-w-0 rounded-md bg-background/60 px-1 py-1">
             <p data-testid={'choice-' + c.k} className="font-mono text-sm font-semibold tabular-nums">{pctText(c.v)}</p>
-            <p className="truncate text-[10px] text-foreground/80">{c.label}</p>
+            <p className="truncate text-xs text-foreground/80">{c.label}</p>
           </li>
         ))}
       </ul>
-      <p data-testid="choice-note" className="break-words text-[11px] leading-snug text-foreground/70">{choices.note}</p>
+      <p data-testid="choice-note" className="break-words text-xs leading-snug text-foreground/70">{choices.note}</p>
     </div>
   )
 }
@@ -81,7 +81,7 @@ export function DropReal({ floor, dropId, mode }: { floor: FloorPayload; dropId?
         <span><span className="font-semibold">Full-swap time </span><span data-testid="drop-real-time" className="font-mono font-semibold">{est === null ? '—' : '~' + fmtMinutes(est)}</span></span>
         <span><span className="font-semibold">Link accept </span><span data-testid="drop-real-accept" className="font-mono font-semibold">{pctText(r.acceptPct)}</span></span>
       </p>
-      <p data-testid="drop-real-note" className="break-words text-[11px] leading-snug text-foreground/70">{r.time.note}{q > 0 ? ' Includes ' + q + ' min live queue wait.' : ''} · {r.note}</p>
+      <p data-testid="drop-real-note" className="break-words text-xs leading-snug text-foreground/70">{r.time.note}{q > 0 ? ' Includes ' + q + ' min live queue wait.' : ''} · {r.note}</p>
     </div>
   )
 }
@@ -104,7 +104,7 @@ export function TradeReadCard({
 }) {
   return (
     <section aria-label="Beck and Becka trade read" data-band={read.band} className={cn('flex min-w-0 flex-col gap-3 rounded-xl border p-3', TONE[read.band])}>
-      <p className="text-[11px] font-semibold uppercase tracking-widest">Beck &amp; Becka Trade Read</p>
+      <p className="text-xs font-semibold uppercase tracking-widest">Beck &amp; Becka Trade Read</p>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-base font-semibold capitalize" data-testid="read-band">{bandLabel(read.band)}</p>
@@ -114,7 +114,7 @@ export function TradeReadCard({
           <p className="font-mono text-2xl font-semibold tabular-nums" data-testid="read-likelihood">
             {read.likelihood === null ? '—' : read.likelihood + '%'}
           </p>
-          <p className="text-[11px] text-foreground/80">go-through</p>
+          <p className="text-xs text-foreground/80">go-through</p>
         </div>
       </div>
       <p className="break-words text-sm leading-relaxed text-foreground">{read.alignment}</p>

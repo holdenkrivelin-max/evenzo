@@ -24,7 +24,7 @@ const TOUR = [
     icon: ShieldCheck,
     title: 'Verified Digital ID & Product Tags',
     body: 'A live selfie plus a device passkey means real neighbors on the floor. Every item gets a Digital Product Tag with fresh in-app camera photos, checked again at the handoff so every swap is safe and honest.',
-    points: ['Browsing is open to everyone; trading is for verified Tags.', 'Cleanliness, safety and freshness guidelines are built into every category.'],
+    points: ['Every trader — individuals and businesses alike — attaches a real photo and the story and significance behind every item, so nothing is ever a blank listing.', 'Browsing is open to everyone; trading is for verified Tags.', 'Cleanliness, safety and freshness guidelines are built into every category.'],
   },
   {
     icon: Sparkles,
@@ -141,6 +141,7 @@ function Welcome({ signedIn, go, onClose }: { signedIn: boolean; go: (m: Onboard
         <h2 className="text-balance text-3xl sm:text-4xl font-bold leading-tight tracking-tight">Welcome to the Evenzo Trading Floor</h2>
         <p className="text-balance text-base font-medium text-foreground">Trade what you have for what you really want.</p>
         <p className="text-sm text-soft">Real data. Zero cash. Zero middlemen.</p>
+        <p data-testid="onb-story-rule" className="text-sm font-medium text-value">Every item — from individuals and businesses alike — comes with a real photo and its story, so nothing is ever a blank listing.</p>
       </div>
       <div className="flex flex-col gap-3 short:col-start-2 short:row-span-2 short:row-start-1">
         {!signedIn && (
@@ -255,6 +256,7 @@ function SignUp({ onAuthed, go }: { onAuthed: () => void; go: (m: OnboardingMode
       <div className="text-center">
         <h2 className="text-2xl font-bold">Sign Up · new trader</h2>
         <p className="mt-1 text-sm text-soft">Get your Digital ID Tag, then verify it with a live selfie and a device passkey.</p>
+        <p data-testid="onb-signup-story-rule" className="mt-2 rounded-lg border border-value/40 bg-value/10 px-3 py-2 text-sm font-medium text-foreground">Every trader — individuals and businesses alike — attaches a real photo and the story and significance behind every item they list, so nothing is ever a blank listing.</p>
       </div>
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <Field label="Your trader name or handle">

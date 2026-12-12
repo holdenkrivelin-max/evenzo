@@ -10,6 +10,8 @@ import { Field, SectionTitle, inputClass } from './bits'
 import { Empty } from './floor-view'
 import { ItemTagCard } from './item-tag'
 import { CameraCapture } from './camera'
+import { StoryField } from './story-field'
+import { STORY_MESSAGE, storyProblem } from '@/lib/validation'
 
 type Placement = { category: CategoryId; micro: MicroId; matched: boolean } | null
 
@@ -22,6 +24,9 @@ const previewFetcher = async (url: string) => {
 export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayload; onPosted: () => void; onNeedVerify: () => void }) {
   const [title, setTitle] = useState('')
   const [photoId, setPhotoId] = useState<string | null>(null)
+  const [photoMissing, setPhotoMissing] = useState(false)
+  const [story, setStory] = useState('')
+  const [storyShown, setStoryShown] = useState(false)
   const [camKey, setCamKey] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
@@ -40,7 +45,11 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
   async function submit(form: HTMLFormElement) {
     setError(null)
     setNotice(null)
-    if (!photoId) return setError('Take a fresh photo of the item first — it is what proves the listing is the real piece in your hands.')
+    if (!photoId || storyProblem(story)) {
+      if (!photoId) setPhotoMissing(true)
+      if (storyProblem(story)) setStoryShown(true)
+      return setError(!photoId ? 'Add a photo of your item before posting.' : STORY_MESSAGE)
+    }
     setPending(true)
     const data = Object.fromEntries(new FormData(form))
     if (guideline) {
@@ -52,6 +61,7 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
     try {
       const placed = await send<{ category: CategoryId; micro: MicroId; matched: boolean }>('/api/items', 'POST', {
         ...data,
+        story,
         valueRef: Number(data.valueRef),
         guidelineConfirmed: !!guideline && confirmed,
         expiresOn: guideline && expiresOn ? expiresOn : undefined,
@@ -64,6 +74,9 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
       setConfirmed(false)
       setExpiresOn('')
       setPhotoId(null)
+      setPhotoMissing(false)
+      setStory('')
+      setStoryShown(false)
       setCamKey((k) => k + 1)
       setNotice(
         `Beck placed it in ${getCategory(placed.category)?.name} › ${getMicro(placed.micro)?.name}. It is live on the floor now.`,
@@ -100,9 +113,8 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
         }}
       >
         <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">Fresh photo of the actual item</span>
-          <CameraCapture key={camKey} purpose="listing" label="Open camera" onCaptured={(id) => setPhotoId(id)} />
-          <span className="text-xs leading-relaxed text-muted-foreground">In-app camera only — no gallery, no stock photos. This photo is the item’s Product Tag proof and is checked again at the swap.</span>
+          <CameraCapture key={camKey} purpose="listing" required missing={photoMissing} label="Take photo" onCaptured={(id) => { setPhotoId(id); setPhotoMissing(false) }} />
+          <span className="text-xs leading-relaxed text-muted-foreground">A real photo of the actual item — no stock photos. It is the item’s Product Tag proof and is checked again at the swap.</span>
         </div>
         <Field label="What is it?">
           <input
@@ -185,9 +197,7 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
         <Field label="Store it came from">
           <input name="store" maxLength={60} placeholder="West Elm" className={inputClass} />
         </Field>
-        <Field label="Your story">
-          <textarea name="story" maxLength={280} rows={3} placeholder="Lit my first apartment desk for four years." className={inputClass} />
-        </Field>
+        <StoryField value={story} onChange={setStory} showError={storyShown} />
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {notice && <p role="status" className="text-sm text-live">{notice}</p>}
         <button type="submit" disabled={pending} className="min-h-12 rounded-lg bg-offer font-semibold text-offer-foreground disabled:opacity-50">

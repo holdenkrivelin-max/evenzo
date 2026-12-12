@@ -64,7 +64,8 @@ import type {
 import { SLOT_MINUTES, advanceQueues, isActiveTicket, lineOf, nextCode, queueKey, waitMinutes } from './queue'
 import { bandOf, gapPctOf, platformCounts, tradeUpPaths } from './traderead'
 import * as db from './db'
-import { similarity, MATCH_THRESHOLD, type Fingerprint, type PhotoPurpose } from './photos'
+import { storyProblem } from './validation'
+import { LISTING_PHOTO_MESSAGE, similarity, MATCH_THRESHOLD, type Fingerprint, type PhotoPurpose } from './photos'
 
 const ONLINE_WINDOW_MS = 45_000
 const DAY_MS = 86_400_000
@@ -358,7 +359,7 @@ export function tossRead(traderId: string, input: Record<string, unknown>) {
   const me = requireVerified(state.traders.get(traderId))
   void me
   const ph = typeof input.photoId === 'string' ? state.photos.get(input.photoId) : undefined
-  if (!ph || ph.ownerId !== traderId || ph.purpose !== 'toss' || ph.used) throw new FloorError('Take one fresh photo with the in-app camera first')
+  if (!ph || ph.ownerId !== traderId || ph.purpose !== 'toss' || ph.used) throw new FloorError(LISTING_PHOTO_MESSAGE)
   const title = cleanText(input.title, 'What is it', 60, true)
   const ref = Number(input.valueRef)
   const valueRef = input.valueRef !== undefined && input.valueRef !== '' && Number.isInteger(ref) && ref >= 1 && ref <= 100_000 ? ref : null
@@ -1252,8 +1253,19 @@ const specTag = (item: Item) => ({
   expiresOn: item.expiresOn ?? null,
 })
 
+/** Every listing of an item someone offers to trade needs a real photo: checked first (without consuming it). */
+function requireListingPhoto(traderId: string, photoId: unknown) {
+  const ph = typeof photoId === 'string' && photoId ? state.photos.get(photoId) : undefined
+  if (!ph || ph.ownerId !== traderId || (ph.purpose !== 'listing' && ph.purpose !== 'toss') || ph.used || Date.now() - ph.at > 15 * 60_000) {
+    throw new FloorError(LISTING_PHOTO_MESSAGE)
+  }
+}
+
 export function addItem(traderId: string, input: Record<string, unknown>) {
   const owner = requireVerified(state.traders.get(traderId))
+  requireListingPhoto(traderId, input.photoId)
+  const storyErr = storyProblem(input.story)
+  if (storyErr) throw new FloorError(storyErr)
   const title = cleanText(input.title, 'Item name', 60, true)
   if (BANNED_TITLE.test(title)) throw new FloorError('Evenzo never takes prescription medications, controlled substances, or opened sterile / biohazard items')
   if (input.category !== undefined && input.category !== '' && !isCategoryId(input.category)) {
@@ -1287,7 +1299,7 @@ export function addItem(traderId: string, input: Record<string, unknown>) {
     valueRef,
     acquiredFrom: cleanText(input.acquiredFrom, 'Where you got it', 80),
     store: cleanText(input.store, 'Store', 60),
-    story: cleanText(input.story, 'Story', 280),
+    story: cleanText(input.story, 'Story', 280, true),
     ...optionalSpecs(input),
     ...guidelineFields(input, placement.category, placement.micro, title),
     createdAt: Date.now(),
@@ -1295,6 +1307,7 @@ export function addItem(traderId: string, input: Record<string, unknown>) {
   }
   const owned = [...state.items.values()].filter((i) => i.ownerId === traderId && i.status === 'available')
   if (owned.length >= 200) throw new FloorError('You can have up to 200 items on the floor')
+  requireListingPhoto(traderId, input.photoId)
   const ph = takeFreshPhoto(traderId, input.photoId, ['listing', 'toss'])
   item.photoId = ph.id
   item.photoAt = ph.at

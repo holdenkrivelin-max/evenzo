@@ -51,9 +51,9 @@ export function PerkBadge({ tier, spotlight = false }: { tier: ConsistencyTier |
   const p = PERK_STYLE[tier]
   return (
     <span className="inline-flex shrink-0 items-center gap-1">
-      <span data-testid="perk-badge" data-tier={tier} className={cn('rounded-full border px-1.5 py-0.5 text-[10px] font-semibold leading-none', p.cls)}>{p.label}</span>
+      <span data-testid="perk-badge" data-tier={tier} className={cn('rounded-full border px-1.5 py-0.5 text-xs font-semibold leading-none', p.cls)}>{p.label}</span>
       {spotlight && (tier === 'regular' || tier === 'anchor') && (
-        <span data-testid="spotlight-badge" className="rounded-full border border-value/60 bg-value/10 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-value">Floor Spotlight</span>
+        <span data-testid="spotlight-badge" className="rounded-full border border-value/60 bg-value/10 px-1.5 py-0.5 text-xs font-semibold leading-none text-value">Floor Spotlight</span>
       )}
     </span>
   )

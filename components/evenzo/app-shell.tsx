@@ -333,7 +333,7 @@ function NavItem({
         <Icon className="size-5" aria-hidden="true" />
         {label}
         {!!badge && (
-          <span className="absolute right-3 top-2 flex min-w-5 items-center justify-center rounded-full bg-offer px-1 font-mono text-[10px] text-offer-foreground">
+          <span className="absolute right-3 top-2 flex min-w-5 items-center justify-center rounded-full bg-offer px-1 font-mono text-xs text-offer-foreground">
             {badge}
             <span className="sr-only"> waiting on you</span>
           </span>

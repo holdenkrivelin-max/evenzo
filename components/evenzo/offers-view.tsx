@@ -166,13 +166,13 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
 
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <div className="flex flex-col gap-1 rounded-lg bg-offer/10 p-3">
-          <span className="text-[11px] uppercase tracking-wider text-offer">You give</span>
+          <span className="text-xs uppercase tracking-wider text-offer">You give</span>
           <span className="text-pretty text-sm font-medium">{offer.myItem.title}</span>
           <span className="font-mono text-xs text-value">ref {offer.myItem.valueRef}</span>
         </div>
         <ArrowRight className="size-4 text-muted-foreground" aria-hidden="true" />
         <div className="flex flex-col gap-1 rounded-lg bg-live/10 p-3">
-          <span className="text-[11px] uppercase tracking-wider text-live">You get</span>
+          <span className="text-xs uppercase tracking-wider text-live">You get</span>
           <span className="text-pretty text-sm font-medium">{offer.theirItem.title}</span>
           <span className="font-mono text-xs text-value">ref {offer.theirItem.valueRef}</span>
         </div>
@@ -195,14 +195,14 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
       )}
 
       <section aria-label="Messages" className="flex min-w-0 flex-col gap-2">
-        <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Messages</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Messages</p>
         {offer.messages.length === 0 ? (
           <p className="text-xs text-muted-foreground">No messages yet.</p>
         ) : (
           <ul className="flex flex-col gap-2" data-testid="thread">
             {offer.messages.map((m) => (
               <li key={m.id} className={cn('max-w-[85%] break-words rounded-xl px-3 py-2 text-sm', m.byMe ? 'self-end bg-offer/20' : 'self-start bg-secondary')}>
-                <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground">{!m.byMe && <Avatar trader={offer.counterpart} size={18} />}{m.byMe && floor.me && <Avatar trader={floor.me} size={18} />}{m.byMe ? 'You' : offer.counterpart.name} · {timeAgo(m.at, floor.serverTime)}{!m.byMe && offer.counterpart.consistencyTier === 'anchor' && <PerkBadge tier="anchor" />}</span>
+                <span className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted-foreground">{!m.byMe && <Avatar trader={offer.counterpart} size={18} />}{m.byMe && floor.me && <Avatar trader={floor.me} size={18} />}{m.byMe ? 'You' : offer.counterpart.name} · {timeAgo(m.at, floor.serverTime)}{!m.byMe && offer.counterpart.consistencyTier === 'anchor' && <PerkBadge tier="anchor" />}</span>
                 {m.text}
               </li>
             ))}
@@ -268,7 +268,7 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
                     <span className="min-w-0 flex-1 break-words">{i.title}</span>
                     <span className="shrink-0 text-right font-mono text-xs text-value">
                       ref {i.valueRef}
-                      <span className="block font-sans text-[10px] text-muted-foreground">
+                      <span className="block font-sans text-xs text-muted-foreground">
                         {swap === 'mine' ? tag(i.valueRef, offer.theirItem.valueRef) : tag(offer.myItem.valueRef, i.valueRef)}
                       </span>
                     </span>
@@ -343,12 +343,12 @@ function SwapPanel({ offer, busy, act }: { offer: OfferView; busy: boolean; act:
               <figure className="flex flex-col gap-1">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/api/photos/${offer.theirItem.photoId}`} alt="Listing photo" className="aspect-square w-full rounded-md object-cover" />
-                <figcaption className="text-[11px] text-muted-foreground">Listing photo</figcaption>
+                <figcaption className="text-xs text-muted-foreground">Listing photo</figcaption>
               </figure>
               <figure className="flex flex-col gap-1">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/api/photos/${theirs.photoId}`} alt="Handoff photo" className="aspect-square w-full rounded-md object-cover" />
-                <figcaption className="text-[11px] text-muted-foreground">Fresh handoff photo</figcaption>
+                <figcaption className="text-xs text-muted-foreground">Fresh handoff photo</figcaption>
               </figure>
             </div>
             <p className={low ? 'text-sm text-offer' : 'text-sm text-muted-foreground'}>

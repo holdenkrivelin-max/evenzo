@@ -112,7 +112,7 @@ export function ProfileView({ floor, onChange, onNeedVerify, onLeave, onReplayTo
             <Stat label="Weekly streak" value={c.currentStreak + ' now · best ' + c.bestStreak} />
             <Stat label="Active months" value={String(c.activeMonths)} />
             <div className="col-span-2 rounded-lg bg-surface p-2">
-              <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Clean handoff rate</dt>
+              <dt className="text-xs uppercase tracking-wider text-muted-foreground">Clean handoff rate</dt>
               <dd className="font-mono text-sm">{c.clean.ratePct === null ? 'No handoffs yet' : c.clean.ratePct + '% · ' + c.clean.completed + ' completed · ' + c.clean.stalled + ' expired or stalled'}</dd>
             </div>
           </dl>
@@ -134,7 +134,7 @@ export function ProfileView({ floor, onChange, onNeedVerify, onLeave, onReplayTo
             <li key={r.tier} className={cn('flex flex-col gap-1 rounded-xl border p-3', r.unlocked ? 'border-live/50 bg-live/5' : 'border-border bg-card opacity-90')}>
               <p className="flex items-center justify-between gap-2 text-sm font-semibold">
                 <span>{r.name}</span>
-                <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold', r.unlocked ? 'bg-live/15 text-live' : 'bg-secondary text-muted-foreground')}>{r.unlocked ? 'Unlocked' : 'Locked'}</span>
+                <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', r.unlocked ? 'bg-live/15 text-live' : 'bg-secondary text-muted-foreground')}>{r.unlocked ? 'Unlocked' : 'Locked'}</span>
               </p>
               <p className="text-xs text-muted-foreground">{r.rule}</p>
               <ul className="flex flex-col gap-0.5 text-xs">
@@ -173,7 +173,7 @@ export function ProfileView({ floor, onChange, onNeedVerify, onLeave, onReplayTo
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-surface p-2">
-      <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</dt>
+      <dt className="text-xs uppercase tracking-wider text-muted-foreground">{label}</dt>
       <dd className="font-mono text-sm">{value}</dd>
     </div>
   )
@@ -184,7 +184,7 @@ function StampRow({ s }: { s: TradeStampView }) {
     <li data-testid="stamp" className={cn('flex min-w-0 flex-col gap-1 rounded-xl border bg-card p-3', s.first ? 'border-value/50' : 'border-border')}>
       <p className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-mono font-semibold text-value">{s.code}</span>
-        <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold">{s.type}{s.first ? ' · First Trade Deal' : ''}</span>
+        <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold">{s.type}{s.first ? ' · First Trade Deal' : ''}</span>
       </p>
       <p className="break-words text-sm">Gave <span className="text-offer">{s.gave.join(', ')}</span> · got <span className="text-live">{s.got.join(', ')}</span></p>
       <p className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">

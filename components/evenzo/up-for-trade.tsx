@@ -201,7 +201,7 @@ export function TradeSheet({
       {theirs && (
         <div className="flex min-w-0 flex-col gap-4">
           <div className="min-w-0 rounded-lg bg-live/10 p-3">
-            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-live"><Avatar trader={theirs.owner} size={20} /> You get · {theirs.owner.name} <TraderItemsDropdown trader={theirs.owner} /></p>
+            <p className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-live"><Avatar trader={theirs.owner} size={20} /> You get · {theirs.owner.name} <TraderItemsDropdown trader={theirs.owner} /></p>
             <p className="break-words text-sm font-semibold">{theirs.title}</p>
             <p className="font-mono text-xs text-value">ref {theirs.valueRef}</p>
           </div>

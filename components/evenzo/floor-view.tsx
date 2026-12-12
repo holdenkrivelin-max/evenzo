@@ -156,7 +156,7 @@ export function FloorView({ floor, onOpenCounts }: { floor: FloorPayload; onOpen
 function Count({ label, value, tone }: { label: string; value: number; tone: 'live' | 'offer' | 'value' }) {
   return (
     <div className="flex flex-col gap-1 rounded-xl bg-card p-3">
-      <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</dt>
+      <dt className="text-xs uppercase tracking-wider text-muted-foreground">{label}</dt>
       <dd
         className={cn(
           'font-mono text-2xl font-semibold tabular-nums',

@@ -39,7 +39,7 @@ export function ItemTagCard({
         <figure className="relative -mx-1 -mt-1 overflow-hidden rounded-lg">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/api/photos/${item.photoId}`} alt={item.title} loading="lazy" className="aspect-[4/3] w-full object-cover" />
-          <figcaption className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/65 px-2 py-1 text-[10px] text-live">
+          <figcaption className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/65 px-2 py-1 text-xs text-live">
             <BadgeCheck className="size-3" aria-hidden="true" /> Product Tag · fresh in-app photo{item.photoAt ? ` · ${new Date(item.photoAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}
           </figcaption>
         </figure>
@@ -54,7 +54,7 @@ export function ItemTagCard({
             {item.condition} · value ref <span className="font-mono text-value">{item.valueRef}</span>
           </p>
           {specs && !showFacts && <p className="text-xs text-foreground/80">{specs}</p>}
-          {stoopFriendly(item.category, item.micro) && <p className="text-[11px] text-live">Stoop Drop OK · small piece</p>}
+          {stoopFriendly(item.category, item.micro) && <p className="text-xs text-live">Stoop Drop OK · small piece</p>}
           {item.fitNotes && !showFacts && <p className="break-words text-xs text-foreground/80">Fit: {item.fitNotes}</p>}
           {item.inDrop && <p className="text-xs font-semibold text-offer">Entered in a Drop · {item.inDrop.title}</p>}
         </div>
@@ -67,21 +67,28 @@ export function ItemTagCard({
         )}
       </header>
 
+      {item.story && (
+        <blockquote data-testid="item-story" className="rounded-lg border-l-4 border-offer bg-offer/10 px-3 py-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-offer">Story &amp; significance</p>
+          <p className="mt-1 break-words text-sm leading-relaxed text-foreground">{item.story}</p>
+        </blockquote>
+      )}
+
       <ItemSpecs item={item} showBrand={!showFacts} />
 
       {showFacts && <PieceFacts item={item} compact />}
 
       <dl className="grid grid-cols-3 gap-2 rounded-lg bg-surface p-3">
         <div className="flex flex-col gap-1">
-          <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Today</dt>
+          <dt className="text-xs uppercase tracking-wider text-muted-foreground">Today</dt>
           <dd><Pct value={item.microStat.dayShare} /></dd>
         </div>
         <div className="flex flex-col gap-1">
-          <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">This week</dt>
+          <dt className="text-xs uppercase tracking-wider text-muted-foreground">This week</dt>
           <dd><Pct value={item.microStat.weekShare} /></dd>
         </div>
         <div className="flex flex-col gap-1">
-          <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Likelihood</dt>
+          <dt className="text-xs uppercase tracking-wider text-muted-foreground">Likelihood</dt>
           <dd><Pct value={item.stat.likelihood} /></dd>
         </div>
         <div className="col-span-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
@@ -107,7 +114,6 @@ export function ItemTagCard({
       {open && (
         <dl className="flex flex-col gap-2 text-sm">
           <TagRow label="Where they got it" value={item.acquiredFrom} />
-          <TagRow label="Owner's story" value={item.story} />
           <TagRow label="Store" value={item.store} />
           {item.guidelineSummary && <TagRow label="Guidelines confirmed" value={item.guidelineSummary} />}
         </dl>
@@ -200,12 +206,12 @@ export function ItemSpecs({ item, showBrand = true }: { item: ItemTag; showBrand
       <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
         {shown.map(([label, value]) => (
           <div key={label} className="min-w-0">
-            <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</dt>
+            <dt className="text-xs uppercase tracking-wider text-muted-foreground">{label}</dt>
             <dd className="break-words text-sm font-medium leading-snug">{value}</dd>
           </div>
         ))}
         <div className="min-w-0">
-          <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Condition</dt>
+          <dt className="text-xs uppercase tracking-wider text-muted-foreground">Condition</dt>
           <dd className="text-sm font-semibold text-value">{item.condition}</dd>
         </div>
       </dl>
@@ -227,7 +233,7 @@ export function ItemSpecs({ item, showBrand = true }: { item: ItemTag; showBrand
 function TagRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-1">
-      <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</dt>
+      <dt className="text-xs uppercase tracking-wider text-muted-foreground">{label}</dt>
       <dd className="leading-relaxed">{value || <span className="text-muted-foreground">Not given by the owner</span>}</dd>
     </div>
   )
@@ -265,7 +271,7 @@ export function PieceFacts({ item, compact = false }: { item: ItemTag; compact?:
 function Fact({ label, value }: { label: string; value?: string | null }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</dt>
+      <dt className="text-xs uppercase tracking-wider text-muted-foreground">{label}</dt>
       <dd className="break-words font-medium leading-snug">{value || <span className="font-normal text-muted-foreground">Not given</span>}</dd>
     </div>
   )

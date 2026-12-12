@@ -2,7 +2,7 @@
 
 import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useState } from 'react'
-import { CONDITIONS, getCategory, getMicro, getNeighborhood, type CategoryId, type MicroId } from '@/lib/catalog'
+import { CONDITIONS, expiryProblem, getCategory, getMicro, getNeighborhood, type CategoryId, type MicroId } from '@/lib/catalog'
 import { meetLabel, send, timeAgo } from '@/lib/floor-client'
 import type { ClearOutView as CO, FloorPayload, ItemTag, LotView } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -10,6 +10,10 @@ import { Field, LiveDot, SectionTitle, inputClass } from './bits'
 import { Avatar, PerkBadge } from './avatar'
 import { Empty } from './floor-view'
 import { CameraCapture } from './camera'
+import { StoryField } from './story-field'
+import { GuidelineBox } from './guideline-box'
+import { useTitleGuideline } from './title-guideline'
+import { STORY_MESSAGE, storyProblem } from '@/lib/validation'
 import { startAuthentication } from '@simplewebauthn/browser'
 
 const deadlineLabel = (iso: string) =>
@@ -177,6 +181,7 @@ function ClearOutCard({
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm font-medium">{p.title}</span>
                 <span className="text-xs text-muted-foreground">{getCategory(p.category)?.name} › {getMicro(p.micro)?.name} · <span className="font-mono text-value">ref {p.valueRef}</span></span>
+                {p.story && <span data-testid="item-story-snippet" className="line-clamp-2 break-words text-sm text-soft"><span className="font-semibold text-foreground">Story: </span>{p.story}</span>}
               </div>
               {p.status === 'traded' ? (
                 <span className="shrink-0 text-xs text-live">Traded</span>
@@ -204,20 +209,43 @@ function ClearOutCard({
 
 function AddPiece({ clearOutId, onChange }: { clearOutId: string; onChange: () => void }) {
   const [photoId, setPhotoId] = useState<string | null>(null)
+  const [photoMissing, setPhotoMissing] = useState(false)
+  const [story, setStory] = useState('')
+  const [storyShown, setStoryShown] = useState(false)
+  const [pieceTitle, setPieceTitle] = useState('')
+  const [confirmed, setConfirmed] = useState(false)
+  const [expiresOn, setExpiresOn] = useState('')
+  const { guideline, categoryId } = useTitleGuideline(pieceTitle)
   const [camKey, setCamKey] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [added, setAdded] = useState<string | null>(null)
   async function add(form: HTMLFormElement) {
     setError(null)
-    if (!photoId) return setError('Take a fresh photo of this piece first.')
+    if (!photoId || storyProblem(story)) {
+      if (!photoId) setPhotoMissing(true)
+      if (storyProblem(story)) setStoryShown(true)
+      return setError(!photoId ? 'Add a photo of your item before posting.' : STORY_MESSAGE)
+    }
+    if (guideline) {
+      if (!confirmed) return setError('Confirm the guidelines first.')
+      if (guideline.expiry === 'required' && !expiresOn) return setError('Enter the Expiration / Best-By date — it must be today or later.')
+      const bad = expiresOn ? expiryProblem(expiresOn) : null
+      if (bad) return setError(bad)
+    }
     setPending(true)
     try {
       const data = Object.fromEntries(new FormData(form))
-      const r = await send<{ category: CategoryId; micro: MicroId }>(`/api/clearouts/${clearOutId}/pieces`, 'POST', { ...data, valueRef: Number(data.valueRef), photoId })
+      const r = await send<{ category: CategoryId; micro: MicroId }>(`/api/clearouts/${clearOutId}/pieces`, 'POST', { ...data, guidelineConfirmed: !!guideline && confirmed, expiresOn: guideline && expiresOn ? expiresOn : undefined, story, valueRef: Number(data.valueRef), photoId })
       setAdded(`Added. Beck placed it in ${getCategory(r.category)?.name} › ${getMicro(r.micro)?.name} and built its Product Tag.`)
       form.reset()
       setPhotoId(null)
+      setPhotoMissing(false)
+      setStory('')
+      setStoryShown(false)
+      setPieceTitle('')
+      setConfirmed(false)
+      setExpiresOn('')
       setCamKey((k) => k + 1)
       onChange()
     } catch (e) {
@@ -235,14 +263,16 @@ function AddPiece({ clearOutId, onChange }: { clearOutId: string; onChange: () =
       }}
     >
       <p className="text-sm font-medium">Add a piece to this clear-out</p>
-      <CameraCapture key={camKey} purpose="listing" label="Photo this piece" onCaptured={(id) => setPhotoId(id)} />
-      <input name="title" required maxLength={60} placeholder="Piece name — oak bookshelf" aria-label="Piece name" className={inputClass} />
+      <CameraCapture key={camKey} purpose="listing" required missing={photoMissing} label="Take photo" onCaptured={(id) => { setPhotoId(id); setPhotoMissing(false) }} />
+      <input name="title" required maxLength={60} value={pieceTitle} onChange={(e) => setPieceTitle(e.target.value)} placeholder="Piece name — oak bookshelf" aria-label="Piece name" className={inputClass} />
       <div className="grid grid-cols-2 gap-2">
         <select name="condition" defaultValue="Good" aria-label="Condition" className={inputClass}>
           {CONDITIONS.map((x) => <option key={x}>{x}</option>)}
         </select>
         <input name="valueRef" type="number" inputMode="numeric" required min={1} max={100000} step={1} placeholder="Value ref" aria-label="Value ref" className={inputClass} />
       </div>
+      {guideline && <GuidelineBox guideline={guideline} categoryId={categoryId} confirmed={confirmed} onConfirm={setConfirmed} expiresOn={expiresOn} onExpires={setExpiresOn} />}
+      <StoryField value={story} onChange={setStory} showError={storyShown} />
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {added && <p role="status" className="text-sm text-live">{added}</p>}
       <button type="submit" disabled={pending} className="min-h-11 rounded-lg bg-offer text-sm font-semibold text-offer-foreground disabled:opacity-50">{pending ? 'Adding…' : 'Add piece'}</button>
@@ -342,12 +372,12 @@ export function LotCard({ lot, floor, onChange }: { lot: LotView; floor: FloorPa
       <p className="text-sm">Whole lot · <span className="font-medium">{lot.clearOutTitle}</span> · meet {meetLabel(lot.meetAt)}</p>
       <div className="grid grid-cols-2 gap-2 text-sm">
         <div className="rounded-lg bg-offer/10 p-3">
-          <p className="text-[11px] uppercase tracking-wider text-offer">You give · {give.length}</p>
+          <p className="text-xs uppercase tracking-wider text-offer">You give · {give.length}</p>
           {give.map((i) => <p key={i.id} className="truncate">{i.title}</p>)}
           <p className="font-mono text-xs text-value">ref {lot.iAmOwner ? lot.lotValue : lot.takerValue}</p>
         </div>
         <div className="rounded-lg bg-live/10 p-3">
-          <p className="text-[11px] uppercase tracking-wider text-live">You get · {get.length}</p>
+          <p className="text-xs uppercase tracking-wider text-live">You get · {get.length}</p>
           {get.map((i) => <p key={i.id} className="truncate">{i.title}</p>)}
           <p className="font-mono text-xs text-value">ref {lot.iAmOwner ? lot.takerValue : lot.lotValue}</p>
         </div>

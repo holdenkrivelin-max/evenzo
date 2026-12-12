@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { putPhoto } from '@/lib/db'
-import { consumeNonce, issueNonce, processPhoto, type PhotoPurpose } from '@/lib/photos'
+import { LISTING_PHOTO_MESSAGE, consumeNonce, issueNonce, processPhoto, type PhotoPurpose } from '@/lib/photos'
 import { FloorError, recordPhoto } from '@/lib/store'
 import { errorResponse, readJson, requireTraderId } from '@/lib/session'
 
@@ -28,8 +28,10 @@ export async function POST(req: Request) {
     const traderId = await requireTraderId()
     const body = await readJson(req)
     const purpose = purposeOf(body.purpose)
+    const isListing = purpose === 'listing' || purpose === 'toss'
+    // Listing / toss photos can be taken live OR uploaded from the device; swap, selfie and avatar photos stay camera-only.
     if (!consumeNonce(body.nonce, traderId, purpose)) throw new FloorError('Photos have to be taken live with the in-app camera — open the camera and shoot again')
-    const photo = await processPhoto(body.data).catch((e: Error) => {
+    const photo = await processPhoto(body.data, isListing).catch((e: Error) => {
       throw new FloorError(e.message)
     })
     await putPhoto(photo.id, photo.jpeg)

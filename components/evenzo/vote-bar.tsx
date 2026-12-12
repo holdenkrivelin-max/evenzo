@@ -37,7 +37,7 @@ export function VoteBar({ itemA, itemB, canVote }: { itemA: string; itemB: strin
   }
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-3 text-foreground" aria-label="Would you trade? community vote" data-testid="vote-bar">
-      <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Would you trade?</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Would you trade?</p>
       <p className="break-words text-sm" data-testid="vote-text" aria-live="polite">{voteText(data)}</p>
       {canVote ? (
         <div className="grid grid-cols-2 gap-2">

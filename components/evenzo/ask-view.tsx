@@ -600,9 +600,9 @@ function ValueRow({ label, v }: { label: string; v: ValueRange | null | undefine
 function Stat({ label, value, sub }: { label: string; value: number | string; sub?: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5 rounded-lg bg-surface p-2">
-      <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</dt>
+      <dt className="text-xs uppercase tracking-wider text-muted-foreground">{label}</dt>
       <dd className="font-mono text-base tabular-nums text-value">{value}</dd>
-      {sub && <span className="text-[10px] leading-tight text-muted-foreground">{sub}</span>}
+      {sub && <span className="text-xs leading-tight text-muted-foreground">{sub}</span>}
     </div>
   )
 }
@@ -626,7 +626,7 @@ function AreaCard({ a }: { a: AreaRead }) {
     <li className={cn('flex flex-col gap-2 rounded-xl border p-3', a.yours ? 'border-value/60 bg-value/5' : 'border-border bg-card')}>
       <div className="flex items-center justify-between gap-2">
         <h3 className="min-w-0 break-words text-sm font-semibold">{hoodName(a.neighborhood)} <span className="font-normal text-muted-foreground">· {getBorough(getNeighborhood(a.neighborhood)?.borough ?? '')?.name}</span></h3>
-        {a.yours && <span className="rounded-full bg-value/15 px-2 py-1 text-[11px] font-medium text-value">Your area</span>}
+        {a.yours && <span className="rounded-full bg-value/15 px-2 py-1 text-xs font-medium text-value">Your area</span>}
       </div>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
         <dt className="text-muted-foreground">Live matching</dt>

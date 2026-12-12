@@ -224,6 +224,7 @@ function Panel({ ctx, trader, items, onClose }: { ctx: Ctx; trader: TraderRef; i
                       <div className="flex min-w-0 flex-1 flex-col">
                         <span className="break-words text-sm font-semibold leading-snug">{i.title}</span>
                         {snippet && <span className="break-words text-sm text-soft">{snippet}</span>}
+                        {i.story && <span data-testid="trader-item-story" className="line-clamp-2 break-words text-sm text-foreground/90"><span className="font-semibold text-offer">Story: </span>{i.story}</span>}
                         <span className="text-sm text-soft">
                           {ago(i.createdAt, ctx.now)}
                           {i.valueRef ? <> · trade value ref <span className="font-mono text-value">{i.valueRef}</span></> : null}

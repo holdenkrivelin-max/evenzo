@@ -10,6 +10,8 @@ import type { FloorPayload, TradeUpRead, TraderSummary } from '@/lib/types'
 import { Field, inputClass } from './bits'
 import { Avatar } from './avatar'
 import { CameraCapture } from './camera'
+import { StoryField } from './story-field'
+import { STORY_MESSAGE, storyProblem } from '@/lib/validation'
 
 interface TossRead {
   title: string
@@ -29,6 +31,9 @@ interface TossRead {
 
 export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayload; onPosted: () => void; onNeedVerify: () => void }) {
   const [photoId, setPhotoId] = useState<string | null>(null)
+  const [photoMissing, setPhotoMissing] = useState(false)
+  const [story, setStory] = useState('')
+  const [storyShown, setStoryShown] = useState(false)
   const [title, setTitle] = useState('')
   const [read, setRead] = useState<TossRead | null>(null)
   const [condition, setCondition] = useState<string>('Good')
@@ -41,7 +46,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
 
   async function getRead(withRef = false) {
     setError(null)
-    if (!photoId) return setError('Take one photo of the item first.')
+    if (!photoId) { setPhotoMissing(true); return setError('Add a photo of your item before posting.') }
     if (title.trim().length < 2) return setError('Say what it is in a few words so Beck can place it.')
     setPending(true)
     try {
@@ -59,6 +64,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
   async function post() {
     if (!read) return
     setError(null)
+    if (storyProblem(story)) { setStoryShown(true); return setError(STORY_MESSAGE) }
     if (read.guideline) {
       if (!confirmed) return setError('Confirm the ' + read.guideline.categoryName + ' guidelines first.')
       if (read.guideline.expiry === 'required' && !expiresOn) return setError('Enter the Expiration / Best-By date — it must be today or later.')
@@ -76,6 +82,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
         condition,
         valueRef: Number(valueRef),
         photoId: read.photoId,
+        story,
       })
       setPosted(`Posted. Beck built its Digital Product Tag from your photo and placed it in ${getCategory(placed.category)?.name} › ${getMicro(placed.micro)?.name}. It is on the floor now.`)
       onPosted()
@@ -121,7 +128,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
               ))}
             </div>
           </section>
-          <CameraCapture purpose="toss" label="Take one photo" onCaptured={(id) => { setPhotoId(id); setRead(null) }} />
+          <CameraCapture purpose="toss" required missing={photoMissing} label="Take photo" onCaptured={(id) => { setPhotoId(id); setRead(null); setPhotoMissing(false) }} />
           <Field label="What is it?" hint="A few words — Beck places it in its category and micro category.">
             <input value={title} maxLength={60} onChange={(e) => { setTitle(e.target.value); setRead(null) }} placeholder="Brass desk lamp" className={inputClass} />
           </Field>
@@ -181,6 +188,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
             )}
           </div>
           {read.guideline && <GuidelineBox guideline={read.guideline} categoryId={read.category} confirmed={confirmed} onConfirm={setConfirmed} expiresOn={expiresOn} onExpires={setExpiresOn} />}
+          <StoryField value={story} onChange={setStory} showError={storyShown} />
           <div className="grid grid-cols-2 gap-3">
             <Field label="Condition">
               <select value={condition} onChange={(e) => setCondition(e.target.value)} className={inputClass}>

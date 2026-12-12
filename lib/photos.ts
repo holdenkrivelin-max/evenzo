@@ -24,15 +24,32 @@ export function consumeNonce(nonce: unknown, traderId: string, purpose: PhotoPur
   return !!n && n.traderId === traderId && n.purpose === purpose && Date.now() - n.at <= NONCE_MS
 }
 
+export const LISTING_PHOTO_MESSAGE = 'Upload or take a real photo of your item to post this listing.'
+const IMAGE_DATA_URL = /^data:image\/(jpeg|jpg|png|webp|gif|heic|heif);base64,/i
+const BASE64_BODY = /^[A-Za-z0-9+/\s]+={0,2}\s*$/
+
+/** True for a real image data URL (jpeg/png/webp/gif/heic/heif, base64) with enough data to be a photo — not an empty stub or placeholder. */
+export function hasValidListingPhoto(dataUrl: unknown): dataUrl is string {
+  if (typeof dataUrl !== 'string') return false
+  const m = IMAGE_DATA_URL.exec(dataUrl)
+  if (!m) return false
+  const body = dataUrl.slice(m[0].length)
+  if (body.length < 2700 || !BASE64_BODY.test(body)) return false
+  return true
+}
+
 export interface Fingerprint { hash: string; hist: number[] }
 
-export async function processPhoto(dataUrl: unknown): Promise<{ id: string; jpeg: Buffer; fp: Fingerprint }> {
+export async function processPhoto(dataUrl: unknown, listing = false): Promise<{ id: string; jpeg: Buffer; fp: Fingerprint }> {
+  if (listing && !hasValidListingPhoto(dataUrl)) throw new Error(LISTING_PHOTO_MESSAGE)
   if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) throw new Error('Take the photo with the in-app camera')
   const b64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
   const input = Buffer.from(b64, 'base64')
-  if (input.length < 2000) throw new Error('That photo came through empty — try again')
+  if (input.length < 2000) throw new Error(listing ? LISTING_PHOTO_MESSAGE : 'That photo came through empty — try again')
   if (input.length > 4_000_000) throw new Error('That photo is too large')
-  const jpeg = await sharp(input).rotate().resize(960, 960, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 80 }).toBuffer()
+  const jpeg = await sharp(input).rotate().resize(960, 960, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 80 }).toBuffer().catch(() => {
+    throw new Error(listing ? LISTING_PHOTO_MESSAGE : 'That file is not a readable photo')
+  })
   const grey = await sharp(jpeg).greyscale().resize(9, 8, { fit: 'fill' }).raw().toBuffer()
   let bits = ''
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits += grey[y * 9 + x] > grey[y * 9 + x + 1] ? '1' : '0'

@@ -10,6 +10,11 @@ import { cn } from '@/lib/utils'
 import { Field, LiveDot, SectionTitle, inputClass } from './bits'
 import { Avatar, PerkBadge } from './avatar'
 import { CameraCapture } from './camera'
+import { StoryField } from './story-field'
+import { GuidelineBox } from './guideline-box'
+import { useTitleGuideline } from './title-guideline'
+import { expiryProblem } from '@/lib/catalog'
+import { STORY_MESSAGE, storyProblem } from '@/lib/validation'
 import { Empty } from './floor-view'
 import { PieceFacts } from './item-tag'
 import { AreaOptions } from './area-options'
@@ -360,6 +365,7 @@ function EntryRow({ e, sample }: { e: DropEntryView; sample: boolean }) {
         <div className="min-w-0 flex-1">
           <p className="break-words text-sm font-semibold">{e.item.title}</p>
           <p className="text-xs text-muted-foreground">value ref <span className="font-mono text-value">{e.item.valueRef}</span>{e.status !== 'in' ? ' · ' + (e.status === 'passed' ? 'passed' : 'stalled') : ''}</p>
+          {e.item.story && <p data-testid="item-story-snippet" className="mt-1 line-clamp-3 break-words text-sm text-soft"><span className="font-semibold text-foreground">Story: </span>{e.item.story}</p>}
         </div>
       </div>
       {sample || e.item.fitNotes || e.item.category === 'clothing' ? <PieceFacts item={e.item} compact /> : null}
@@ -380,23 +386,40 @@ function EnterPanel({
   const [mode, setMode] = useState<'pick' | 'new'>(mine.length ? 'pick' : 'new')
   const [pick, setPick] = useState<string | null>(null)
   const [photoId, setPhotoId] = useState<string | null>(null)
+  const [photoMissing, setPhotoMissing] = useState(false)
+  const [story, setStory] = useState('')
+  const [storyShown, setStoryShown] = useState(false)
   const [mySize, setMySize] = useState('')
+  const [newTitle, setNewTitle] = useState('')
+  const [confirmed, setConfirmed] = useState(false)
+  const [expiresOn, setExpiresOn] = useState('')
+  const { guideline, categoryId } = useTitleGuideline(newTitle, d.category)
   const [error, setError] = useState<string | null>(null)
   const sample = d.type === 'sample-sale'
 
   function submitNew(form: HTMLFormElement) {
     setError(null)
-    if (!photoId) return setError('Take a fresh in-app photo of the piece first — no piece, no entry.')
+    if (!photoId || storyProblem(story)) {
+      if (!photoId) setPhotoMissing(true)
+      if (storyProblem(story)) setStoryShown(true)
+      return setError(!photoId ? 'Add a photo of your item before posting.' : STORY_MESSAGE)
+    }
     const fd = Object.fromEntries(new FormData(form)) as Record<string, string>
-    void act({ action: 'enter', mySize, piece: { ...fd, valueRef: Number(fd.valueRef), photoId } })
+    if (guideline) {
+      if (!confirmed) return setError('Confirm the guidelines first.')
+      if (guideline.expiry === 'required' && !expiresOn) return setError('Enter the Expiration / Best-By date — it must be today or later.')
+      const bad = expiresOn ? expiryProblem(expiresOn) : null
+      if (bad) return setError(bad)
+    }
+    void act({ action: 'enter', mySize, piece: { ...fd, guidelineConfirmed: !!guideline && confirmed, expiresOn: guideline && expiresOn ? expiresOn : undefined, story, valueRef: Number(fd.valueRef), photoId } })
   }
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-offer/40 bg-background p-3" aria-label="Enter with a piece">
       <p className="text-sm font-semibold">Enter with one piece — no piece, no entry</p>
       <div role="tablist" aria-label="Which piece" className="grid grid-cols-2 gap-1 rounded-lg bg-secondary p-1">
-        <button type="button" role="tab" aria-selected={mode === 'pick'} onClick={() => setMode('pick')} className={cn('min-h-10 rounded-md px-2 text-xs font-medium', mode === 'pick' ? 'bg-offer text-offer-foreground' : 'text-muted-foreground')}>From my floor ({mine.length})</button>
-        <button type="button" role="tab" aria-selected={mode === 'new'} onClick={() => setMode('new')} className={cn('min-h-10 rounded-md px-2 text-xs font-medium', mode === 'new' ? 'bg-offer text-offer-foreground' : 'text-muted-foreground')}>List a new piece</button>
+        <button type="button" role="tab" aria-selected={mode === 'pick'} onClick={() => setMode('pick')} className={cn('min-h-11 rounded-md px-2 text-xs font-medium', mode === 'pick' ? 'bg-offer text-offer-foreground' : 'text-muted-foreground')}>From my floor ({mine.length})</button>
+        <button type="button" role="tab" aria-selected={mode === 'new'} onClick={() => setMode('new')} className={cn('min-h-11 rounded-md px-2 text-xs font-medium', mode === 'new' ? 'bg-offer text-offer-foreground' : 'text-muted-foreground')}>List a new piece</button>
       </div>
       {sample && (
         <Field label="Your size (optional)" hint="Beck checks the piece you get against it and shows you the fit plainly first.">
@@ -434,10 +457,10 @@ function EnterPanel({
           }}
         >
           <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium">Fresh photo of the actual piece</span>
-            <CameraCapture purpose="listing" label="Open camera" onCaptured={(id) => setPhotoId(id)} />
+            <CameraCapture purpose="listing" required missing={photoMissing} label="Take photo" onCaptured={(id) => { setPhotoId(id); setPhotoMissing(false) }} />
           </div>
-          <Field label="What is it?"><input name="title" required maxLength={60} placeholder="Wool overcoat" className={inputClass} /></Field>
+          <Field label="What is it?"><input name="title" required maxLength={60} value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Wool overcoat" className={inputClass} /></Field>
+          {guideline && <GuidelineBox guideline={guideline} categoryId={categoryId} confirmed={confirmed} onConfirm={setConfirmed} expiresOn={expiresOn} onExpires={setExpiresOn} />}
           <Field label="Brand"><input name="brand" maxLength={40} placeholder="Brand or label" className={inputClass} /></Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Size"><input name="size" maxLength={40} placeholder="M" className={inputClass} /></Field>
@@ -447,6 +470,7 @@ function EnterPanel({
           </div>
           <Field label="Fit notes"><input name="fitNotes" maxLength={160} placeholder="Runs small, roomy shoulders" className={inputClass} /></Field>
           <Field label="Value ref" hint="For tallying only — nothing is sold."><input name="valueRef" type="number" inputMode="numeric" required min={1} max={100000} step={1} placeholder="40" className={inputClass} /></Field>
+          <StoryField value={story} onChange={setStory} showError={storyShown} />
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <button type="submit" disabled={busy} className="min-h-12 rounded-lg bg-offer font-semibold text-offer-foreground disabled:opacity-50">{busy ? 'Entering…' : 'List it and enter the drop'}</button>
         </form>
@@ -466,12 +490,12 @@ function LinkCard({ d, link, floor, busy, act }: { d: DropView; link: DropLinkVi
       {link.changed && accepting && <p className="rounded-lg bg-value/10 p-2 text-xs text-value">Beck rerouted the chain — your link changed. Read it again before you accept.</p>}
       <div className="grid grid-cols-1 gap-2">
         <div className="rounded-lg bg-offer/10 p-3">
-          <p className="text-[11px] uppercase tracking-wider text-offer">You give</p>
+          <p className="text-xs uppercase tracking-wider text-offer">You give</p>
           <p className="break-words text-sm font-semibold">{link.give.title}</p>
           <p className="break-words text-xs text-muted-foreground">to {link.to.name}</p>
         </div>
         <div className="flex flex-col gap-2 rounded-lg bg-live/10 p-3">
-          <p className="text-[11px] uppercase tracking-wider text-live">You get</p>
+          <p className="text-xs uppercase tracking-wider text-live">You get</p>
           <p className="break-words text-sm font-semibold">{link.get.title}</p>
           <p className="break-words text-xs text-muted-foreground">from {link.from.name}</p>
           <PieceFacts item={link.get} />

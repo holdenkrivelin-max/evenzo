@@ -9,7 +9,7 @@ import { Avatar } from './avatar'
 export function TradeUpCard({ read, basis, onOffer, canOffer, busyId }: { read: TradeUpRead; basis?: string | null; onOffer?: (item: ItemTag) => void; canOffer?: boolean; busyId?: string | null }) {
   return (
     <section aria-label="What you could trade up for" className="flex min-w-0 flex-col gap-2 rounded-xl border border-offer/40 bg-offer/5 p-3" data-testid="trade-up">
-      <p className="text-[11px] font-semibold uppercase tracking-widest text-offer">What you could trade up for</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-offer">What you could trade up for</p>
       <p className="text-xs leading-relaxed text-muted-foreground">
         Pieces valued {read.lo}–{read.hi} (about 15%–55% above {read.yourTitle ? '“' + read.yourTitle + '” at ' : 'your '}ref {read.yourRef}{basis ? ', from ' + basis : ''}).
       </p>
