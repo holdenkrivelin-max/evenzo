@@ -168,7 +168,7 @@ export function TradeSheet({
   const read = useMemo(
     () =>
       myItem && theirs
-        ? tradeRead({ give: sideOf(myItem), get: sideOf(theirs), bands: floor.valueRead.bands, baselines: floor.valueRead.baselines, mine, floor: floor.directory })
+        ? tradeRead({ give: sideOf(myItem), get: sideOf(theirs), bands: floor.valueRead.bands, baselines: floor.valueRead.baselines, mine, floor: floor.directory, timing: floor.valueRead.timing, choices: floor.valueRead.choices, queue: floor.queue })
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [myItem?.id, theirs?.id, floor.valueRead, floor.directory, floor.myItems],

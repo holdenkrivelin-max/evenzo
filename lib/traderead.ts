@@ -3,7 +3,8 @@
 // value-gap band — it is never invented: with fewer than MIN_ANSWERED answered offers it stays empty and says so.
 import type { CategoryId } from './catalog'
 import { getCategory, getMicro } from './catalog'
-import type { GapBand, ItemTag, TradeBands, TradeRead, TradeUpRead, TradeUpRow, ValueBaselines } from './types'
+import type { ChoiceBands, ChoiceRead, ChoiceRow, DropLinkStats, FullTradeTime, GapBand, ItemTag, QueueView, StampType, TimeStat, TimingSample, TradeBands, TradeRead, TradeTimeStats, TradeUpRead, TradeUpRow, ValueBaselines } from './types'
+import { SLOT_MINUTES } from './queue'
 
 export const MIN_ANSWERED = 3
 export const CLOSE_PCT = 20
@@ -20,6 +21,142 @@ export function bandOf(pct: number): GapBand {
 const BAND_LABEL: Record<GapBand, string> = { close: 'close match', fair: 'a little apart', wide: 'wide gap' }
 export const bandLabel = (b: GapBand) => BAND_LABEL[b]
 
+// ---------- Full-trade time & choice percentages: strictly real completed / answered trades, never invented ----------
+const round2 = (n: number) => Math.round(n * 100) / 100
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b)
+  const m = Math.floor(s.length / 2)
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
+}
+function statOf(ms: number[]): TimeStat {
+  if (!ms.length) return { n: 0, avgMinutes: null, medianMinutes: null }
+  return { n: ms.length, avgMinutes: round2(ms.reduce((a, b) => a + b, 0) / ms.length / 60000), medianMinutes: round2(median(ms) / 60000) }
+}
+/** Actual full-trade time (offer / drop start to completed swap or handoff) overall, per category and per handoff mode. */
+export function tradeTimeStats(samples: TimingSample[]): TradeTimeStats {
+  const cats: Record<string, number[]> = {}
+  const modes: Record<string, number[]> = {}
+  for (const s of samples) { (cats[s.category] ??= []).push(s.ms); (modes[s.mode] ??= []).push(s.ms) }
+  return {
+    overall: statOf(samples.map((s) => s.ms)),
+    byCategory: Object.fromEntries(Object.entries(cats).map(([k, v]) => [k, statOf(v)])),
+    byMode: Object.fromEntries(Object.entries(modes).map(([k, v]) => [k, statOf(v)])),
+  }
+}
+
+/** Minutes, seconds or hours — "42 sec", "14 min", "1h 20m". */
+export function fmtDuration(ms: number) {
+  const sec = Math.max(0, Math.round(ms / 1000))
+  if (sec < 60) return sec + ' sec'
+  const min = Math.round(sec / 60)
+  if (min < 60) return min + ' min'
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  return m ? h + 'h ' + m + 'm' : h + 'h'
+}
+export const fmtMinutes = (min: number) => fmtDuration(min * 60000)
+
+/** Live Digital Queue wait on one item / drop: active tickets x 8-minute turns, or 0 with no line. */
+export function queueWaitFor(queue: QueueView | null | undefined, scope: 'item' | 'drop', targetId: string | null | undefined) {
+  if (!queue || !targetId) return 0
+  const line = queue.lines.find((l) => l.scope === scope && l.targetId === targetId)
+  return line ? line.tickets.length * (line.slotMinutes || SLOT_MINUTES) : 0
+}
+
+export const MIN_TIME_SAMPLES = 3
+
+/**
+ * Full-Trade Time for one trade: the median of the most specific group of real completed trades (category + handoff mode,
+ * then mode, then category, then the whole floor) with at least 3 samples — or all of them when fewer exist — plus the live queue wait.
+ * With no completed trade yet the estimate is null and the note says so; nothing is made up.
+ */
+export function fullTradeTime(input: { samples: TimingSample[]; category?: string | null; mode?: StampType | null; queueWaitMinutes?: number }): FullTradeTime {
+  const { samples } = input
+  const q = input.queueWaitMinutes ?? 0
+  const cat = input.category ?? null
+  const mode = input.mode ?? null
+  const groups: { scope: NonNullable<FullTradeTime['scope']>; label: string; rows: TimingSample[] }[] = []
+  if (cat && mode) groups.push({ scope: 'category-mode', label: (getCategory(cat)?.name ?? cat) + ' · ' + mode, rows: samples.filter((s) => s.category === cat && s.mode === mode) })
+  if (mode) groups.push({ scope: 'mode', label: mode, rows: samples.filter((s) => s.mode === mode) })
+  if (cat) groups.push({ scope: 'category', label: getCategory(cat)?.name ?? cat, rows: samples.filter((s) => s.category === cat) })
+  groups.push({ scope: 'floor', label: 'the whole floor', rows: samples })
+  const pick = groups.find((g) => g.rows.length >= MIN_TIME_SAMPLES) ?? (samples.length ? groups[groups.length - 1] : null)
+  if (!pick || !pick.rows.length) {
+    return {
+      actualAvgMinutes: null,
+      actualMedianMinutes: null,
+      sampleCount: 0,
+      scope: null,
+      scopeLabel: null,
+      queueWaitMinutes: q,
+      estimatedMinutes: null,
+      note: q > 0 ? 'No completed swaps yet — live queue wait is ' + q + ' min (' + SLOT_MINUTES + ' min per turn)' : 'No completed swaps yet — live queue turn is ' + SLOT_MINUTES + ' min',
+    }
+  }
+  const st = statOf(pick.rows.map((r) => r.ms))
+  const est = round2(st.medianMinutes! + q)
+  return {
+    actualAvgMinutes: st.avgMinutes,
+    actualMedianMinutes: st.medianMinutes,
+    sampleCount: st.n,
+    scope: pick.scope,
+    scopeLabel: pick.label,
+    queueWaitMinutes: q,
+    estimatedMinutes: est,
+    note: 'Median of ' + st.n + ' real completed swap' + (st.n === 1 ? '' : 's') + ' (' + pick.label + ')' + (q > 0 ? ' + ' + q + ' min live queue wait' : ' · no line right now') + '.',
+  }
+}
+
+const pctOf = (a: number, b: number) => Math.round((a / b) * 100)
+/**
+ * Real decision percentages for a trade in a value-gap band: of answered offers (first response by the other trader), the share
+ * accepted / countered / declined; and of accepted offers, the share that finished the full handoff. Numeric once there are
+ * at least 3 real answered offers (3 accepted offers for the swap %); this category first, then the whole floor.
+ */
+export function choiceRead(bands: ChoiceBands | undefined, band: GapBand, category: string | null | undefined): ChoiceRead {
+  const catRow: ChoiceRow | undefined = category ? bands?.byCategory[category]?.[band] : undefined
+  const allRow: ChoiceRow | undefined = bands?.all[band]
+  const catName = category ? getCategory(category)?.name ?? null : null
+  const zero: ChoiceRow = { answered: 0, accepted: 0, countered: 0, declined: 0, swapAccepted: 0, swapCompleted: 0 }
+  const aRow = catRow && catRow.answered >= MIN_ANSWERED ? catRow : allRow && allRow.answered >= MIN_ANSWERED ? allRow : null
+  const aScope: ChoiceRead['scope'] = aRow ? (aRow === catRow ? 'category' : 'floor') : null
+  const sRow = catRow && catRow.swapAccepted >= MIN_ANSWERED ? catRow : allRow && allRow.swapAccepted >= MIN_ANSWERED ? allRow : null
+  const sScope: ChoiceRead['swapScope'] = sRow ? (sRow === catRow ? 'category' : 'floor') : null
+  const shown = aRow ?? allRow ?? zero
+  const swapShown = sRow ?? allRow ?? zero
+  const where = (s: 'category' | 'floor' | null) => (s === 'category' && catName ? 'in ' + catName : 'across the floor')
+  const parts: string[] = []
+  parts.push(aRow ? 'Based on ' + aRow.answered + ' real answered offers ' + where(aScope) + ' with a ' + BAND_LABEL[band] + '.' : shown.answered + ' answered offer' + (shown.answered === 1 ? '' : 's') + ' so far — a % shows at ' + MIN_ANSWERED + '.')
+  parts.push(sRow ? sRow.swapCompleted + ' of ' + sRow.swapAccepted + ' accepted offers finished the full swap.' : swapShown.swapAccepted + ' accepted offer' + (swapShown.swapAccepted === 1 ? '' : 's') + ' so far — full-swap % shows at ' + MIN_ANSWERED + '.')
+  return {
+    scope: aScope,
+    answered: shown.answered,
+    acceptPct: aRow ? pctOf(aRow.accepted, aRow.answered) : null,
+    counterPct: aRow ? pctOf(aRow.countered, aRow.answered) : null,
+    declinePct: aRow ? pctOf(aRow.declined, aRow.answered) : null,
+    swapScope: sScope,
+    swapAccepted: swapShown.swapAccepted,
+    swapCompleted: swapShown.swapCompleted,
+    completedSwapPct: sRow ? pctOf(sRow.swapCompleted, sRow.swapAccepted) : null,
+    need: MIN_ANSWERED,
+    note: parts.join(' '),
+  }
+}
+
+/** Drop / Sample-Sale link accept rate: accepted links of all links answered (accepted or passed); numeric from 3 real answers. */
+export function dropLinkRead(stats: DropLinkStats | undefined, samples: TimingSample[], dropMode: 'drop' | 'sample-sale' | null = null) {
+  const answered = (stats?.accepted ?? 0) + (stats?.passed ?? 0)
+  const rows = samples.filter((s) => (dropMode === 'sample-sale' ? s.mode === 'Sample-Sale Drop' : dropMode === 'drop' ? s.mode === 'Drop' : s.mode === 'Drop' || s.mode === 'Sample-Sale Drop'))
+  const time = fullTradeTime({ samples: rows })
+  return {
+    answered,
+    acceptPct: answered >= MIN_ANSWERED ? pctOf(stats!.accepted, answered) : null,
+    completed: stats?.done ?? 0,
+    time,
+    note: answered >= MIN_ANSWERED ? stats!.accepted + ' of ' + answered + ' real links accepted' : answered + ' answered link' + (answered === 1 ? '' : 's') + ' so far',
+  }
+}
+
 export interface ReadSideInput {
   id: string | null
   title: string
@@ -35,6 +172,10 @@ export function tradeRead(input: {
   baselines: ValueBaselines
   mine: ItemTag[]
   floor: ItemTag[]
+  timing?: TimingSample[]
+  choices?: ChoiceBands
+  queue?: QueueView | null
+  mode?: StampType
 }): TradeRead {
   const { give, get, bands, baselines } = input
   const gap = Math.abs(give.valueRef - get.valueRef)
@@ -103,6 +244,8 @@ export function tradeRead(input: {
     baseline,
     closerMine,
     closerFloor,
+    time: fullTradeTime({ samples: input.timing ?? [], category: get.category, mode: input.mode ?? 'Floor Swap', queueWaitMinutes: queueWaitFor(input.queue, 'item', get.id) }),
+    choices: choiceRead(input.choices, band, get.category),
   }
 }
 

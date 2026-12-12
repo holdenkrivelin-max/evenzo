@@ -13,6 +13,7 @@ import { Empty } from './floor-view'
 import { PieceFacts } from './item-tag'
 import { AreaOptions } from './area-options'
 import { QueueStrip } from './queue-view'
+import { DropReal } from './trade-read'
 
 const TZ = 'America/New_York'
 const whenLabel = (ms: number) =>
@@ -276,7 +277,7 @@ function DropCard({
       </p>
       {d.status === 'upcoming' && d.due && <p className="text-xs text-muted-foreground">The opening time has passed — the chain runs the moment a second trader enters.</p>}
 
-      {d.myLink && <LinkCard d={d} link={d.myLink} busy={busy} act={act} />}
+      {d.myLink && <LinkCard d={d} link={d.myLink} floor={floor} busy={busy} act={act} />}
 
       {d.chain.length > 0 && (
         <div className="flex flex-col gap-1 rounded-lg bg-surface p-3 text-sm">
@@ -454,7 +455,7 @@ function EnterPanel({
   )
 }
 
-function LinkCard({ d, link, busy, act }: { d: DropView; link: DropLinkView; busy: boolean; act: (b: Record<string, unknown>) => Promise<void> }) {
+function LinkCard({ d, link, floor, busy, act }: { d: DropView; link: DropLinkView; floor: FloorPayload; busy: boolean; act: (b: Record<string, unknown>) => Promise<void> }) {
   const accepting = d.phase === 'accepting'
   const waiting = d.chain.filter((c) => !c.accepted).length
   const fitTone = link.fit.status === 'match' ? 'text-live' : link.fit.status === 'mismatch' ? 'text-offer' : link.fit.status === 'unknown' ? 'text-value' : 'text-muted-foreground'
@@ -477,6 +478,7 @@ function LinkCard({ d, link, busy, act }: { d: DropView; link: DropLinkView; bus
       </div>
       <p className="text-sm">Beck’s balance on this link: <span className="font-mono text-value">{link.balance}%</span> of value refs</p>
       {d.type === 'sample-sale' && <p className={cn('break-words text-sm', fitTone)} data-testid="fit-line">{link.fit.text}</p>}
+      <DropReal floor={floor} dropId={d.id} mode={d.type === 'sample-sale' ? 'sample-sale' : 'drop'} />
       {accepting && (
         <>
           {link.accepted ? (

@@ -4,7 +4,7 @@ import { getFloor, pairsFor } from '@/lib/store'
 import type { FloorPayload, ItemTag } from '@/lib/types'
 import { currentTraderId, errorResponse, readJson } from '@/lib/session'
 import { tradeExperts } from '@/lib/experts'
-import { bandLabel, sideOf, tradeRead } from '@/lib/traderead'
+import { bandLabel, fmtMinutes, sideOf, tradeRead } from '@/lib/traderead'
 import type { TradeRead } from '@/lib/types'
 
 // Beck & Becka read the live floor directly: every number below is computed from real listings and completed swaps.
@@ -66,11 +66,16 @@ function tradeQuestion(floor: FloorPayload, q: string): { text: string; read: Tr
     baselines: floor.valueRead.baselines,
     mine: myAvail,
     floor: floor.directory,
+    timing: floor.valueRead.timing,
+    choices: floor.valueRead.choices,
+    queue: floor.queue,
   })
   const lines = [
     'Beck: ' + read.alignment,
     'Becka: ' + (read.likelihood === null ? 'go-through likelihood — no percentage yet. ' : 'go-through likelihood ' + read.likelihood + '%. ') + read.likelihoodNote,
   ]
+  lines.push('Becka on timing: ' + (read.time.estimatedMinutes === null ? read.time.note + '.' : 'estimated full trade ' + fmtMinutes(read.time.estimatedMinutes) + ' — ' + read.time.note))
+  lines.push('Becka on choices: ' + (read.choices.acceptPct === null ? read.choices.note : 'accept ' + read.choices.acceptPct + '% · counter ' + read.choices.counterPct + '% · decline ' + read.choices.declinePct + '%' + (read.choices.completedSwapPct === null ? '' : ' · full swap ' + read.choices.completedSwapPct + '%') + '. ' + read.choices.note))
   if (read.baseline) lines.push('Floor baseline for ' + read.baseline.name + ': avg ref ' + read.baseline.avg + ' across ' + read.baseline.n + ' real pieces (' + read.baseline.min + '–' + read.baseline.max + ').')
   if (read.band === 'wide') {
     if (read.closerMine) lines.push('Closer pick from your floor list: "' + read.closerMine.title + '" (ref ' + read.closerMine.valueRef + ', ' + read.closerMine.gapPct + '% apart).')

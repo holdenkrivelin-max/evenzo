@@ -13,7 +13,7 @@ import { Empty } from './floor-view'
 import { CameraCapture } from './camera'
 import { startAuthentication } from '@simplewebauthn/browser'
 import { LotCard } from './clearout-view'
-import { TradeReadCard } from './trade-read'
+import { DecisionHint, TradeReadCard } from './trade-read'
 import { UpForTrade } from './up-for-trade'
 import { MyQueueCard } from './queue-view'
 import { bandLabel, bandOf, gapPctOf, sideOf, tradeRead } from '@/lib/traderead'
@@ -128,7 +128,7 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
   const isOpen = offer.status === 'open'
   const canTalk = isOpen || (offer.status === 'accepted' && !offer.completedAt)
   const read = isOpen
-    ? tradeRead({ give: sideOf(offer.myItem), get: sideOf(offer.theirItem), bands: floor.valueRead.bands, baselines: floor.valueRead.baselines, mine: floor.myItems, floor: floor.directory })
+    ? tradeRead({ give: sideOf(offer.myItem), get: sideOf(offer.theirItem), bands: floor.valueRead.bands, baselines: floor.valueRead.baselines, mine: floor.myItems, floor: floor.directory, timing: floor.valueRead.timing, choices: floor.valueRead.choices, queue: floor.queue, mode: offer.mode === 'stoop' ? 'Stoop Drop' : 'Floor Swap' })
     : null
   const tag = (mineRef: number, theirRef: number) => bandLabel(bandOf(gapPctOf(mineRef, theirRef)))
   return (
@@ -228,6 +228,7 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
 
       {isOpen && offer.myTurn && (
         <div className="flex flex-col gap-2">
+          {read && <DecisionHint read={read} />}
           <div className="grid grid-cols-2 gap-2">
             <button type="button" disabled={busy} onClick={() => act({ action: 'accept' })} className="min-h-12 rounded-lg bg-live font-semibold text-live-foreground disabled:opacity-50">
               Accept

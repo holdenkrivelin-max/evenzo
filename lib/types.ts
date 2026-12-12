@@ -30,6 +30,8 @@ export interface TradeStampView {
   code: string
   type: StampType
   stampedAt: number
+  /** Exact elapsed ms from the offer / drop start to the completed swap or handoff; null when it was never recorded. */
+  durationMs: number | null
   gave: string[]
   got: string[]
   neighborhood: string
@@ -137,6 +139,39 @@ export interface TradeBands { all: BandRows; byCategory: Record<string, BandRows
 export interface BaselineRow { n: number; avg: number; min: number; max: number }
 export interface ValueBaselines { micros: Record<string, BaselineRow>; categories: Record<string, BaselineRow>; brands?: Record<string, BaselineRow>; drops?: BaselineRow | null; sampleSale?: BaselineRow | null }
 
+/** One real completed trade: elapsed ms from offer / drop start to final completed swap or handoff. */
+export interface TimingSample { ms: number; category: string; mode: StampType }
+export interface ChoiceRow { answered: number; accepted: number; countered: number; declined: number; swapAccepted: number; swapCompleted: number }
+export type ChoiceRows = Record<GapBand, ChoiceRow>
+export interface ChoiceBands { all: ChoiceRows; byCategory: Record<string, ChoiceRows> }
+export interface DropLinkStats { accepted: number; passed: number; done: number }
+
+export interface TimeStat { n: number; avgMinutes: number | null; medianMinutes: number | null }
+export interface TradeTimeStats { overall: TimeStat; byCategory: Record<string, TimeStat>; byMode: Record<string, TimeStat> }
+export interface FullTradeTime {
+  actualAvgMinutes: number | null
+  actualMedianMinutes: number | null
+  sampleCount: number
+  scope: 'category-mode' | 'mode' | 'category' | 'floor' | null
+  scopeLabel: string | null
+  queueWaitMinutes: number
+  estimatedMinutes: number | null
+  note: string
+}
+export interface ChoiceRead {
+  scope: 'category' | 'floor' | null
+  answered: number
+  acceptPct: number | null
+  counterPct: number | null
+  declinePct: number | null
+  swapScope: 'category' | 'floor' | null
+  swapAccepted: number
+  swapCompleted: number
+  completedSwapPct: number | null
+  need: number
+  note: string
+}
+
 export interface TradeRead {
   give: { id: string | null; title: string; valueRef: number }
   get: { id: string | null; title: string; valueRef: number }
@@ -150,6 +185,8 @@ export interface TradeRead {
   baseline: ({ scope: 'micro' | 'category'; name: string } & BaselineRow) | null
   closerMine: { id: string; title: string; valueRef: number; gapPct: number } | null
   closerFloor: { item: ItemTag; gapPct: number }[]
+  time: FullTradeTime
+  choices: ChoiceRead
 }
 
 export interface OfferMessage { id: string; byMe: boolean; text: string; at: number }
@@ -167,6 +204,8 @@ export interface OfferView {
   theirItem: ItemTag
   counterpart: TraderSummary
   completedAt: number | null
+  answeredAt: number | null
+  acceptedAt: number | null
   swap: Record<string, { photoId: string; score: number; at: number; confirmed: boolean }> | null
   mode: 'meet' | 'stoop'
   stoopWindowEnd: number | null
@@ -232,7 +271,7 @@ export interface FloorPayload {
   clearoutStats: { completed: number; piecesTraded: number }
   drops: DropView[]
   dropStats: { closed: number; piecesMoved: number }
-  valueRead: { bands: TradeBands; baselines: ValueBaselines }
+  valueRead: { bands: TradeBands; baselines: ValueBaselines; timing: TimingSample[]; choices: ChoiceBands; dropLinks: DropLinkStats }
   queue: QueueView
   serverTime: number
 }

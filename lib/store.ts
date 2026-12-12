@@ -41,6 +41,11 @@ import type {
   DropRecordView,
   TradeHistoryEntry,
   TradeBands,
+  ChoiceBands,
+  ChoiceRow,
+  ChoiceRows,
+  DropLinkStats,
+  TimingSample,
   StampType,
   ConsistencyTier,
   ProfileView,
@@ -137,6 +142,8 @@ export interface Offer {
   createdAt: number
   updatedAt: number
   acceptedAt: number | null
+  /** When the other trader first responded (accept, counter or decline). */
+  answeredAt?: number | null
   completedAt?: number | null
   swap?: Record<string, SwapSide>
   mode?: 'meet' | 'stoop'
@@ -613,6 +620,8 @@ export interface TradeStamp {
   got: string[]
   neighborhood: string
   stampedAt: number
+  /** Exact elapsed ms from the offer / drop start to the completed swap or handoff. */
+  durationMs?: number | null
 }
 const gStamp = globalThis as unknown as { __evzStampIdx?: Map<string, TradeStamp[]>; __evzCCache?: Map<string, Consistency> }
 const stampsByTrader = (gStamp.__evzStampIdx ??= new Map<string, TradeStamp[]>())
@@ -626,7 +635,7 @@ function rebuildStampIndex() {
   consistencyCache.clear()
 }
 interface StampSide { traderId: string; counterpartId: string; gave: string[]; got: string[] }
-function stampTrade(refId: string, at: number, type: StampType, neighborhood: string, sides: StampSide[]) {
+function stampTrade(refId: string, at: number, startAt: number, type: StampType, neighborhood: string, sides: StampSide[]) {
   const fresh = sides.filter((sd) => !state.stamps.has(stampId(refId, sd.traderId)))
   if (!fresh.length) return
   const code = 'EVZ-' + String(++state.meta.stampSeq).padStart(4, '0')
@@ -643,6 +652,7 @@ function stampTrade(refId: string, at: number, type: StampType, neighborhood: st
       got: sd.got,
       neighborhood,
       stampedAt: at,
+      durationMs: Number.isFinite(startAt) && at >= startAt ? Math.round(at - startAt) : null,
     }
     state.stamps.set(st.id, st)
     const arr = stampsByTrader.get(sd.traderId) ?? []
@@ -664,7 +674,7 @@ function stampOffer(o: Offer, at: number) {
   const ti = state.items.get(o.toItemId)
   if (!fi || !ti || !state.traders.has(o.fromId) || !state.traders.has(o.toId)) return
   const hood = state.traders.get(o.toId)!.neighborhood
-  stampTrade('o' + o.id.slice(0, 8), at, offerType(o, fi, ti), hood, [
+  stampTrade('o' + o.id.slice(0, 8), at, o.createdAt, offerType(o, fi, ti), hood, [
     { traderId: o.fromId, counterpartId: o.toId, gave: [fi.title], got: [ti.title] },
     { traderId: o.toId, counterpartId: o.fromId, gave: [ti.title], got: [fi.title] },
   ])
@@ -674,7 +684,7 @@ function stampLot(l: Lot, at: number) {
   if (!owner || !state.traders.has(l.takerId)) return
   const pieces = l.pieceIds.map((id) => state.items.get(id)?.title ?? 'A piece')
   const mine = l.takerItemIds.map((id) => state.items.get(id)?.title ?? 'A piece')
-  stampTrade('l' + l.id.slice(0, 8), at, 'Clear-Out', owner.neighborhood, [
+  stampTrade('l' + l.id.slice(0, 8), at, l.createdAt, 'Clear-Out', owner.neighborhood, [
     { traderId: l.ownerId, counterpartId: l.takerId, gave: pieces, got: mine },
     { traderId: l.takerId, counterpartId: l.ownerId, gave: mine, got: pieces },
   ])
@@ -683,7 +693,7 @@ function stampDropLink(d: Drop, traderId: string, at: number) {
   const out = d.edges.find((e) => e.fromId === traderId)
   const inn = d.edges.find((e) => e.toId === traderId)
   if (!out || !inn) return
-  stampTrade('d' + d.id.slice(0, 8) + traderId.slice(0, 4), at, d.type === 'sample-sale' ? 'Sample-Sale Drop' : 'Drop', d.neighborhood, [
+  stampTrade('d' + d.id.slice(0, 8) + traderId.slice(0, 4), at, d.openedAt ?? d.createdAt, d.type === 'sample-sale' ? 'Sample-Sale Drop' : 'Drop', d.neighborhood, [
     { traderId, counterpartId: inn.fromId, gave: [state.items.get(out.itemId)?.title ?? 'A piece'], got: [state.items.get(inn.itemId)?.title ?? 'A piece'] },
   ])
 }
@@ -809,6 +819,7 @@ function profileView(viewer: Trader, now: number, sum: (t: Trader) => TraderSumm
       code: x.code,
       type: x.type,
       stampedAt: x.stampedAt,
+      durationMs: x.durationMs ?? null,
       gave: x.gave,
       got: x.got,
       neighborhood: x.neighborhood,
@@ -1491,6 +1502,7 @@ export function actOnOffer(traderId: string, offerId: string, input: Record<stri
         item: { title: newFrom.title, category: newFrom.category },
         otherItem: { title: newTo.title, category: newTo.category },
       })
+      if (offer.history.length === 1) offer.answeredAt = now
       offer.history.push({ by: traderId, action: 'countered_item', at: now, itemId: item.id })
       offer.lastActorId = traderId
       offer.updatedAt = now
@@ -1501,6 +1513,7 @@ export function actOnOffer(traderId: string, offerId: string, input: Record<stri
       throw new FloorError('Unknown action')
     }
   }
+  if (offer.history.length === 1) offer.answeredAt = now
   offer.history.push({
     by: traderId,
     action: offer.lastAction,
@@ -1809,6 +1822,75 @@ function computeTradeBands(): TradeBands {
   }
   return { all, byCategory }
 }
+/**
+ * Real decision outcomes by value-gap band: of offers the other trader answered (first response: accept, counter or decline),
+ * and of accepted offers how many finished the full handoff. Nothing is seeded.
+ */
+function computeChoiceBands(): ChoiceBands {
+  const blank = (): ChoiceRow => ({ answered: 0, accepted: 0, countered: 0, declined: 0, swapAccepted: 0, swapCompleted: 0 })
+  const rows = (): ChoiceRows => ({ close: blank(), fair: blank(), wide: blank() })
+  const all = rows()
+  const byCategory: Record<string, ChoiceRows> = {}
+  for (const o of state.offers.values()) {
+    const a = state.items.get(o.fromItemId)
+    const b = state.items.get(o.toItemId)
+    if (!a || !b) continue
+    const band = bandOf(gapPctOf(a.valueRef, b.valueRef))
+    const resp = o.history[1]
+    const swapAccepted = o.status === 'accepted'
+    if (!resp && !swapAccepted) continue
+    const cat = (byCategory[b.category] ??= rows())
+    for (const r of [all[band], cat[band]]) {
+      if (resp) {
+        r.answered++
+        if (resp.action === 'accepted') r.accepted++
+        else if (resp.action === 'declined') r.declined++
+        else r.countered++
+      }
+      if (swapAccepted) {
+        r.swapAccepted++
+        if (o.completedAt) r.swapCompleted++
+      }
+    }
+  }
+  return { all, byCategory }
+}
+/** Real elapsed time of every completed trade (offer / clear-out lot / drop link), most recent 500. */
+function computeTiming(): TimingSample[] {
+  const out: (TimingSample & { at: number })[] = []
+  for (const o of state.offers.values()) {
+    if (o.status !== 'accepted' || !o.completedAt) continue
+    const fi = state.items.get(o.fromItemId)
+    const ti = state.items.get(o.toItemId)
+    if (!fi || !ti || o.completedAt < o.createdAt) continue
+    out.push({ at: o.completedAt, ms: Math.round(o.completedAt - o.createdAt), category: ti.category, mode: offerType(o, fi, ti) })
+  }
+  for (const l of state.lots.values()) {
+    if (!l.completedAt || l.completedAt < l.createdAt) continue
+    const first = state.items.get(l.pieceIds[0])
+    out.push({ at: l.completedAt, ms: Math.round(l.completedAt - l.createdAt), category: first?.category ?? 'other', mode: 'Clear-Out' })
+  }
+  for (const d of state.drops.values()) {
+    const start = d.openedAt ?? d.createdAt
+    for (const l of d.links ?? []) {
+      if (!l.doneAt || l.doneAt < start) continue
+      out.push({ at: l.doneAt, ms: Math.round(l.doneAt - start), category: dropCat(d), mode: d.type === 'sample-sale' ? 'Sample-Sale Drop' : 'Drop' })
+    }
+  }
+  return out.sort((x, y) => y.at - x.at).slice(0, 500).map(({ ms, category, mode }) => ({ ms, category, mode }))
+}
+/** Real Drop link answers: links accepted vs links passed on or stalled, and links whose handoff finished. */
+function computeDropLinkStats(): DropLinkStats {
+  const s: DropLinkStats = { accepted: 0, passed: 0, done: 0 }
+  for (const d of state.drops.values()) {
+    for (const l of d.links ?? []) {
+      if (l.acceptedAt) s.accepted++
+      if (l.doneAt) s.done++
+    }
+    if (d.openedAt) for (const e of d.entries) if (e.status === 'passed' || e.status === 'stalled') s.passed++
+  }
+  return s
+}
 /** Value-ref baselines per micro category / category from real listings plus items in completed swaps this month. */
 function computeBaselines(now: number): ValueBaselines {
   const ids = new Set<string>()
@@ -1962,6 +2044,8 @@ export function getFloor(viewerId: string | null): FloorPayload {
             theirItem: tagFor(theirItem),
             counterpart: summarize(counterpart, now),
             completedAt: o.completedAt ?? null,
+            answeredAt: o.answeredAt ?? o.history[1]?.at ?? null,
+            acceptedAt: o.acceptedAt ?? null,
             swap: o.swap ?? null,
             mode: o.mode ?? 'meet',
             stoopWindowEnd: o.stoopWindowEnd ?? null,
@@ -2005,7 +2089,7 @@ export function getFloor(viewerId: string | null): FloorPayload {
     ...clearOutBoard(viewerId, now, tagFor),
     ...dropBoard(viewerId, now, tagFor),
     queue: queueBoard(viewerId, now),
-    valueRead: { bands: computeTradeBands(), baselines: computeBaselines(now) },
+    valueRead: { bands: computeTradeBands(), baselines: computeBaselines(now), timing: computeTiming(), choices: computeChoiceBands(), dropLinks: computeDropLinkStats() },
     serverTime: now,
   }
 }

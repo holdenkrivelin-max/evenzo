@@ -112,14 +112,17 @@ export const CATEGORIES = [
     search: 'trading card shop',
     micros: [
       micro('funko', 'Funko Pops', 'funko funko-pop funko-pops pop-vinyl'),
+      micro('pokemon-cards', 'Pokémon Cards (Old & New — Single Cards, Decks & Sealed Packs/Boxes/ETBs)', 'pokemon pokemon-card pokemon-cards pokemon-deck pokemon-pack booster-pack etb elite-trainer-box vintage-pokemon wotc charizard pikachu holo-pokemon pokemon-trading-cards pokemon-tcg pokemon-collection pokemon-binder pokemon-lot'),
+      micro('yugioh-cards', 'Yu-Gi-Oh! Cards (Single Cards, Decks & Sealed Packs/Boxes)', 'yugioh yu-gi-oh yugioh-card yugioh-cards yugioh-deck yugioh-pack structure-deck duel-monsters blue-eyes dark-magician yugioh-trading-cards yugioh-collection yugioh-binder yugioh-lot'),
+      micro('mtg-cards', 'Magic: The Gathering / MTG (Single Cards, Decks & Sealed Packs/Boxes)', 'magic-the-gathering mtg mtg-card mtg-cards mtg-deck commander-deck mtg-pack draft-booster collector-booster magic-the-gathering-cards magic-cards mtg-collection mtg-binder mtg-lot'),
       micro('hero-figures', 'DC & Marvel Action Figures & Figurines', 'dc marvel batman superman spider-man spiderman avengers action-figure action-figures figurine figurines marvel-legends statue'),
       micro('dolls', 'Barbie & American Girl Dolls', 'barbie american-girl doll dolls dollhouse cabbage-patch bratz monster-high'),
       micro('lego', 'LEGO & Building Sets', 'lego legos building-set building-blocks mega-bloks k-nex duplo lincoln-logs'),
       micro('collectibles', 'Collectibles & Memorabilia', 'trading-cards collectible collectibles memorabilia autograph autographed pin pins coin coins stamp stamps souvenir keepsake'),
       micro('toys-figures', 'Vintage Toys & Action Figures', 'action-figure figure figures vintage-toy hot-wheels diecast lego-minifigure transformers transformer gi-joe'),
-      micro('sports-cards', 'Sports cards', 'baseball basketball football hockey soccer topps panini rookie'),
-      micro('tcg', 'Trading card games', 'pokemon magic mtg yugioh yu-gi-oh lorcana tcg booster'),
-      micro('graded', 'Graded slabs', 'psa bgs cgc graded slab'),
+      micro('sports-cards', 'Sports Cards & Full Card Collections (Binders, Lots, Graded Slabs — PSA/BGS/CGC, Baseball, Basketball, Football, Hockey, Soccer)', 'baseball basketball football hockey soccer topps panini prizm rookie sports-card sports-cards baseball-card baseball-cards basketball-card basketball-cards football-card football-cards hockey-card hockey-cards soccer-card soccer-cards rookie-card rookie-cards card-collection card-collections card-binder card-binders card-lot card-lots card-bundle card-bundles card-set card-sets full-set collection-lot graded-card graded-cards graded-slab graded-slabs psa bgs cgc sgc'),
+      micro('tcg', 'One Piece, Lorcana & All Other TCGs (Single Cards, Decks, Lots & Sealed Packs/Boxes)', 'lorcana disney-lorcana one-piece one-piece-card one-piece-cards digimon flesh-and-blood dragon-ball-super star-wars-unlimited tcg ccg collectible-card-game tcg-collection tcg-lot tcg-binder booster'),
+      micro('graded', 'Graded slabs (PSA / BGS / CGC)', 'psa bgs cgc sgc graded slab slabs graded-slab psa-graded'),
       micro('sealed', 'Sealed boxes & packs', 'booster-box elite-trainer-box etb display-box blister-pack'),
     ],
   },
@@ -574,6 +577,8 @@ export function classifyItem(title: string, kind?: string, hint?: string, microH
   }
   const words = title
     .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9\s-]/g, ' ')
     .split(/\s+/)
     .filter(Boolean)
@@ -851,6 +856,11 @@ const G: Record<string, Omit<Guideline, 'key' | 'expiry' | 'expiryLabel'>> = {
     summary: 'Ear tips and pads sanitized and cleaned (or brand-new replacement tips included), both sides working, cables and cases intact.',
     rules: ['Ear tips / pads sanitized and cleaned — or fresh replacement tips included', 'Both sides tested working', 'Cable, plug, case and charging intact'],
   },
+  tcg: {
+    title: 'Trading card authenticity & condition',
+    summary: 'Authentic, non-counterfeit cards only; condition (NM / LP / MP / HP / damaged) or grade stated honestly; unopened packs, boxes & ETBs must be factory-sealed.',
+    rules: ['Authentic — no counterfeit, proxy or reprinted-as-real cards', 'Condition (Near Mint, Lightly Played, Played, Damaged) or grade stated honestly, with edge / surface wear noted', 'Sealed packs, boxes & ETBs are factory-sealed — never resealed or searched', 'Decks complete as described; sleeved or graded cards noted', 'Collections, binders & lots: list what is in them (count, sets, best cards) — single-for-single, multi-card lot, sealed pack/box and trade-up swaps all welcome'],
+  },
   electronics: {
     title: 'Electronics honesty',
     summary: 'Powers on or honest condition note; phones, tablets & computers account-unlocked and factory-reset.',
@@ -894,6 +904,7 @@ export function guidelineFor(category: string, micro: string, title = ''): Guide
     case 'music': key = 'music'; break
     case 'kitchen': key = micro === 'appliances' || micro === 'coffee' ? 'kitchen-appliance' : null; break
     case 'marine': key = 'marine'; break
+    case 'cards': key = ['pokemon-cards', 'yugioh-cards', 'mtg-cards', 'sports-cards', 'tcg', 'graded', 'sealed'].includes(micro) ? 'tcg' : null; break
     case 'medical': key = micro === 'med-supplies' ? 'med-sealed' : 'med-durable'; break
     case 'bags-luggage': key = 'bags'; break
     case 'clothing': key = 'clothing'; break

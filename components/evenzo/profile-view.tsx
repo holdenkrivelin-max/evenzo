@@ -7,6 +7,7 @@ import { send } from '@/lib/floor-client'
 import type { FloorPayload, TradeStampView } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { Avatar, PerkBadge } from './avatar'
+import { fmtDuration } from '@/lib/traderead'
 import { SectionTitle } from './bits'
 import { CameraCapture } from './camera'
 
@@ -184,6 +185,7 @@ function StampRow({ s }: { s: TradeStampView }) {
         {s.counterpart && <Avatar trader={s.counterpart} size={22} />}
         <span className="min-w-0 break-words">with {s.counterpart?.name ?? s.counterpartName} · {hoodName(s.neighborhood)} · {dateLabel(s.stampedAt)}, {timeLabel(s.stampedAt)} ET</span>
       </p>
+      {s.durationMs !== null && <p data-testid="stamp-duration" className="text-xs font-medium text-live">Completed in {fmtDuration(s.durationMs)}</p>}
     </li>
   )
 }
