@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useState } from 'react'
 import useSWR from 'swr'
-import { BRAND_TIERS_NOTE, CATEGORIES, brandLabel, requiresNewUntouchedCondition, expiryProblem, getCategory, getMicro, guidelineFor, type CategoryId, type MicroId } from '@/lib/catalog'
+import { BRAND_TIERS_NOTE, CATEGORIES, PLACES_LEGAL_ERROR, isTradingPlaces, placesMoneyProblem, brandLabel, requiresNewUntouchedCondition, expiryProblem, getCategory, getMicro, guidelineFor, type CategoryId, type MicroId } from '@/lib/catalog'
 import { GuidelineBox } from './guideline-box'
 import { ConditionField } from './condition-field'
 import { useTitleGuideline } from './title-guideline'
@@ -13,6 +13,7 @@ import { Empty } from './floor-view'
 import { ItemTagCard } from './item-tag'
 import { CameraCapture } from './camera'
 import { StoryField } from './story-field'
+import { TradingPlacesGuide, PlacesLegalCheckbox } from './trading-places-guide'
 import { STORY_MESSAGE, storyProblem } from '@/lib/validation'
 
 type Placement = { category: CategoryId; micro: MicroId; matched: boolean } | null
@@ -36,6 +37,8 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
   const [cat, setCat] = useState('')
   const [microSel, setMicroSel] = useState('')
   const [confirmed, setConfirmed] = useState(false)
+  const [placesOk, setPlacesOk] = useState(false)
+  const [placesMissing, setPlacesMissing] = useState(false)
   const [expiresOn, setExpiresOn] = useState('')
   const [condition, setCondition] = useState('Lightly Used')
   const deferred = useDeferredValue(title.trim())
@@ -43,6 +46,7 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
   const activeCat = CATEGORIES.find((c) => c.id === cat)
   const effCat = (cat || placement?.category || '') as string
   const effMicro = (microSel || (placement && (!cat || placement.category === cat) ? placement.micro : '') || '') as string
+  const isPlaces = isTradingPlaces(effCat)
   const guideline = effCat && effMicro ? guidelineFor(effCat, effMicro, title) : null
   const local = useTitleGuideline(title, cat)
   const newOnly = microSel ? requiresNewUntouchedCondition(cat, title, microSel) : local.newOnly
@@ -50,6 +54,11 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
   async function submit(form: HTMLFormElement) {
     setError(null)
     setNotice(null)
+    if (isPlaces) {
+      if (!placesOk) { setPlacesMissing(true); return setError(PLACES_LEGAL_ERROR) }
+      const money = placesMoneyProblem(title, story, new FormData(form).get('stayWindow'), new FormData(form).get('swapDetails'))
+      if (money) return setError(money)
+    }
     if (!photoId || storyProblem(story)) {
       if (!photoId) setPhotoMissing(true)
       if (storyProblem(story)) setStoryShown(true)
@@ -70,6 +79,7 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
         valueRef: Number(data.valueRef),
         guidelineConfirmed: !!guideline && confirmed,
         expiresOn: guideline && expiresOn ? expiresOn : undefined,
+        placesLegalAccepted: isPlaces ? placesOk : undefined,
         photoId,
       })
       form.reset()
@@ -77,6 +87,8 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
       setCat('')
       setMicroSel('')
       setConfirmed(false)
+      setPlacesOk(false)
+      setPlacesMissing(false)
       setExpiresOn('')
       setPhotoId(null)
       setPhotoMissing(false)
@@ -145,7 +157,7 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
         <p className="-mb-2 text-xs leading-relaxed text-muted-foreground" data-testid="brand-tiers-note">{BRAND_TIERS_NOTE}</p>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Category" hint="Optional">
-            <select name="category" value={cat} onChange={(e) => { setCat(e.target.value); setMicroSel(''); setConfirmed(false) }} className={inputClass}>
+            <select name="category" value={cat} onChange={(e) => { setCat(e.target.value); setMicroSel(''); setConfirmed(false); setPlacesOk(false); setPlacesMissing(false) }} className={inputClass}>
               <option value="">Let Beck place it</option>
               {CATEGORIES.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
             </select>
@@ -187,6 +199,18 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
             <input name="weight" maxLength={30} placeholder="12 lb" className={inputClass} />
           </Field>
         </div>
+        {isPlaces && (
+          <>
+            <TradingPlacesGuide />
+            <Field label="Swap dates / window" hint="Optional, no prices">
+              <input name="stayWindow" maxLength={80} placeholder="Jul 4 to Jul 11, flexible by a day" className={inputClass} />
+            </Field>
+            <Field label="Guest, pet & house rules" hint="Optional, no prices">
+              <input name="swapDetails" maxLength={280} placeholder="No smoking, one small dog is fine" className={inputClass} />
+            </Field>
+            <PlacesLegalCheckbox checked={placesOk} onChange={(v) => { setPlacesOk(v); if (v) setPlacesMissing(false) }} missing={placesMissing} />
+          </>
+        )}
         {guideline && <GuidelineBox guideline={guideline} categoryId={effCat} confirmed={confirmed} onConfirm={setConfirmed} expiresOn={expiresOn} onExpires={setExpiresOn} />}
         <Field label="Fit notes" hint="Optional — clothing: how it runs, cut, flaws. Rides the Product Tag.">
           <input name="fitNotes" maxLength={160} placeholder="Runs small, roomy shoulders" className={inputClass} />

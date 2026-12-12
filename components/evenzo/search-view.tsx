@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { Pct, SectionTitle, Trend, inputClass } from './bits'
 import { Empty } from './floor-view'
 import { useAskExperts } from './ask-context'
+import { TradingPlacesGuide } from './trading-places-guide'
 import { ItemTagCard } from './item-tag'
 
 export interface Filter {
@@ -106,6 +107,8 @@ export function SearchView({
         )}
       </div>
 
+      {filter.category === 'trading-places' && <TradingPlacesGuide className="mx-4" />}
+
       {(microStat || catStat) && (
         <section aria-label="Beck's read" className="mx-4 flex flex-col gap-2 rounded-xl border border-value/30 bg-value/5 p-4">
           <p className="text-xs font-semibold uppercase tracking-widest text-value">Beck&apos;s read</p>
@@ -175,7 +178,7 @@ function Chip({ active, onClick, children, small }: { active: boolean; onClick: 
       aria-pressed={active}
       className={cn(
         'shrink-0 whitespace-nowrap rounded-full border px-4 text-sm',
-        small ? 'min-h-10' : 'min-h-11',
+        'min-h-11',
         active ? 'border-live bg-live/15 text-live' : 'border-border text-muted-foreground',
       )}
     >

@@ -134,6 +134,9 @@ export interface ItemTag {
   guidelineConfirmed?: boolean | null
   guidelineSummary?: string | null
   expiresOn?: string | null
+  placesLegalAccepted?: boolean | null
+  stayWindow?: string | null
+  swapDetails?: string | null
   tradeHistory: TradeHistoryEntry[]
   inDrop: { id: string; title: string } | null
   createdAt: number

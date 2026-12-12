@@ -38,6 +38,9 @@ export async function POST(req: Request) {
       weight: body.weight,
       fitNotes: body.fitNotes,
       photoId: body.photoId,
+      placesLegalAccepted: body.placesLegalAccepted,
+      stayWindow: body.stayWindow,
+      swapDetails: body.swapDetails,
     })
     return NextResponse.json(placed)
   } catch (error) {

@@ -215,7 +215,7 @@ export function AppShell() {
                 <span className="font-mono text-xs text-value">{floor.wants.length} wanted</span>
               </button>
             </div>
-            <FloorView floor={floor} onOpenCounts={() => go('ask')} onOpenBlueprint={openBlueprint} onOffer={offer} canOffer={floor.myItems.some((i) => i.status === 'available')} busyId={busyId} />
+            <FloorView floor={floor} onOpenCounts={() => go('ask')} onOpenBlueprint={openBlueprint} onOpenPlaces={() => openSearch('trading-places', null)} onOffer={offer} canOffer={floor.myItems.some((i) => i.status === 'available')} busyId={busyId} />
           </>
         )}
         {floor && tab === 'search' && (
@@ -234,7 +234,7 @@ export function AppShell() {
         )}
         {floor && tab === 'offers' && <OffersView floor={floor} onChange={refresh} onMessage={offer} />}
         {tab === 'ask' && (
-          <AskView key={askNonce} floor={floor} seed={askSeed} onSeedUsed={() => setAskSeed(null)} onOffer={offer} busyId={busyId} onOpenSearch={openSearch} onOpenDrops={() => go('drops')} />
+          <AskView key={askNonce} floor={floor} seed={askSeed} onSeedUsed={() => setAskSeed(null)} onOffer={offer} busyId={busyId} onOpenSearch={openSearch} onOpenPlaces={() => openSearch('trading-places', null)} onOpenDrops={() => go('drops')} />
         )}
         {floor && tab === 'clearout' && (
           <ClearOutView floor={floor} onChange={refresh} onOffer={offer} onNeedJoin={() => openOnboarding('welcome')} onNeedVerify={() => setVerifyOpen(true)} busyId={busyId} />

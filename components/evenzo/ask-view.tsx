@@ -9,6 +9,7 @@ import { bandLabel } from '@/lib/traderead'
 import { TradeReadCard } from './trade-read'
 import { PlatformCountsCard } from './platform-counts'
 import { FutureBlueprint } from './future-blueprint'
+import { TradingPlacesFloorCard } from './trading-places-guide'
 import { cn } from '@/lib/utils'
 import { Field, SectionTitle, inputClass } from './bits'
 import { ItemTagCard } from './item-tag'
@@ -41,6 +42,7 @@ export function AskView({
   onOffer,
   busyId,
   onOpenSearch,
+  onOpenPlaces,
   onOpenDrops,
 }: {
   floor: FloorPayload | undefined
@@ -49,6 +51,7 @@ export function AskView({
   onOffer: (item: ItemTag) => void
   busyId: string | null
   onOpenSearch: (category: CategoryId | null, micro: MicroId | null) => void
+  onOpenPlaces?: () => void
   onOpenDrops?: (dropId?: string) => void
 }) {
   const [expert, setExpert] = useState<Expert>('beck')
@@ -324,6 +327,8 @@ export function AskView({
           </li>
         ))}
       </ol>
+
+      {onOpenPlaces && <TradingPlacesFloorCard onOpen={onOpenPlaces} />}
 
       <FutureBlueprint />
     </div>

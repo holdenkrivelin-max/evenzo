@@ -173,7 +173,7 @@ function HostForm({ me, onDone }: { me: NonNullable<FloorPayload['me']>; onDone:
         <Field label="Theme / category">
           <select name="category" defaultValue="any" className={inputClass}>
             <option value="any">Any category</option>
-            {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {CATEGORIES.filter((c) => c.id !== 'trading-places').map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </Field>
       ) : (

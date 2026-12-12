@@ -11,6 +11,9 @@ import {
   expiryProblem,
   isExpired,
   isCategoryId,
+  isTradingPlaces,
+  placesMoneyProblem,
+  PLACES_LEGAL_ERROR,
   isNeighborhoodId,
   isTraderKind,
   accountTypeOf,
@@ -129,6 +132,10 @@ export interface Item {
   guidelineConfirmed?: boolean
   guidelineSummary?: string
   expiresOn?: string
+  /** Trading Places only (stored in the item JSON, no migration). */
+  placesLegalAccepted?: boolean
+  stayWindow?: string
+  swapDetails?: string
   tradeHistory?: TradeHistoryEntry[]
   heldDropId?: string
   createdAt: number
@@ -1334,6 +1341,9 @@ function guidelineFields(input: Record<string, unknown>, category: CategoryId, m
 }
 
 const specTag = (item: Item) => ({
+  placesLegalAccepted: item.placesLegalAccepted ?? null,
+  stayWindow: item.stayWindow ?? null,
+  swapDetails: item.swapDetails ?? null,
   model: item.model ?? null,
   year: item.year ?? null,
   itemType: item.itemType ?? null,
@@ -1350,8 +1360,27 @@ function requireListingPhoto(traderId: string, photoId: unknown) {
   }
 }
 
+/** Trading Places listings (category picked, micro picked or placed by Beck) must carry the legal confirmation: HTTP 400 otherwise. */
+function placesListing(input: Record<string, unknown>, kind: string | undefined) {
+  if (isTradingPlaces(typeof input.category === 'string' ? input.category : undefined)) return true
+  const m = typeof input.micro === 'string' && input.micro ? getMicro(input.micro) : undefined
+  if (m) return isTradingPlaces(m.category)
+  if (typeof input.title !== 'string') return false
+  return isTradingPlaces(classifyItem(input.title.slice(0, 60), kind, typeof input.category === 'string' ? input.category : undefined).category)
+}
+
+function placesFields(input: Record<string, unknown>) {
+  const stayWindow = cleanText(input.stayWindow, 'Swap dates / window', 80)
+  const swapDetails = cleanText(input.swapDetails, 'House rules', 280)
+  const bad = placesMoneyProblem(input.title, input.story, stayWindow, swapDetails, input.acquiredFrom, input.store)
+  if (bad) throw new FloorError(bad)
+  return { placesLegalAccepted: true as const, ...(stayWindow ? { stayWindow } : {}), ...(swapDetails ? { swapDetails } : {}) }
+}
+
 export function addItem(traderId: string, input: Record<string, unknown>) {
   const owner = requireVerified(state.traders.get(traderId))
+  const isPlaces = placesListing(input, owner.kind)
+  if (isPlaces && input.placesLegalAccepted !== true) throw new FloorError(PLACES_LEGAL_ERROR)
   requireListingPhoto(traderId, input.photoId)
   const storyErr = storyProblem(input.story)
   if (storyErr) throw new FloorError(storyErr)
@@ -1394,6 +1423,7 @@ export function addItem(traderId: string, input: Record<string, unknown>) {
     story: cleanText(input.story, 'Story', 280, true),
     ...optionalSpecs(input),
     ...guidelineFields(input, placement.category, placement.micro, title),
+    ...(isPlaces ? placesFields(input) : {}),
     createdAt: Date.now(),
     status: 'available',
   }

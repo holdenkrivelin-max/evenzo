@@ -198,9 +198,10 @@ export function ItemSpecs({ item, showBrand = true }: { item: ItemTag; showBrand
     ['Model', item.model],
     ['Year', item.year],
     ['Type', item.itemType],
+    ['Swap dates', item.stayWindow],
   ]
   const shown = rows.filter(([, v]) => !!v)
-  if (!shown.length && !item.guidelineConfirmed && !item.expiresOn) return null
+  if (!shown.length && !item.guidelineConfirmed && !item.expiresOn && !item.placesLegalAccepted) return null
   const expired = isExpired(item.expiresOn)
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-surface p-3" aria-label="Item specs" data-testid="item-specs">
@@ -216,6 +217,13 @@ export function ItemSpecs({ item, showBrand = true }: { item: ItemTag; showBrand
           <dd className="text-sm font-semibold text-value">{item.condition}</dd>
         </div>
       </dl>
+      {item.swapDetails && <p className="break-words text-sm leading-relaxed text-soft" data-testid="places-house-rules">House rules: {item.swapDetails}</p>}
+      {item.placesLegalAccepted && (
+        <p className="flex items-start gap-1 text-xs font-medium text-live" data-testid="places-legal-badge">
+          <BadgeCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 break-words">Trading Places · reciprocal swap only, legal confirmation on file</span>
+        </p>
+      )}
       {item.guidelineConfirmed && (
         <p className="flex items-start gap-1 text-xs font-medium text-live" data-testid="guideline-badge" title={item.guidelineSummary ?? undefined}>
           <BadgeCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />

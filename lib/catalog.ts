@@ -606,6 +606,22 @@ export const CATEGORIES = [
     ],
   },
   {
+    id: 'trading-places',
+    name: 'Trading Places',
+    search: 'public library',
+    /** Category-level legal metadata: the UI and the server both read this to know it is a Trading Places listing. */
+    legalNotice: 'Reciprocal space swaps only — no cash, no rent, no subletting for money. You are solely responsible for ownership, lease / landlord / co-op / HOA permission and local housing law. Evenzo is a community matching platform, not a broker, landlord or insurer.',
+    rules: ['Strictly reciprocal: your space for their space — zero cash, zero rent, zero subletting for money', 'You own it or have written landlord / HOA / co-op permission to swap it', 'Real photos of the actual space, the swap dates and your guest & pet rules', 'Keys change hands at a verified Evenzo Safe Trade Spot with I\u2019m Here check-ins'],
+    micros: [
+      micro('tp-apartments', 'Apartments & Lofts', 'apartment-swap apartment-swaps loft-swap loft-swaps apartment-exchange condo-swap condo-swaps studio-apartment-swap coop-swap co-op-swap'),
+      micro('tp-houses', 'Houses & Townhomes', 'house-swap house-swaps home-swap home-swaps townhouse-swap townhome-swap townhouse-swaps brownstone-swap house-exchange home-exchange'),
+      micro('tp-vacation', 'Vacation & Beach Stays', 'vacation-swap vacation-swaps vacation-home-swap beach-house-swap beach-house-swaps beach-stay-swap cottage-swap cabin-swap cabin-swaps lake-house-swap vacation-exchange'),
+      micro('tp-weekend', 'Weekend & Short-Term Stays', 'weekend-swap weekend-swaps weekend-stay-swap short-term-swap short-term-stay-swap weekend-getaway-swap stay-swap stay-swaps'),
+      micro('tp-seasonal', 'Seasonal & Extended Swaps', 'seasonal-swap seasonal-swaps summer-swap summer-swaps winter-swap winter-swaps extended-swap extended-stay-swap month-long-swap'),
+      micro('tp-studios', 'Creative Studios & Workspaces', 'studio-swap studio-swaps workspace-swap workspace-swaps art-studio-swap music-studio-swap creative-studio-swap darkroom-swap workshop-swap'),
+    ],
+  },
+  {
     id: 'other',
     name: 'Everyday Household Items & Everything Else',
     search: 'thrift store',
@@ -618,6 +634,28 @@ export const CATEGORIES = [
       micro('everything-else', 'Everything else', ''),
     ],
   },
+] as const
+
+
+/** Trading Places: reciprocal home, apartment, stay & studio swaps. Shared by the UI and the server. */
+export const TRADING_PLACES_ID = 'trading-places'
+export const isTradingPlaces = (category: string | null | undefined) => category === TRADING_PLACES_ID
+export const PLACES_LEGAL_POINTS = [
+  'Reciprocal trade only: your space for their space. No cash, no rent and no commercial subletting.',
+  'You alone must verify ownership, your lease terms, written landlord / co-op / HOA permission and local & state housing laws (including NYC Local Law 18 and the NY Multiple Dwelling Law where they apply).',
+  'Insurance, property care and personal liability stay between the two participating parties. Evenzo is a community matching platform, not a broker, landlord or insurer.',
+] as const
+export const PLACES_LEGAL_CHECKBOX = 'I confirm I have the legal right/permission to swap this space, comply with my lease/HOA and local laws, and understand Evenzo is a reciprocal trade platform only.'
+export const PLACES_LEGAL_ERROR = 'Trading Places listings need the legal confirmation: confirm you have the legal right/permission to swap this space, comply with your lease/HOA and local laws, and that Evenzo is a reciprocal trade platform only (placesLegalAccepted must be true).'
+export const PLACES_MONEY_ERROR = 'Trading Places is reciprocal space swaps only — no cash, rent, prices or subletting for money. Remove any dollar amounts, rent or payment details.'
+const PLACES_MONEY = /\$\s?\d|\b\d[\d,]*\s?(usd|dollars|bucks)\b|\bper\s+(night|month|week)\b|\b(for rent|rent out|rent it|monthly rent|nightly rate|venmo|zelle|cash ?app|paypal)\b/i
+export const placesMoneyProblem = (...texts: unknown[]) => (texts.some((t) => typeof t === 'string' && PLACES_MONEY.test(t)) ? PLACES_MONEY_ERROR : null)
+export const TRADING_PLACES_STEPS = [
+  { n: 1, title: 'Verify ID & Right to Swap', body: 'Verified Digital ID Tag, plus confirm you own the space or have written landlord / HOA / co-op permission.' },
+  { n: 2, title: 'Post Real Photos & House Rules', body: 'Real photos of the space, your dates / window, guest & pet rules and your Item Story.' },
+  { n: 3, title: 'Match & Agree on Dates', body: 'Reciprocal swap dates and house expectations confirmed in-app. Zero cash, zero rent.' },
+  { n: 4, title: 'Safe Key Handoff & Check-In', body: 'Meet at a verified Evenzo Safe Trade Spot. I\u2019m Here check-ins for keys and the walkthrough.' },
+  { n: 5, title: 'Mutual Return & Trade Stamp', body: 'Both traders confirm condition at checkout and earn their permanent EVZ Trade Stamp.' },
 ] as const
 
 export type CategoryId = (typeof CATEGORIES)[number]['id']

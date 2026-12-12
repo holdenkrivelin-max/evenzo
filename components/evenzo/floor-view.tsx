@@ -10,6 +10,7 @@ import { LiveDot, Pct, SectionTitle, Trend } from './bits'
 import { FloorQueueStrip } from './queue-view'
 import { PlatformCountsStrip } from './platform-counts'
 import { FutureBlueprintFloorCard } from './future-blueprint'
+import { TradingPlacesFloorCard } from './trading-places-guide'
 import { BusinessBadge, isBusinessTrader } from './business-badge'
 import { ItemTagCard } from './item-tag'
 import type { ItemTag } from '@/lib/types'
@@ -25,7 +26,7 @@ const FEED_VERB: Record<FeedEvent['kind'], string> = {
   completed: 'swapped',
 }
 
-export function FloorView({ floor, onOpenCounts, onOpenBlueprint, onOffer, canOffer = false, busyId }: { floor: FloorPayload; onOpenCounts?: () => void; onOpenBlueprint?: () => void; onOffer?: (item: ItemTag) => void; canOffer?: boolean; busyId?: string | null }) {
+export function FloorView({ floor, onOpenCounts, onOpenBlueprint, onOpenPlaces, onOffer, canOffer = false, busyId }: { floor: FloorPayload; onOpenCounts?: () => void; onOpenBlueprint?: () => void; onOpenPlaces?: () => void; onOffer?: (item: ItemTag) => void; canOffer?: boolean; busyId?: string | null }) {
   const [range, setRange] = useState<'week' | 'month'>('week')
   const [who, setWho] = useState<PeopleFilter>('all')
   const pass = (t: { accountType?: 'individual' | 'business'; kind?: string }) => who === 'all' || (who === 'business') === isBusinessTrader(t)
@@ -55,6 +56,8 @@ export function FloorView({ floor, onOpenCounts, onOpenBlueprint, onOffer, canOf
       </p>
 
       <FloorQueueStrip />
+
+      {onOpenPlaces && <TradingPlacesFloorCard onOpen={onOpenPlaces} />}
 
       {onOpenBlueprint && <FutureBlueprintFloorCard onOpen={onOpenBlueprint} />}
 
