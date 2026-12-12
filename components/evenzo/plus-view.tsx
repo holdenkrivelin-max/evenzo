@@ -77,9 +77,11 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
           submit(e.currentTarget)
         }}
       >
-        <Field label="Fresh photo of the actual item" hint="In-app camera only — no gallery, no stock photos">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">Fresh photo of the actual item</span>
           <CameraCapture key={camKey} purpose="listing" label="Open camera" onCaptured={(id) => setPhotoId(id)} />
-        </Field>
+          <span className="text-xs leading-relaxed text-muted-foreground">In-app camera only — no gallery, no stock photos. This photo is the item’s Product Tag proof and is checked again at the swap.</span>
+        </div>
         <Field label="What is it?">
           <input
             name="title"
