@@ -19,8 +19,9 @@ import { SearchView, type Filter } from './search-view'
 import { LiveDot } from './bits'
 import { WantedView } from './wanted-view'
 import { TossView } from './toss-view'
+import { ClearOutView } from './clearout-view'
 
-type Tab = 'floor' | 'search' | 'plus' | 'offers' | 'ask' | 'wanted' | 'toss'
+type Tab = 'floor' | 'search' | 'plus' | 'offers' | 'ask' | 'wanted' | 'toss' | 'clearout'
 
 export function AppShell() {
   const { data: floor, error, mutate } = useFloor()
@@ -141,6 +142,10 @@ export function AppShell() {
                   Beck found a match for your want — first read, one-tap offer →
                 </button>
               )}
+              <button type="button" onClick={() => go('clearout')} className="flex min-h-12 items-center justify-between rounded-xl border border-border bg-card px-4 text-sm font-semibold">
+                <span>Clear-Out Mode · the whole room</span>
+                <span className="font-mono text-xs text-value">{floor.clearouts.filter((c) => c.status === 'open').length} open</span>
+              </button>
               <button type="button" onClick={() => go('wanted')} className="flex min-h-12 items-center justify-between rounded-xl border border-border bg-card px-4 text-sm font-semibold">
                 <span>The Wanted Board</span>
                 <span className="font-mono text-xs text-value">{floor.wants.length} wanted</span>
@@ -165,6 +170,9 @@ export function AppShell() {
         )}
         {floor && tab === 'offers' && <OffersView floor={floor} onChange={refresh} />}
         {tab === 'ask' && <AskView />}
+        {floor && tab === 'clearout' && (
+          <ClearOutView floor={floor} onChange={refresh} onOffer={offer} onNeedJoin={() => setJoinOpen(true)} onNeedVerify={() => setVerifyOpen(true)} busyId={busyId} />
+        )}
         {floor && tab === 'toss' && <TossView floor={floor} onPosted={refresh} onNeedVerify={() => setVerifyOpen(true)} />}
         {floor && tab === 'wanted' && (
           <WantedView floor={floor} onChange={refresh} onOffer={offer} onNeedJoin={() => setJoinOpen(true)} onNeedVerify={() => setVerifyOpen(true)} busyId={busyId} />

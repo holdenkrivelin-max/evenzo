@@ -136,6 +136,9 @@ export interface FloorPayload {
   wants: WantView[]
   myWants: WantView[]
   wantedFromMe: { item: ItemTag; wants: WantView[] }[]
+  clearouts: ClearOutView[]
+  lots: LotView[]
+  clearoutStats: { completed: number; piecesTraded: number }
   serverTime: number
 }
 
@@ -151,4 +154,40 @@ export interface WantView {
   mine: boolean
   matches: { item: ItemTag; at: number; offered: boolean }[]
   firstLook: boolean
+}
+
+export interface ClearOutView {
+  id: string
+  title: string
+  note: string
+  deadline: string | null
+  createdAt: number
+  status: 'open' | 'complete'
+  completedAt: number | null
+  owner: TraderSummary
+  mine: boolean
+  distanceMi: number
+  pieces: ItemTag[]
+  total: number
+  traded: number
+  hasOpenLotOffer: boolean
+}
+
+export interface LotView {
+  id: string
+  clearOutId: string
+  clearOutTitle: string
+  iAmOwner: boolean
+  counterpart: TraderSummary
+  pieces: ItemTag[]
+  takerItems: ItemTag[]
+  lotValue: number
+  takerValue: number
+  status: 'open' | 'accepted' | 'declined'
+  meetAt: string
+  completedAt: number | null
+  myPhoto: { photoId: string; at: number; confirmed: boolean } | null
+  theirPhoto: { photoId: string; at: number; confirmed: boolean } | null
+  createdAt: number
+  updatedAt: number
 }

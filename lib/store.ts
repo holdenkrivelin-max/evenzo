@@ -29,6 +29,8 @@ import type {
   OfferView,
   TraderSummary,
   WantView,
+  ClearOutView,
+  LotView,
 } from './types'
 import * as db from './db'
 import { similarity, MATCH_THRESHOLD, type Fingerprint, type PhotoPurpose } from './photos'
@@ -78,6 +80,7 @@ interface Item {
   status: 'available' | 'traded'
   photoId?: string
   photoAt?: number
+  clearOutId?: string
 }
 
 interface Offer {
@@ -113,6 +116,8 @@ interface FloorState {
   photos: Map<string, PhotoMeta>
   feed: FeedEvent[]
   wants: Map<string, Want>
+  clearouts: Map<string, ClearOut>
+  lots: Map<string, Lot>
 }
 
 const globalForFloor = globalThis as unknown as { __evenzoFloor?: FloorState }
@@ -124,6 +129,8 @@ const state: FloorState = (globalForFloor.__evenzoFloor ??= {
   photos: new Map(),
   feed: [],
   wants: new Map(),
+  clearouts: new Map(),
+  lots: new Map(),
 })
 
 // ---------- The Wanted Board ----------
@@ -280,6 +287,245 @@ export function tossRead(traderId: string, input: Record<string, unknown>) {
   return { ...tossedRead(traderId, title), photoId: ph.id }
 }
 
+// ---------- Clear-Out Mode ----------
+interface ClearOut {
+  id: string
+  ownerId: string
+  title: string
+  note: string
+  deadline: string | null
+  createdAt: number
+  status: 'open' | 'complete'
+  completedAt: number | null
+}
+interface LotSide { photoId: string; at: number; confirmed: boolean; confirmedAt?: number }
+interface Lot {
+  id: string
+  clearOutId: string
+  takerId: string
+  ownerId: string
+  pieceIds: string[]
+  takerItemIds: string[]
+  meetAt: string
+  status: 'open' | 'accepted' | 'declined'
+  createdAt: number
+  updatedAt: number
+  acceptedAt: number | null
+  completedAt: number | null
+  swap: { owner?: LotSide; taker?: LotSide }
+}
+
+function parseDeadline(v: unknown) {
+  if (v === undefined || v === null || v === '') return null
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new FloorError('Deadline must be a date')
+  // end of that day in New York (approx: 23:59 ET = 03:59/04:59 UTC next day; use 04:59 UTC)
+  const end = new Date(`${v}T23:59:00-05:00`).getTime()
+  if (Number.isNaN(end)) throw new FloorError('Deadline must be a date')
+  if (end < Date.now()) throw new FloorError('The deadline has to be today or later')
+  if (end > Date.now() + 120 * DAY_MS) throw new FloorError('The deadline has to be within 120 days')
+  return new Date(end).toISOString()
+}
+
+export function addClearOut(traderId: string, input: Record<string, unknown>) {
+  const me = requireVerified(state.traders.get(traderId))
+  const title = cleanText(input.title, 'Clear-out name', 60, true)
+  const c: ClearOut = {
+    id: randomUUID(),
+    ownerId: traderId,
+    title,
+    note: cleanText(input.note, 'Note', 200),
+    deadline: parseDeadline(input.deadline),
+    createdAt: Date.now(),
+    status: 'open',
+    completedAt: null,
+  }
+  state.clearouts.set(c.id, c)
+  save()
+  pushFeed({ kind: 'listed', actor: party(me), item: { title: `Clear-out: ${c.title}`, category: 'other' } })
+  return { id: c.id }
+}
+
+function ownClearOut(traderId: string, id: unknown) {
+  const c = typeof id === 'string' ? state.clearouts.get(id) : undefined
+  if (!c || c.ownerId !== traderId) throw new FloorError('Clear-out not found', 404)
+  if (c.status !== 'open') throw new FloorError('This clear-out is already complete', 409)
+  return c
+}
+
+/** Add one piece under the clear-out: same rules as any listing (fresh in-app photo, Beck places it). */
+export function addClearOutPiece(traderId: string, clearOutId: string, input: Record<string, unknown>) {
+  const c = ownClearOut(traderId, clearOutId)
+  const placed = addItem(traderId, { condition: 'Good', ...input })
+  const item = state.items.get(placed.id)!
+  item.clearOutId = c.id
+  save()
+  return placed
+}
+
+/** Pieces in an open accepted lot are held for that lot. */
+function inOpenLot(itemId: string) {
+  for (const l of state.lots.values()) {
+    if ((l.status === 'open' || (l.status === 'accepted' && !l.completedAt)) && (l.pieceIds.includes(itemId) || l.takerItemIds.includes(itemId))) return l
+  }
+  return null
+}
+
+function closeClearOutIfDone(clearOutId: string | undefined) {
+  if (!clearOutId) return
+  const c = state.clearouts.get(clearOutId)
+  if (!c || c.status !== 'open') return
+  const pieces = [...state.items.values()].filter((i) => i.clearOutId === c.id)
+  if (pieces.length && pieces.every((i) => i.status === 'traded')) {
+    c.status = 'complete'
+    c.completedAt = Date.now()
+    const owner = state.traders.get(c.ownerId)
+    if (owner) pushFeed({ kind: 'completed', actor: party(owner), item: { title: `Clear-out complete: ${c.title} (${pieces.length} pieces)`, category: 'other' } })
+  }
+}
+
+/** Beck balances the lot: the taker's available pieces, closest value refs first, until they cover the lot's total. */
+function balanceLot(takerId: string, pieces: Item[], chosen?: unknown) {
+  const mine = [...state.items.values()].filter((i) => i.ownerId === takerId && i.status === 'available' && !inOpenLot(i.id))
+  if (Array.isArray(chosen) && chosen.length) {
+    const ids = chosen.filter((x): x is string => typeof x === 'string')
+    const picked = ids.map((id) => mine.find((i) => i.id === id))
+    if (picked.some((x) => !x)) throw new FloorError('Pick from your available items')
+    return picked as Item[]
+  }
+  const target = pieces.reduce((s, p) => s + p.valueRef, 0)
+  const sorted = [...mine].sort((a, b) => b.valueRef - a.valueRef)
+  const out: Item[] = []
+  let sum = 0
+  for (const i of sorted) {
+    if (sum >= target) break
+    out.push(i)
+    sum += i.valueRef
+  }
+  return out
+}
+
+function lotPieces(c: ClearOut) {
+  return [...state.items.values()].filter((i) => i.clearOutId === c.id && i.status === 'available' && !inOpenLot(i.id))
+}
+
+export function previewLot(traderId: string, clearOutId: string) {
+  const me = requireVerified(state.traders.get(traderId))
+  void me
+  const c = state.clearouts.get(clearOutId)
+  if (!c || c.status !== 'open') throw new FloorError('Clear-out not found', 404)
+  if (c.ownerId === traderId) throw new FloorError('This is your own clear-out')
+  const pieces = lotPieces(c)
+  const offer = balanceLot(traderId, pieces)
+  const lotValue = pieces.reduce((s, p) => s + p.valueRef, 0)
+  const offerValue = offer.reduce((s, p) => s + p.valueRef, 0)
+  return {
+    pieces: pieces.map((p) => ({ id: p.id, title: p.title, valueRef: p.valueRef })),
+    offer: offer.map((p) => ({ id: p.id, title: p.title, valueRef: p.valueRef })),
+    lotValue,
+    offerValue,
+    balance: lotValue ? Math.round((offerValue / lotValue) * 100) : null,
+    myAvailable: [...state.items.values()].filter((i) => i.ownerId === traderId && i.status === 'available' && !inOpenLot(i.id)).map((p) => ({ id: p.id, title: p.title, valueRef: p.valueRef })),
+  }
+}
+
+export function createLot(traderId: string, clearOutId: string, input: Record<string, unknown>) {
+  requireVerified(state.traders.get(traderId))
+  const c = state.clearouts.get(clearOutId)
+  if (!c || c.status !== 'open') throw new FloorError('Clear-out not found', 404)
+  if (c.ownerId === traderId) throw new FloorError('You cannot take your own clear-out')
+  const owner = state.traders.get(c.ownerId)!
+  if (!owner.verified) throw new FloorError('That trader has not verified their Tag yet', 409)
+  const pieces = lotPieces(c)
+  if (!pieces.length) throw new FloorError('No pieces are left to take in this clear-out', 409)
+  if ([...state.lots.values()].some((l) => l.clearOutId === c.id && l.takerId === traderId && l.status === 'open')) throw new FloorError('You already offered to take this lot', 409)
+  const offer = balanceLot(traderId, pieces, input.itemIds)
+  if (!offer.length) throw new FloorError('Put an item up with the Plus first — that is what you trade with')
+  const now = Date.now()
+  const lot: Lot = {
+    id: randomUUID(),
+    clearOutId: c.id,
+    takerId: traderId,
+    ownerId: c.ownerId,
+    pieceIds: pieces.map((p) => p.id),
+    takerItemIds: offer.map((p) => p.id),
+    meetAt: proposeMeetAt(now),
+    status: 'open',
+    createdAt: now,
+    updatedAt: now,
+    acceptedAt: null,
+    completedAt: null,
+    swap: {},
+  }
+  state.lots.set(lot.id, lot)
+  save()
+  pushFeed({ kind: 'offered', actor: party(state.traders.get(traderId)!), counterpart: party(owner), item: { title: `${offer.length} pieces`, category: 'other' }, otherItem: { title: `the whole lot: ${c.title} (${pieces.length} pieces)`, category: 'other' } })
+  return { id: lot.id }
+}
+
+export function actOnLot(traderId: string, lotId: string, input: Record<string, unknown>) {
+  requireVerified(state.traders.get(traderId))
+  const l = state.lots.get(lotId)
+  if (!l || (l.takerId !== traderId && l.ownerId !== traderId)) throw new FloorError('Lot offer not found', 404)
+  const now = Date.now()
+  const action = input.action
+  const c = state.clearouts.get(l.clearOutId)!
+  if (action === 'decline') {
+    if (l.status !== 'open') throw new FloorError('This lot offer is already closed', 409)
+    l.status = 'declined'
+  } else if (action === 'accept') {
+    if (l.status !== 'open') throw new FloorError('This lot offer is already closed', 409)
+    if (traderId !== l.ownerId) throw new FloorError('Only the clear-out poster answers a lot offer', 403)
+    const pieces = l.pieceIds.map((id) => state.items.get(id)!)
+    const mine = l.takerItemIds.map((id) => state.items.get(id)!)
+    if ([...pieces, ...mine].some((i) => !i || i.status !== 'available')) throw new FloorError('Some pieces in this lot have already traded', 409)
+    l.status = 'accepted'
+    l.acceptedAt = now
+    for (const i of [...pieces, ...mine]) i.status = 'traded'
+    // close competing offers on these items
+    const ids = new Set([...l.pieceIds, ...l.takerItemIds])
+    for (const o of state.offers.values()) {
+      if (o.status === 'open' && (ids.has(o.fromItemId) || ids.has(o.toItemId))) {
+        o.status = 'declined'
+        o.closedBySystem = true
+        o.lastAction = 'declined'
+        o.updatedAt = now
+      }
+    }
+    for (const other of state.lots.values()) {
+      if (other.id !== l.id && other.status === 'open' && [...other.pieceIds, ...other.takerItemIds].some((id) => ids.has(id))) {
+        other.status = 'declined'
+        other.updatedAt = now
+      }
+    }
+    pushFeed({ kind: 'accepted', actor: party(state.traders.get(l.takerId)!), counterpart: party(state.traders.get(l.ownerId)!), item: { title: `${mine.length} pieces`, category: 'other' }, otherItem: { title: `the whole lot: ${c.title}`, category: 'other' }, meetAt: l.meetAt })
+  } else if (action === 'lot_photo' || action === 'lot_confirm' || action === 'lot_cancel') {
+    if (l.status !== 'accepted' || l.completedAt) throw new FloorError('This lot is not waiting on a swap', 409)
+    const mySide = traderId === l.ownerId ? 'owner' : 'taker'
+    if (action === 'lot_cancel') {
+      l.status = 'declined'
+      for (const id of [...l.pieceIds, ...l.takerItemIds]) { const it = state.items.get(id); if (it) it.status = 'available' }
+    } else if (action === 'lot_photo') {
+      const ph = takeFreshPhoto(traderId, input.photoId, 'swap')
+      l.swap[mySide] = { photoId: ph.id, at: now, confirmed: false }
+    } else {
+      const otherSide = mySide === 'owner' ? 'taker' : 'owner'
+      const side = l.swap[otherSide]
+      if (!side) throw new FloorError('Waiting on their fresh handoff photo of the lot')
+      side.confirmed = true
+      side.confirmedAt = now
+    }
+    if (l.status === 'accepted' && l.swap.owner?.confirmed && l.swap.taker?.confirmed) {
+      l.completedAt = now
+      pushFeed({ kind: 'completed', actor: party(state.traders.get(l.takerId)!), counterpart: party(state.traders.get(l.ownerId)!), item: { title: `${l.takerItemIds.length} pieces`, category: 'other' }, otherItem: { title: `the whole lot: ${c.title} (${l.pieceIds.length} pieces)`, category: 'other' } })
+      closeClearOutIfDone(c.id)
+    }
+  } else {
+    throw new FloorError('Unknown action')
+  }
+  l.updatedAt = now
+  save()
+}
+
 // ---------- persistence: one JSON snapshot in Postgres, loaded once, saved shortly after every change ----------
 const persistG = globalThis as unknown as { __evzLoaded?: Promise<void>; __evzSaveTimer?: ReturnType<typeof setTimeout> | null }
 function serialize() {
@@ -292,6 +538,8 @@ function serialize() {
     photos: [...state.photos.values()],
     feed: state.feed,
     wants: [...state.wants.values()],
+    clearouts: [...state.clearouts.values()],
+    lots: [...state.lots.values()],
   }
 }
 export function ready() {
@@ -305,6 +553,8 @@ export function ready() {
     state.photos = new Map((data.photos ?? []).map((ph) => [ph.id, ph]))
     state.wants = new Map((data.wants ?? []).map((w) => [w.id, w]))
     state.wants ??= new Map()
+    state.clearouts = new Map((data.clearouts ?? []).map((c) => [c.id, c]))
+    state.lots = new Map((data.lots ?? []).map((l) => [l.id, l]))
     state.feed = data.feed ?? []
   })().catch((e) => {
     persistG.__evzLoaded = undefined
@@ -555,7 +805,7 @@ export function addItem(traderId: string, input: Record<string, unknown>) {
     status: 'available',
   }
   const owned = [...state.items.values()].filter((i) => i.ownerId === traderId && i.status === 'available')
-  if (owned.length >= 50) throw new FloorError('You can have up to 50 items on the floor')
+  if (owned.length >= 200) throw new FloorError('You can have up to 200 items on the floor')
   const ph = takeFreshPhoto(traderId, input.photoId, ['listing', 'toss'])
   item.photoId = ph.id
   item.photoAt = ph.at
@@ -595,6 +845,9 @@ export function createOffer(traderId: string, input: Record<string, unknown>) {
   if (toItem.ownerId === traderId) throw new FloorError('You cannot trade with yourself')
   if (fromItem.status !== 'available' || toItem.status !== 'available') {
     throw new FloorError('One of those items has already traded', 409)
+  }
+  if (inOpenLot(fromItem.id) || inOpenLot(toItem.id)) {
+    throw new FloorError('One of those items is held in a whole-lot offer', 409)
   }
   const duplicate = [...state.offers.values()].some(
     (o) => o.status === 'open' && o.fromItemId === fromItem.id && o.toItemId === toItem.id,
@@ -834,6 +1087,8 @@ function swapStep(offer: Offer, traderId: string, action: string, input: Record<
     const ti = state.items.get(offer.toItemId)!
     offer.updatedAt = now
     pushFeed({ kind: 'completed', actor: party(a), counterpart: party(b), item: { title: fi.title, category: fi.category }, otherItem: { title: ti.title, category: ti.category } })
+    closeClearOutIfDone(fi.clearOutId)
+    closeClearOutIfDone(ti.clearOutId)
   }
 }
 
@@ -1138,6 +1393,7 @@ export function getFloor(viewerId: string | null): FloorPayload {
       tradesThisWeek,
     },
     ...wantedBoard(viewerId, now, tagFor),
+    ...clearOutBoard(viewerId, now, tagFor),
     serverTime: now,
   }
 }
@@ -1188,4 +1444,78 @@ export function pairsFor(micro: MicroId) {
     if (b.micro === micro) out.set(a.micro, (out.get(a.micro) ?? 0) + 1)
   }
   return [...out.entries()].sort((x, y) => y[1] - x[1])
+}
+
+function clearOutBoard(viewerId: string | null, now: number, tagFor: (i: Item, c?: boolean) => ItemTag) {
+  const viewer = viewerId ? state.traders.get(viewerId) ?? null : null
+  const views: ClearOutView[] = [...state.clearouts.values()].map((c) => {
+    const owner = state.traders.get(c.ownerId)!
+    const pieces = [...state.items.values()].filter((i) => i.clearOutId === c.id).sort((a, b) => a.createdAt - b.createdAt)
+    const traded = pieces.filter((i) => i.status === 'traded').length
+    const openLot = [...state.lots.values()].find((l) => l.clearOutId === c.id && l.status === 'open')
+    return {
+      id: c.id,
+      title: c.title,
+      note: c.note,
+      deadline: c.deadline,
+      createdAt: c.createdAt,
+      status: c.status,
+      completedAt: c.completedAt,
+      owner: summarize(owner, now),
+      mine: c.ownerId === viewerId,
+      distanceMi: viewer ? Math.round(milesBetween(viewer.neighborhood, owner.neighborhood) * 10) / 10 : 0,
+      pieces: pieces.map((i) => tagFor(i)),
+      total: pieces.length,
+      traded,
+      hasOpenLotOffer: !!openLot,
+    }
+  })
+  // Deadline clear-outs first (soonest deadline), then newest. Within that, your neighborhood first.
+  views.sort((a, b) => {
+    if (a.status !== b.status) return a.status === 'open' ? -1 : 1
+    const ad = a.deadline ? new Date(a.deadline).getTime() : Infinity
+    const bd = b.deadline ? new Date(b.deadline).getTime() : Infinity
+    if (ad !== bd) return ad - bd
+    return b.createdAt - a.createdAt
+  })
+  const lots: LotView[] = viewer
+    ? [...state.lots.values()]
+        .filter((l) => l.takerId === viewer.id || l.ownerId === viewer.id)
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .map((l) => {
+          const iAmOwner = l.ownerId === viewer.id
+          const c = state.clearouts.get(l.clearOutId)
+          const pieces = l.pieceIds.map((id) => state.items.get(id)).filter((x): x is Item => !!x)
+          const takerItems = l.takerItemIds.map((id) => state.items.get(id)).filter((x): x is Item => !!x)
+          const lotValue = pieces.reduce((s, p) => s + p.valueRef, 0)
+          const takerValue = takerItems.reduce((s, p) => s + p.valueRef, 0)
+          return {
+            id: l.id,
+            clearOutId: l.clearOutId,
+            clearOutTitle: c?.title ?? 'Clear-out',
+            iAmOwner,
+            counterpart: summarize(state.traders.get(iAmOwner ? l.takerId : l.ownerId)!, now),
+            pieces: pieces.map((p) => tagFor(p)),
+            takerItems: takerItems.map((p) => tagFor(p)),
+            lotValue,
+            takerValue,
+            status: l.status,
+            meetAt: l.meetAt,
+            completedAt: l.completedAt,
+            myPhoto: (iAmOwner ? l.swap.owner : l.swap.taker) ?? null,
+            theirPhoto: (iAmOwner ? l.swap.taker : l.swap.owner) ?? null,
+            createdAt: l.createdAt,
+            updatedAt: l.updatedAt,
+          }
+        })
+    : []
+  const completed = [...state.clearouts.values()].filter((c) => c.status === 'complete')
+  return {
+    clearouts: views,
+    lots,
+    clearoutStats: {
+      completed: completed.length,
+      piecesTraded: [...state.items.values()].filter((i) => i.clearOutId && i.status === 'traded').length,
+    },
+  }
 }

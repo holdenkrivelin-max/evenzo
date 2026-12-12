@@ -10,6 +10,7 @@ import { LiveDot, SectionTitle } from './bits'
 import { Empty } from './floor-view'
 import { CameraCapture } from './camera'
 import { startAuthentication } from '@simplewebauthn/browser'
+import { LotCard } from './clearout-view'
 
 const LAST: Record<OfferView['lastAction'], string> = {
   offered: 'offered',
@@ -21,13 +22,25 @@ const LAST: Record<OfferView['lastAction'], string> = {
 
 export function OffersView({ floor, onChange }: { floor: FloorPayload; onChange: () => void }) {
   const inSwap = (o: OfferView) => o.status === 'accepted' && !o.completedAt
+  const lotOpen = (l: FloorPayload['lots'][number]) => l.status === 'open' || (l.status === 'accepted' && !l.completedAt)
+  const openLots = floor.lots.filter(lotOpen)
+  const closedLots = floor.lots.filter((l) => !lotOpen(l)).slice(0, 10)
   const open = floor.offers.filter((o) => o.status === 'open' || inSwap(o))
   const closed = floor.offers.filter((o) => o.status !== 'open' && !inSwap(o)).slice(0, 10)
   return (
     <div className="flex flex-col gap-6 py-4">
       <section className="flex flex-col gap-3">
-        <SectionTitle>Open · {open.length}</SectionTitle>
-        {open.length === 0 ? (
+        <SectionTitle>Open · {open.length + openLots.length}</SectionTitle>
+        {openLots.length > 0 && (
+          <ul className="flex flex-col gap-3 px-4">
+            {openLots.map((l) => (
+              <li key={l.id}>
+                <LotCard lot={l} floor={floor} onChange={onChange} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {open.length === 0 && openLots.length === 0 ? (
           <Empty>No open offers. Search an item and tap Offer — Beck picks your closest-value item and the app proposes the meet.</Empty>
         ) : (
           <ul className="flex flex-col gap-3 px-4">
@@ -39,6 +52,15 @@ export function OffersView({ floor, onChange }: { floor: FloorPayload; onChange:
           </ul>
         )}
       </section>
+      {closedLots.length > 0 && (
+        <ul className="flex flex-col gap-3 px-4">
+          {closedLots.map((l) => (
+            <li key={l.id}>
+              <LotCard lot={l} floor={floor} onChange={onChange} />
+            </li>
+          ))}
+        </ul>
+      )}
       {closed.length > 0 && (
         <section className="flex flex-col gap-3">
           <SectionTitle>Closed</SectionTitle>
