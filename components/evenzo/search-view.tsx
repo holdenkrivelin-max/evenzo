@@ -1,8 +1,9 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Search, X } from 'lucide-react'
-import { CATEGORIES, classifyItem, getCategory, getMicro, type CategoryId, type MicroId } from '@/lib/catalog'
+import { CATEGORIES, classifyItem, getCategory, getMicro, getNeighborhood, type CategoryId, type MicroId } from '@/lib/catalog'
+import { AreaOptions } from './area-options'
 import type { FloorPayload, ItemTag } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { Pct, SectionTitle, Trend, inputClass } from './bits'
@@ -17,7 +18,7 @@ export interface Filter {
 
 function score(item: ItemTag, words: string[]) {
   if (words.length === 0) return 1
-  const hay = `${item.title} ${item.brand ?? ''} ${item.size ?? ''} ${item.weight ?? ''} ${getMicro(item.micro)?.name} ${getCategory(item.category)?.name} ${item.store}`.toLowerCase()
+  const hay = `${item.title} ${item.brand ?? ''} ${item.model ?? ''} ${item.year ?? ''} ${item.itemType ?? ''} ${item.condition} ${item.size ?? ''} ${item.weight ?? ''} ${getMicro(item.micro)?.name} ${getCategory(item.category)?.name} ${item.store}`.toLowerCase()
   return words.reduce((s, w) => s + (hay.includes(w) ? 1 : 0), 0) / words.length
 }
 
@@ -39,6 +40,7 @@ export function SearchView({
   busyId: string | null
 }) {
   const askExperts = useAskExperts()
+  const [area, setArea] = useState('all')
   const words = query.toLowerCase().split(/\s+/).filter((w) => w.length > 1)
   const canOffer = floor.myItems.some((i) => i.status === 'available')
 
@@ -52,6 +54,7 @@ export function SearchView({
     .filter((i) => i.status === 'available')
     .filter((i) => (filter.category ? i.category === filter.category : true))
     .filter((i) => (filter.micro ? i.micro === filter.micro : true))
+    .filter((i) => (area === 'all' ? true : area.startsWith('b:') ? getNeighborhood(i.owner.neighborhood)?.borough === area.slice(2) : i.owner.neighborhood === area))
     .map((item, order) => ({ item, s: score(item, words), order }))
     .filter((r) => r.s > 0)
     .sort((a, b) => b.s - a.s || Number(b.item.owner.online) - Number(a.item.owner.online) || a.order - b.order)
@@ -73,6 +76,11 @@ export function SearchView({
             className={cn(inputClass, 'pl-10')}
           />
         </label>
+
+        <select aria-label="Area" value={area} onChange={(e) => setArea(e.target.value)} className={inputClass}>
+          <option value="all">All NYC &amp; Long Island</option>
+          <AreaOptions wholeBoroughs />
+        </select>
 
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Category">
           <Chip active={!filter.category} onClick={() => setFilter({ category: null, micro: null })}>All</Chip>

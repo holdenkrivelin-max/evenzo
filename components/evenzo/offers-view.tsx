@@ -279,9 +279,9 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
           The Stoop Drop pickup did not happen inside the agreed window (by {meetLabel(new Date(offer.stoopWindowEnd ?? offer.stoopReopenedAt).toISOString())}). The trade reopened — both items are back on the floor and this offer is open again.
         </p>
       )}
-      {offer.status === 'accepted' && !offer.completedAt && offer.mode !== 'stoop' && (
+      {offer.status === 'accepted' && !offer.completedAt && offer.mode !== 'stoop' && offer.myItem.category !== 'vehicles' && offer.theirItem.category !== 'vehicles' && (
         <button type="button" disabled={busy} onClick={() => act({ action: 'stoop_choose' })} className="min-h-12 rounded-lg border border-live/50 text-sm font-semibold text-live disabled:opacity-50">
-          Stoop Drop instead — no meetup (small items)
+          Stoop Drop instead — no meetup (small items: pet gear, sealed snacks, games, tools, art supplies…)
         </button>
       )}
       {offer.status === 'accepted' && !offer.completedAt && <SwapPanel offer={offer} busy={busy} act={act} />}

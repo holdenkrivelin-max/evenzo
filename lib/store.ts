@@ -6,6 +6,9 @@ import {
   getMicro,
   getCategory,
   getNeighborhood,
+  guidelineFor,
+  expiryProblem,
+  isExpired,
   isCategoryId,
   isNeighborhoodId,
   isTraderKind,
@@ -45,8 +48,10 @@ import type {
   ConsistencyView,
   BandRows,
   ValueBaselines,
+  VoteTally,
+  TradeUpRead,
 } from './types'
-import { bandOf, gapPctOf } from './traderead'
+import { bandOf, gapPctOf, tradeUpPaths } from './traderead'
 import * as db from './db'
 import { similarity, MATCH_THRESHOLD, type Fingerprint, type PhotoPurpose } from './photos'
 
@@ -97,6 +102,12 @@ export interface Item {
   size?: string
   weight?: string
   fitNotes?: string
+  model?: string
+  year?: string
+  itemType?: string
+  guidelineConfirmed?: boolean
+  guidelineSummary?: string
+  expiresOn?: string
   tradeHistory?: TradeHistoryEntry[]
   heldDropId?: string
   createdAt: number
@@ -144,8 +155,12 @@ interface FloorState {
   lots: Map<string, Lot>
   drops: Map<string, Drop>
   stamps: Map<string, TradeStamp>
+  votes: Map<string, TradeVote>
   meta: { stampSeq: number; stampsBackfilled: boolean }
 }
+
+export type VoteChoice = 'would_trade' | 'stretch'
+export interface TradeVote { id: string; pairKey: string; traderId: string; vote: VoteChoice; at: number }
 
 const globalForFloor = globalThis as unknown as { __evenzoFloor?: FloorState }
 const state: FloorState = (globalForFloor.__evenzoFloor ??= {
@@ -160,8 +175,10 @@ const state: FloorState = (globalForFloor.__evenzoFloor ??= {
   lots: new Map(),
   drops: new Map(),
   stamps: new Map(),
+  votes: new Map(),
   meta: { stampSeq: 0, stampsBackfilled: false },
 })
+state.votes ??= new Map()
 state.drops ??= new Map()
 state.stamps ??= new Map()
 state.meta ??= { stampSeq: 0, stampsBackfilled: false }
@@ -251,7 +268,7 @@ export function closeWant(traderId: string, wantId: string) {
 }
 
 // ---------- Before You Toss It ----------
-function tossedRead(traderId: string | null, title: string) {
+function tossedRead(traderId: string | null, title: string, valueRef: number | null = null) {
   const now = Date.now()
   const me = traderId ? state.traders.get(traderId) ?? null : null
   const placement = classifyItem(title, me?.kind)
@@ -308,6 +325,16 @@ function tossedRead(traderId: string | null, title: string) {
     looking,
     similar: similar.slice(0, 6),
     suggestedValueRef: cat.weekAvgValue,
+    guideline: (() => {
+      const g = guidelineFor(placement.category, placement.micro, title)
+      return g ? { ...g, categoryName: getCategory(placement.category)?.name ?? '' } : null
+    })(),
+    tradeUp: ((): TradeUpRead | null => {
+      const ref = valueRef ?? cat.weekAvgValue
+      if (!ref || ref < 1) return null
+      return tradeUpPaths({ yourRef: ref, yourTitle: title, pool: [...floor.directory, ...expertDropTags(traderId)], bands: floor.valueRead.bands })
+    })(),
+    tradeUpBasis: valueRef ? 'your value ref' : cat.weekAvgValue ? 'the ' + (getCategory(placement.category)?.name ?? 'category') + ' floor average this week' : null,
   }
 }
 
@@ -317,7 +344,9 @@ export function tossRead(traderId: string, input: Record<string, unknown>) {
   const ph = typeof input.photoId === 'string' ? state.photos.get(input.photoId) : undefined
   if (!ph || ph.ownerId !== traderId || ph.purpose !== 'toss' || ph.used) throw new FloorError('Take one fresh photo with the in-app camera first')
   const title = cleanText(input.title, 'What is it', 60, true)
-  return { ...tossedRead(traderId, title), photoId: ph.id }
+  const ref = Number(input.valueRef)
+  const valueRef = input.valueRef !== undefined && input.valueRef !== '' && Number.isInteger(ref) && ref >= 1 && ref <= 100_000 ? ref : null
+  return { ...tossedRead(traderId, title, valueRef), photoId: ph.id }
 }
 
 // ---------- Clear-Out Mode ----------
@@ -812,6 +841,7 @@ function serialize() {
     lots: [...state.lots.values()],
     drops: [...state.drops.values()],
     stamps: [...state.stamps.values()],
+    votes: [...state.votes.values()],
     meta: state.meta,
   }
 }
@@ -832,6 +862,7 @@ export function ready() {
     state.feed = data.feed ?? []
     const ext = data as { stamps?: TradeStamp[]; meta?: FloorState['meta'] }
     state.stamps = new Map((ext.stamps ?? []).map((t) => [t.id, t]))
+    state.votes = new Map(((data as { votes?: TradeVote[] }).votes ?? []).map((v) => [v.pairKey + '#' + v.traderId, v]))
     state.meta = ext.meta ?? { stampSeq: 0, stampsBackfilled: false }
     rebuildStampIndex()
     backfillStamps()
@@ -1054,7 +1085,14 @@ export function touch(traderId: string) {
 
 /** Optional brand / size / weight (older listings simply do not have them). */
 function optionalSpecs(input: Record<string, unknown>) {
-  const out: { brand?: string; size?: string; weight?: string; fitNotes?: string } = {}
+  const out: { brand?: string; size?: string; weight?: string; fitNotes?: string; model?: string; year?: string; itemType?: string } = {}
+  const model = cleanText(input.model, 'Model', 60)
+  const itemType = cleanText(input.itemType, 'Type', 40)
+  const year = cleanText(input.year, 'Year', 4)
+  if (year && (!/^\d{4}$/.test(year) || Number(year) < 1800 || Number(year) > 2100)) throw new FloorError('Year must be a 4-digit year like 2019')
+  if (model) out.model = model
+  if (itemType) out.itemType = itemType
+  if (year) out.year = year
   const fit = cleanText(input.fitNotes, 'Fit notes', 160)
   if (fit) out.fitNotes = fit
   const brand = cleanText(input.brand, 'Brand', 40)
@@ -1102,7 +1140,7 @@ export function expertDropTags(viewerId: string | null): ItemTag[] {
   for (const o of state.offers.values()) offersByItem.set(o.toItemId, (offersByItem.get(o.toItemId) ?? 0) + 1)
   const out: ItemTag[] = []
   for (const item of state.items.values()) {
-    if (!item.heldDropId || item.status !== 'available') continue
+    if (!item.heldDropId || item.status !== 'available' || isExpired(item.expiresOn)) continue
     const owner = state.traders.get(item.ownerId)
     if (!owner) continue
     const d = state.drops.get(item.heldDropId)
@@ -1114,7 +1152,7 @@ export function expertDropTags(viewerId: string | null): ItemTag[] {
       id: item.id, title: item.title, category: item.category, micro: item.micro,
       microStat: micros.find((s) => s.micro === item.micro)!,
       condition: item.condition, valueRef: item.valueRef, acquiredFrom: item.acquiredFrom, store: item.store, story: item.story,
-      brand: item.brand ?? null, size: item.size ?? null, weight: item.weight ?? null, fitNotes: item.fitNotes ?? null,
+      brand: item.brand ?? null, size: item.size ?? null, weight: item.weight ?? null, fitNotes: item.fitNotes ?? null, ...specTag(item),
       tradeHistory: item.tradeHistory ?? [],
       inDrop: { id: d.id, title: d.title },
       createdAt: item.createdAt, status: item.status, photoId: item.photoId ?? null, photoAt: item.photoAt ?? null,
@@ -1129,16 +1167,58 @@ export function expertDropTags(viewerId: string | null): ItemTag[] {
 }
 
 
+/** Category guidelines: the trader must confirm them, and Best-By dates are checked here (never trusted from the client). */
+const BANNED_TITLE = /\b(oxycodone|adderall|xanax|fentanyl|opioids?|controlled substances?|prescription (drugs?|medications?|meds)|medications?|pills|syringes?|biohazard)\b/i
+
+function guidelineFields(input: Record<string, unknown>, category: CategoryId, micro: MicroId, title: string) {
+  const g = guidelineFor(category, micro, title)
+  const out: { guidelineConfirmed?: boolean; guidelineSummary?: string; expiresOn?: string } = {}
+  if (!g) return out
+  const name = getCategory(category)?.name ?? 'category'
+  if (input.guidelineConfirmed !== true) throw new FloorError('Confirm the ' + name + ' guidelines first — ' + g.summary)
+  out.guidelineConfirmed = true
+  out.guidelineSummary = g.summary
+  if (input.expiresOn !== undefined && input.expiresOn !== null && typeof input.expiresOn !== 'string') throw new FloorError('Expiration / Best-By date must be text like 2027-03-31')
+  const raw = typeof input.expiresOn === 'string' ? input.expiresOn.trim() : ''
+  if (g.expiry !== 'none') {
+    if (!raw) {
+      if (g.expiry === 'required') throw new FloorError('Enter the Expiration / Best-By date (YYYY-MM-DD) — Evenzo only takes unexpired food, drinks and sealed products')
+    } else {
+      const problem = expiryProblem(raw)
+      if (problem) throw new FloorError(problem)
+      out.expiresOn = raw
+    }
+  }
+  return out
+}
+
+const specTag = (item: Item) => ({
+  model: item.model ?? null,
+  year: item.year ?? null,
+  itemType: item.itemType ?? null,
+  guidelineConfirmed: item.guidelineConfirmed ?? null,
+  guidelineSummary: item.guidelineSummary ?? null,
+  expiresOn: item.expiresOn ?? null,
+})
+
 export function addItem(traderId: string, input: Record<string, unknown>) {
   const owner = requireVerified(state.traders.get(traderId))
   const title = cleanText(input.title, 'Item name', 60, true)
+  if (BANNED_TITLE.test(title)) throw new FloorError('Evenzo never takes prescription medications, controlled substances, or opened sterile / biohazard items')
   if (input.category !== undefined && input.category !== '' && !isCategoryId(input.category)) {
     throw new FloorError('Unknown category')
+  }
+  const microIn = typeof input.micro === 'string' && input.micro ? input.micro : undefined
+  if (microIn) {
+    const hm = getMicro(microIn)
+    if (!hm) throw new FloorError('Unknown micro category')
+    if (typeof input.category === 'string' && input.category && hm.category !== input.category) throw new FloorError('That micro category is not in that category')
   }
   const placement = classifyItem(
     title,
     owner.kind,
     typeof input.category === 'string' ? input.category : undefined,
+    microIn,
   )
   const condition = CONDITIONS.find((c) => c === input.condition)
   if (!condition) throw new FloorError('Pick a condition')
@@ -1158,6 +1238,7 @@ export function addItem(traderId: string, input: Record<string, unknown>) {
     store: cleanText(input.store, 'Store', 60),
     story: cleanText(input.story, 'Story', 280),
     ...optionalSpecs(input),
+    ...guidelineFields(input, placement.category, placement.micro, title),
     createdAt: Date.now(),
     status: 'available',
   }
@@ -1178,10 +1259,51 @@ export function addItem(traderId: string, input: Record<string, unknown>) {
   return { id: item.id, category: item.category, micro: item.micro, matched: placement.matched }
 }
 
-export function previewPlacement(title: unknown, kind?: string) {
+export function previewPlacement(title: unknown, kind?: string, category?: string) {
   const text = cleanText(title, 'Item name', 60)
   if (!text) return null
-  return classifyItem(text, kind)
+  return classifyItem(text, kind, category && isCategoryId(category) ? category : undefined)
+}
+
+// ---------- Community "Would you trade?" votes (real votes from verified traders only) ----------
+export const pairKeyOf = (a: string, b: string) => [a, b].sort().join('|')
+
+export function voteTally(pairKey: string, viewerId: string | null): VoteTally {
+  let wouldTrade = 0
+  let stretch = 0
+  let mine: VoteTally['mine'] = null
+  for (const v of state.votes.values()) {
+    if (v.pairKey !== pairKey) continue
+    if (v.vote === 'would_trade') wouldTrade++
+    else stretch++
+    if (v.traderId === viewerId) mine = v.vote
+  }
+  const total = wouldTrade + stretch
+  return { pairKey, total, wouldTrade, stretch, pct: total ? Math.round((wouldTrade / total) * 100) : null, mine }
+}
+
+function votePair(a: unknown, b: unknown) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) throw new FloorError('Pick the two items for this matchup')
+  if (a === b) throw new FloorError('A matchup needs two different items')
+  if (!state.items.has(a) || !state.items.has(b)) throw new FloorError('One of those items is no longer on Evenzo', 404)
+  return pairKeyOf(a, b)
+}
+
+export function readVotes(viewerId: string | null, a: unknown, b: unknown) {
+  return voteTally(votePair(a, b), viewerId)
+}
+
+/** Cast, switch or (tapping the same answer again) remove your vote on an item-to-item matchup. */
+export function castVote(traderId: string, input: Record<string, unknown>) {
+  requireVerified(state.traders.get(traderId))
+  const pairKey = votePair(input.itemA, input.itemB)
+  if (input.vote !== 'would_trade' && input.vote !== 'stretch') throw new FloorError('Vote would_trade or stretch')
+  const key = pairKey + '#' + traderId
+  const existing = state.votes.get(key)
+  if (existing && existing.vote === input.vote) state.votes.delete(key)
+  else state.votes.set(key, { id: existing?.id ?? randomUUID(), pairKey, traderId, vote: input.vote, at: Date.now() })
+  save()
+  return voteTally(pairKey, traderId)
 }
 
 const MESSAGE_MAX = 300
@@ -1413,6 +1535,7 @@ function swapStep(offer: Offer, traderId: string, action: string, input: Record<
   const itemIds = [offer.fromItemId, offer.toItemId]
   if (action === 'stoop_choose') {
     if (offer.mode === 'stoop') throw new FloorError('Stoop Drop is already on for this trade', 409)
+    if (itemIds.some((id) => state.items.get(id)?.category === 'vehicles')) throw new FloorError('Vehicles & rides trade in person with the title and keys — Stoop Drop is for small pieces like pet gear, sealed snacks, games, phone cases, art supplies and hair tools', 409)
     offer.mode = 'stoop'
     offer.stoopBy = traderId
     offer.stoopAt = now
@@ -1768,7 +1891,7 @@ export function getFloor(viewerId: string | null): FloorPayload {
       brand: item.brand ?? null,
       size: item.size ?? null,
       weight: item.weight ?? null,
-      fitNotes: item.fitNotes ?? null,
+      fitNotes: item.fitNotes ?? null, ...specTag(item),
       tradeHistory: item.tradeHistory ?? [],
       inDrop: item.heldDropId ? { id: item.heldDropId, title: state.drops.get(item.heldDropId)?.title ?? 'a Drop' } : null,
       createdAt: item.createdAt,
@@ -1786,7 +1909,7 @@ export function getFloor(viewerId: string | null): FloorPayload {
 
   const available = [...state.items.values()].filter((i) => i.status === 'available')
   const directory = evenDistribute(
-    available.filter((i) => i.ownerId !== viewerId && !i.heldDropId && !heldForFirstLook(i, viewerId, now)),
+    available.filter((i) => i.ownerId !== viewerId && !i.heldDropId && !isExpired(i.expiresOn) && !heldForFirstLook(i, viewerId, now)),
     now,
   ).map((i) => tagFor(i))
 

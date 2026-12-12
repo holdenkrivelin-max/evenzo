@@ -2,12 +2,13 @@
 
 import { useDeferredValue, useState } from 'react'
 import useSWR from 'swr'
-import { NEIGHBORHOODS, getCategory, getMicro, getNeighborhood, type CategoryId, type MicroId } from '@/lib/catalog'
+import { getCategory, getMicro, getNeighborhood, type CategoryId, type MicroId } from '@/lib/catalog'
 import { send, timeAgo } from '@/lib/floor-client'
 import type { FloorPayload, ItemTag, WantView } from '@/lib/types'
 import { Field, SectionTitle, inputClass } from './bits'
 import { Avatar, PerkBadge } from './avatar'
 import { Empty } from './floor-view'
+import { AreaOptions } from './area-options'
 
 type Placement = { category: CategoryId; micro: MicroId; matched: boolean } | null
 const previewFetcher = async (url: string) => {
@@ -108,9 +109,7 @@ export function WantedView({
           </p>
           <Field label="Neighborhood">
             <select name="neighborhood" defaultValue={me.neighborhood} className={inputClass}>
-              {NEIGHBORHOODS.map((n) => (
-                <option key={n.id} value={n.id}>{n.name}</option>
-              ))}
+              <AreaOptions />
             </select>
           </Field>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

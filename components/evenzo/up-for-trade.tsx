@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react'
 import { ChevronDown, MessageCircle } from 'lucide-react'
-import { NEIGHBORHOODS, getNeighborhood, getTraderKind } from '@/lib/catalog'
+import { getBorough, getNeighborhood, getTraderKind } from '@/lib/catalog'
+import { AreaOptions } from './area-options'
 import { send, timeAgo } from '@/lib/floor-client'
 import { sideOf, tradeRead } from '@/lib/traderead'
 import type { FloorPayload, ItemTag } from '@/lib/types'
@@ -32,7 +33,8 @@ export function UpForTrade({ floor, onMessage, defaultOpen = false }: { floor: F
     const byOwner = new Map<string, { owner: ItemTag['owner']; items: ItemTag[] }>()
     for (const i of floor.directory) {
       if (i.status !== 'available' || i.inDrop || i.createdAt < cutoff) continue
-      if (area !== 'all' && i.owner.neighborhood !== area) continue
+      if (area.startsWith('b:')) { if (getNeighborhood(i.owner.neighborhood)?.borough !== area.slice(2)) continue }
+      else if (area !== 'all' && i.owner.neighborhood !== area) continue
       const g = byOwner.get(i.owner.id) ?? { owner: i.owner, items: [] }
       g.items.push(i)
       byOwner.set(i.owner.id, g)
@@ -42,7 +44,7 @@ export function UpForTrade({ floor, onMessage, defaultOpen = false }: { floor: F
       .sort((a, b) => Number(b.owner.online) - Number(a.owner.online) || b.items.length - a.items.length)
   }, [floor.directory, floor.serverTime, f.ms, area])
   const itemCount = groups.reduce((s, g) => s + g.items.length, 0)
-  const areaName = area === 'all' ? 'all areas' : getNeighborhood(area)?.name ?? area
+  const areaName = area === 'all' ? 'All NYC & Long Island' : area.startsWith('b:') ? 'All ' + (getBorough(area.slice(2))?.name ?? area) : getNeighborhood(area)?.name ?? area
 
   return (
     <section aria-label="Up for a trade" className="rounded-xl border border-offer/60 bg-offer/10">
@@ -80,17 +82,13 @@ export function UpForTrade({ floor, onMessage, defaultOpen = false }: { floor: F
           <Field label="Area">
             <select aria-label="Area" value={area} onChange={(e) => setArea(e.target.value)} className={inputClass}>
               {myHood && <option value={myHood}>My area · {getNeighborhood(myHood)?.name}</option>}
-              <option value="all">All areas</option>
-              {NEIGHBORHOODS.filter((n) => n.id !== myHood).map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.name}
-                </option>
-              ))}
+              <option value="all">All NYC & Long Island</option>
+              <AreaOptions exclude={myHood} wholeBoroughs />
             </select>
           </Field>
           {groups.length === 0 ? (
             <p data-testid="up-empty" className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm leading-relaxed text-muted-foreground">
-              Nobody in {areaName} has put an item up {f.words} yet. Try a longer window or all areas — this list only ever shows real traders and real items.
+              Nobody in {areaName} has put an item up {f.words} yet. Try a longer window or All NYC & Long Island — this list only ever shows real traders and real items.
             </p>
           ) : (
             <ul className="flex flex-col gap-3" data-testid="up-list">

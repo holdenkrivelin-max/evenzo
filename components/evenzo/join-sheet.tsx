@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { NEIGHBORHOODS, TRADER_KINDS } from '@/lib/catalog'
+import { TRADER_KINDS } from '@/lib/catalog'
+import { AreaOptions } from './area-options'
 import { send } from '@/lib/floor-client'
 import { Field, Sheet, inputClass } from './bits'
 
@@ -33,14 +34,10 @@ export function JoinSheet({ open, onClose, onJoined }: { open: boolean; onClose:
         <Field label="Your trader name">
           <input name="name" required maxLength={30} autoComplete="nickname" placeholder="Maya" className={inputClass} />
         </Field>
+        <p className="text-xs leading-relaxed text-muted-foreground">Evenzo is live across New York City (all 5 boroughs) and Long Island (Nassau & Suffolk). We started in Kips Bay, and every neighborhood trades together.</p>
         <Field label="Neighborhood">
           <select name="neighborhood" defaultValue="kips-bay" className={inputClass}>
-            {NEIGHBORHOODS.map((n) => (
-              <option key={n.id} value={n.id}>
-                {n.name}
-                {n.status === 'opening' ? ' (opening)' : ''}
-              </option>
-            ))}
+            <AreaOptions />
           </select>
         </Field>
         <Field label="You are trading as">

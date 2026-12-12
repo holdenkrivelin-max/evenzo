@@ -108,6 +108,12 @@ export interface ItemTag {
   size?: string | null
   weight?: string | null
   fitNotes?: string | null
+  model?: string | null
+  year?: string | null
+  itemType?: string | null
+  guidelineConfirmed?: boolean | null
+  guidelineSummary?: string | null
+  expiresOn?: string | null
   tradeHistory: TradeHistoryEntry[]
   inDrop: { id: string; title: string } | null
   createdAt: number
@@ -295,6 +301,10 @@ export interface TradeQuery {
   fitNotes?: string
   valueRef?: string
   myItemId?: string
+  model?: string
+  year?: string
+  itemType?: string
+  condition?: string
 }
 
 export type ExpertId = 'beck' | 'becka' | 'both'
@@ -320,6 +330,34 @@ export interface BeckValueMatch {
   wide: boolean
   closer: { id: string; title: string; valueRef: number; gapPct: number; dropTitle: string | null }[]
   summary: string
+}
+
+export interface TradeUpRow {
+  item: ItemTag
+  upPct: number
+  gapPct: number
+  band: GapBand
+  likelihood: number | null
+  likelihoodNote: string
+  drop: { id: string; title: string; type: SwapVia; status: string } | null
+}
+/** "What you could trade up for": real live floor / Drop pieces valued roughly 15%–55% above your item's value ref. */
+export interface TradeUpRead {
+  yourRef: number
+  yourTitle: string | null
+  lo: number
+  hi: number
+  rows: TradeUpRow[]
+  empty: string | null
+}
+
+export interface VoteTally {
+  pairKey: string
+  total: number
+  wouldTrade: number
+  stretch: number
+  pct: number | null
+  mine: 'would_trade' | 'stretch' | null
 }
 
 export interface SwapSideRead { title: string; brand: string | null; neighborhood: NeighborhoodId; valueRef: number; matched: boolean }
@@ -367,6 +405,7 @@ export interface TradeExpertsResult {
     dropMatches: number
     valueMatch: BeckValueMatch | null
     valueNote: string | null
+    tradeUp: TradeUpRead | null
   }
   becka: {
     brand: BrandRead | null

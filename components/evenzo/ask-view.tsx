@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, SendHorizontal } from 'lucide-react'
-import { CATEGORIES, NEIGHBORHOODS, getCategory, getMicro, getNeighborhood, type CategoryId, type MicroId } from '@/lib/catalog'
+import { CATEGORIES, CONDITIONS, getBorough, getCategory, getMicro, getNeighborhood, type CategoryId, type MicroId } from '@/lib/catalog'
 import { send, timeAgo } from '@/lib/floor-client'
 import type { AreaRead, ExpertId, FloorPayload, ItemTag, SwapRead, TradeExpertsResult, TradeRead, ValueRange } from '@/lib/types'
 import { bandLabel } from '@/lib/traderead'
@@ -10,7 +10,10 @@ import { TradeReadCard } from './trade-read'
 import { cn } from '@/lib/utils'
 import { Field, SectionTitle, inputClass } from './bits'
 import { ItemTagCard } from './item-tag'
+import { TradeUpCard } from './trade-up-card'
+import { VoteBar } from './vote-bar'
 import type { AskSeed } from './ask-context'
+import { AreaOptions } from './area-options'
 
 const PROMPTS = [
   'What is trading most this week?',
@@ -22,8 +25,8 @@ const PROMPTS = [
 
 type Expert = 'beck' | 'becka'
 type Turn = { q: string; a: string | null; expert: ExpertId; result?: TradeExpertsResult | null; read?: TradeRead | null; error?: boolean }
-type Form = { item: string; category: string; micro: string; brand: string; size: string; weight: string; fitNotes: string; description: string; valueRef: string; myItemId: string; area: string }
-const EMPTY: Form = { item: '', category: '', micro: '', brand: '', size: '', weight: '', fitNotes: '', description: '', valueRef: '', myItemId: '', area: '' }
+type Form = { item: string; category: string; micro: string; brand: string; model: string; year: string; itemType: string; condition: string; size: string; weight: string; fitNotes: string; description: string; valueRef: string; myItemId: string; area: string }
+const EMPTY: Form = { item: '', category: '', micro: '', brand: '', model: '', year: '', itemType: '', condition: '', size: '', weight: '', fitNotes: '', description: '', valueRef: '', myItemId: '', area: '' }
 
 const hoodName = (id: string) => getNeighborhood(id)?.name ?? id
 const rng = (v: ValueRange | null | undefined) => (v ? (v.min === v.max ? String(v.avg) : v.avg + ' avg · ' + v.min + '–' + v.max) + ' (' + v.n + ')' : null)
@@ -71,11 +74,11 @@ export function AskView({
 
   async function runSearch(f: Form, who: Expert) {
     const keys: (keyof Form)[] = who === 'beck'
-      ? ['item', 'category', 'micro', 'brand', 'size', 'weight', 'fitNotes', 'description', 'valueRef', 'myItemId', 'area']
-      : ['item', 'category', 'micro', 'brand', 'area']
+      ? ['item', 'category', 'micro', 'brand', 'model', 'year', 'itemType', 'condition', 'size', 'weight', 'fitNotes', 'description', 'valueRef', 'myItemId', 'area']
+      : ['item', 'category', 'micro', 'brand', 'model', 'year', 'itemType', 'condition', 'area']
     const cleaned: Record<string, string> = {}
     for (const k of keys) if (f[k].trim()) cleaned[k] = f[k].trim()
-    if (who === 'becka' && !cleaned.item && !cleaned.category && !cleaned.micro && !cleaned.brand) cleaned.text = ''
+    if (who === 'becka' && !cleaned.item && !cleaned.category && !cleaned.micro && !cleaned.brand && !cleaned.model && !cleaned.year && !cleaned.itemType && !cleaned.condition) cleaned.text = ''
     const label = [f.item, f.brand, f.micro ? getMicro(f.micro)?.name : f.category ? getCategory(f.category)?.name : '', who === 'beck' ? f.size : '', who === 'beck' ? f.weight : '', who === 'beck' ? f.description : '']
       .map((s) => (s ?? '').trim()).filter(Boolean).join(' · ')
     setFormError(null)
@@ -190,9 +193,10 @@ export function AskView({
                   </select>
                 </Field>
               </div>
-              <Field label="Brand">
+              <Field label="Make / Brand">
                 <input value={form.brand} onChange={(e) => set('brand', e.target.value)} maxLength={40} placeholder="IKEA" className={inputClass} />
               </Field>
+              <SpecFields form={form} set={set} />
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Size">
                   <input value={form.size} onChange={(e) => set('size', e.target.value)} maxLength={40} placeholder="Queen" className={inputClass} />
@@ -227,6 +231,7 @@ export function AskView({
               <Field label="Item or piece">
                 <input value={form.item} onChange={(e) => set('item', e.target.value)} maxLength={80} placeholder="Denim jacket" className={inputClass} />
               </Field>
+              <SpecFields form={form} set={set} />
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Category">
                   <select value={form.category} onChange={(e) => set('category', e.target.value)} className={inputClass}>
@@ -246,8 +251,8 @@ export function AskView({
           )}
           <Field label="Your area" hint={isBeck ? 'Beck ranks your neighborhood first.' : 'Becka lists your area first in the Area-to-Area breakdown.'}>
             <select value={form.area} onChange={(e) => set('area', e.target.value)} className={inputClass}>
-              <option value="">All areas</option>
-              {NEIGHBORHOODS.map((n) => (<option key={n.id} value={n.id}>{n.name}</option>))}
+              <option value="">All NYC & Long Island</option>
+              <AreaOptions />
             </select>
           </Field>
           {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
@@ -342,6 +347,32 @@ function ExpertResult({
   )
 }
 
+function SpecFields({ form, set }: { form: Form; set: (k: keyof Form, v: string) => void }) {
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Model">
+          <input value={form.model} onChange={(e) => set('model', e.target.value)} maxLength={60} placeholder="Civic" className={inputClass} />
+        </Field>
+        <Field label="Year">
+          <input value={form.year} onChange={(e) => set('year', e.target.value)} inputMode="numeric" maxLength={4} placeholder="2019" className={inputClass} />
+        </Field>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Type">
+          <input value={form.itemType} onChange={(e) => set('itemType', e.target.value)} maxLength={40} placeholder="Oil painting" className={inputClass} />
+        </Field>
+        <Field label="Condition">
+          <select value={form.condition} onChange={(e) => set('condition', e.target.value)} className={inputClass}>
+            <option value="">Any</option>
+            {CONDITIONS.map((c) => (<option key={c} value={c}>{c}</option>))}
+          </select>
+        </Field>
+      </div>
+    </>
+  )
+}
+
 function BeckSection({ r, onOffer, canOffer, busyId, onOpenSearch, onOpenDrops }: {
   r: TradeExpertsResult
   onOffer: (item: ItemTag) => void
@@ -417,6 +448,12 @@ function BeckSection({ r, onOffer, canOffer, busyId, onOpenSearch, onOpenDrops }
         </div>
       )}
 
+      {beck.tradeUp && (
+        <div className="mx-4">
+          <TradeUpCard read={beck.tradeUp} onOffer={onOffer} canOffer={canOffer} busyId={busyId} />
+        </div>
+      )}
+
       {shown.length > 0 && (
         <ul className="flex flex-col gap-3 px-4">
           {shown.map((m) => (
@@ -438,6 +475,11 @@ function BeckSection({ r, onOffer, canOffer, busyId, onOpenSearch, onOpenDrops }
                 ))}
               </div>
               <ItemTagCard item={m.item} onOffer={onOffer} canOffer={canOffer} busy={busyId === m.item.id} hideExperts />
+              {r.query.myItemId ? (
+                <VoteBar itemA={r.query.myItemId} itemB={m.item.id} canVote />
+              ) : (
+                <p className="text-xs text-muted-foreground">Pick one of your items in the search to weigh in with the community on this matchup.</p>
+              )}
               {m.drop && onOpenDrops && (
                 <button type="button" onClick={() => onOpenDrops(m.drop!.id)} className="min-h-11 rounded-lg border border-offer/50 text-sm font-semibold text-offer">
                   View the {m.drop.type === 'sample-sale' ? 'Sample-Sale Drop' : 'Drop'} →
@@ -522,9 +564,9 @@ function BeckaSection({ r }: { r: TradeExpertsResult }) {
         </div>
       </div>
 
-      <SectionTitle>Area to area</SectionTitle>
+      <SectionTitle>Area to area · NYC &amp; Long Island</SectionTitle>
       {becka.areas.length === 0 ? (
-        <p className="mx-4 rounded-xl bg-card p-4 text-sm text-muted-foreground">No neighborhood has any live trading yet — honestly, nothing to compare.</p>
+        <p className="mx-4 rounded-xl bg-card p-4 text-sm text-muted-foreground">No neighborhood across NYC or Long Island has any live trading yet — honestly, nothing to compare.</p>
       ) : (
         <ul className="flex flex-col gap-2 px-4">
           {becka.areas.map((a) => (
@@ -576,7 +618,7 @@ function AreaCard({ a }: { a: AreaRead }) {
   return (
     <li className={cn('flex flex-col gap-2 rounded-xl border p-3', a.yours ? 'border-value/60 bg-value/5' : 'border-border bg-card')}>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">{hoodName(a.neighborhood)}</h3>
+        <h3 className="min-w-0 break-words text-sm font-semibold">{hoodName(a.neighborhood)} <span className="font-normal text-muted-foreground">· {getBorough(getNeighborhood(a.neighborhood)?.borough ?? '')?.name}</span></h3>
         {a.yours && <span className="rounded-full bg-value/15 px-2 py-1 text-[11px] font-medium text-value">Your area</span>}
       </div>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">

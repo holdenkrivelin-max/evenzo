@@ -5,6 +5,7 @@ import { getNeighborhood } from '@/lib/catalog'
 import { bandLabel } from '@/lib/traderead'
 import type { ItemTag, TradeRead } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { VoteBar } from './vote-bar'
 
 const TONE = { close: 'border-live/50 bg-live/10 text-live', fair: 'border-value/50 bg-value/10 text-value', wide: 'border-offer/60 bg-offer/10 text-offer' } as const
 
@@ -48,6 +49,7 @@ export function TradeReadCard({
           Floor baseline · {read.baseline.name}: avg ref {read.baseline.avg} across {read.baseline.n} real pieces ({read.baseline.min}–{read.baseline.max}).
         </p>
       )}
+      {read.give.id && read.get.id && read.give.id !== read.get.id && <VoteBar itemA={read.give.id} itemB={read.get.id} canVote />}
       {read.band === 'wide' && (
         <div className="flex flex-col gap-2 border-t border-current/20 pt-3" data-testid="read-suggestions">
           <p className="text-sm font-semibold text-foreground">Look for something closer in value</p>

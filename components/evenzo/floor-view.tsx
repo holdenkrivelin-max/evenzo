@@ -31,6 +31,10 @@ export function FloorView({ floor }: { floor: FloorPayload }) {
         <Count label="Trades / wk" value={floor.counts.tradesThisWeek} tone="value" />
       </dl>
 
+      <p className="mx-4 rounded-lg border border-live/30 bg-live/5 px-3 py-2 text-xs leading-relaxed text-foreground/90" data-testid="nyc-banner">
+        <span className="font-semibold text-live">New York City &amp; Long Island.</span> Evenzo trades across all 5 boroughs — Manhattan, Brooklyn, Queens, the Bronx and Staten Island — plus Nassau &amp; Suffolk. We started in Kips Bay.
+      </p>
+
       <section aria-labelledby="live-feed" className="flex flex-col gap-2">
         <SectionTitle>
           <span id="live-feed" className="flex items-center gap-2">

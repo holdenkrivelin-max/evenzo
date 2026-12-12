@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { ArrowUpRight, BadgeCheck, MapPin, MessageCircle, Store } from 'lucide-react'
-import { getCategory, getMicro, getNeighborhood, getTraderKind } from '@/lib/catalog'
+import { brandLabel, getCategory, getMicro, getNeighborhood, getTraderKind, isExpired, stoopFriendly } from '@/lib/catalog'
 import type { ItemTag } from '@/lib/types'
 import { LiveDot, Pct, Trend } from './bits'
 import { Avatar, PerkBadge } from './avatar'
@@ -28,7 +28,7 @@ export function ItemTagCard({
   const kind = getTraderKind(item.owner.kind)
   const mine = !onOffer
   const askExperts = useAskExperts()
-  const specs = [item.brand, item.size, item.weight].filter(Boolean).join(' · ')
+  const specs = [item.size, item.weight].filter(Boolean).join(' · ')
   const showFacts = item.category === 'clothing' || !!item.fitNotes || (item.tradeHistory?.length ?? 0) > 0
 
   return (
@@ -52,6 +52,7 @@ export function ItemTagCard({
             {item.condition} · value ref <span className="font-mono text-value">{item.valueRef}</span>
           </p>
           {specs && !showFacts && <p className="text-xs text-foreground/80">{specs}</p>}
+          {stoopFriendly(item.category, item.micro) && <p className="text-[11px] text-live">Stoop Drop OK · small piece</p>}
           {item.fitNotes && !showFacts && <p className="break-words text-xs text-foreground/80">Fit: {item.fitNotes}</p>}
           {item.inDrop && <p className="text-xs font-semibold text-offer">Entered in a Drop · {item.inDrop.title}</p>}
         </div>
@@ -63,6 +64,8 @@ export function ItemTagCard({
           </span>
         )}
       </header>
+
+      <ItemSpecs item={item} showBrand={!showFacts} />
 
       {showFacts && <PieceFacts item={item} compact />}
 
@@ -103,6 +106,7 @@ export function ItemTagCard({
           <TagRow label="Where they got it" value={item.acquiredFrom} />
           <TagRow label="Owner's story" value={item.story} />
           <TagRow label="Store" value={item.store} />
+          {item.guidelineSummary && <TagRow label="Guidelines confirmed" value={item.guidelineSummary} />}
         </dl>
       )}
 
@@ -129,14 +133,14 @@ export function ItemTagCard({
           <>
             <button
               type="button"
-              onClick={() => askExperts({ item: item.title, category: item.category, micro: item.micro, brand: item.brand ?? '', size: item.size ?? '', weight: item.weight ?? '', valueRef: item.valueRef, expert: 'beck' })}
+              onClick={() => askExperts({ item: item.title, category: item.category, micro: item.micro, brand: item.brand ?? '', size: item.size ?? '', weight: item.weight ?? '', valueRef: item.valueRef, model: item.model ?? '', year: item.year ?? '', itemType: item.itemType ?? '', expert: 'beck' })}
               className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-live/50 px-3 text-sm font-medium text-live"
             >
               <MessageCircle className="size-4" aria-hidden="true" /> Ask Beck · find trade matches
             </button>
             <button
               type="button"
-              onClick={() => askExperts({ item: item.title, category: item.category, micro: item.micro, brand: item.brand ?? '', expert: 'becka' })}
+              onClick={() => askExperts({ item: item.title, category: item.category, micro: item.micro, brand: item.brand ?? '', model: item.model ?? '', year: item.year ?? '', itemType: item.itemType ?? '', expert: 'becka' })}
               className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-value/50 px-3 text-sm font-medium text-value"
             >
               <MessageCircle className="size-4" aria-hidden="true" /> Ask Becka · brand &amp; area value
@@ -167,6 +171,52 @@ export function ItemTagCard({
         </button>
       )}
     </article>
+  )
+}
+
+function fmtDay(iso: string) {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+/** Universal item specs (Make / Brand, Model, Year, Type, Condition) plus the category guideline badge and Best-By date. */
+export function ItemSpecs({ item, showBrand = true }: { item: ItemTag; showBrand?: boolean }) {
+  const category = getCategory(item.category)
+  const rows: [string, string | null | undefined][] = [
+    [category ? brandLabel(item.category) : 'Make / Brand', showBrand ? item.brand : null],
+    ['Model', item.model],
+    ['Year', item.year],
+    ['Type', item.itemType],
+  ]
+  const shown = rows.filter(([, v]) => !!v)
+  if (!shown.length && !item.guidelineConfirmed && !item.expiresOn) return null
+  const expired = isExpired(item.expiresOn)
+  return (
+    <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-surface p-3" aria-label="Item specs" data-testid="item-specs">
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
+        {shown.map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</dt>
+            <dd className="break-words text-sm font-medium leading-snug">{value}</dd>
+          </div>
+        ))}
+        <div className="min-w-0">
+          <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Condition</dt>
+          <dd className="text-sm font-semibold text-value">{item.condition}</dd>
+        </div>
+      </dl>
+      {item.guidelineConfirmed && (
+        <p className="flex items-start gap-1 text-xs font-medium text-live" data-testid="guideline-badge" title={item.guidelineSummary ?? undefined}>
+          <BadgeCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 break-words">Meets {category?.name} guidelines</span>
+        </p>
+      )}
+      {item.expiresOn && (
+        <p className={'text-xs font-medium ' + (expired ? 'text-destructive' : 'text-foreground')} data-testid="best-by">
+          {expired ? 'Expired · Best-By ' : 'Best-By '}{fmtDay(item.expiresOn)}
+        </p>
+      )}
+    </div>
   )
 }
 

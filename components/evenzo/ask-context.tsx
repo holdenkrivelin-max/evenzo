@@ -10,6 +10,10 @@ export interface AskSeed {
   brand?: string
   size?: string
   weight?: string
+  model?: string
+  year?: string
+  itemType?: string
+  condition?: string
   description?: string
   area?: string
   valueRef?: string | number

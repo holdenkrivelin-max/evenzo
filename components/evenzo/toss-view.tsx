@@ -1,9 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { CONDITIONS, getCategory, getMicro, getNeighborhood, type CategoryId, type MicroId, type NeighborhoodId } from '@/lib/catalog'
+import { CONDITIONS, CURB_FINDS, expiryProblem, getCategory, getMicro, getNeighborhood, type CategoryId, type Guideline, type MicroId, type NeighborhoodId } from '@/lib/catalog'
+import { GuidelineBox } from './guideline-box'
+import { TradeUpCard } from './trade-up-card'
 import { send } from '@/lib/floor-client'
-import type { FloorPayload, TraderSummary } from '@/lib/types'
+import type { FloorPayload, TradeUpRead, TraderSummary } from '@/lib/types'
 import { Field, inputClass } from './bits'
 import { Avatar } from './avatar'
 import { CameraCapture } from './camera'
@@ -18,6 +20,9 @@ interface TossRead {
   looking: { wantId: string; title: string; trader: TraderSummary; neighborhood: NeighborhoodId; distanceMi: number }[]
   similar: { title: string; neighborhood: NeighborhoodId; valueRef: number; completedAt: number; sameArea: boolean }[]
   suggestedValueRef: number | null
+  guideline: (Guideline & { categoryName: string }) | null
+  tradeUp: TradeUpRead | null
+  tradeUpBasis: string | null
   photoId: string
 }
 
@@ -30,16 +35,19 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [posted, setPosted] = useState<string | null>(null)
+  const [confirmed, setConfirmed] = useState(false)
+  const [expiresOn, setExpiresOn] = useState('')
 
-  async function getRead() {
+  async function getRead(withRef = false) {
     setError(null)
     if (!photoId) return setError('Take one photo of the item first.')
     if (title.trim().length < 2) return setError('Say what it is in a few words so Beck can place it.')
     setPending(true)
     try {
-      const r = await send<TossRead>('/api/toss', 'POST', { photoId, title })
+      const r = await send<TossRead>('/api/toss', 'POST', { photoId, title, valueRef: withRef && valueRef ? Number(valueRef) : undefined })
+      if (!withRef || r.category !== read?.category || r.micro !== read?.micro) { setConfirmed(false); setExpiresOn('') }
       setRead(r)
-      if (r.suggestedValueRef) setValueRef(String(r.suggestedValueRef))
+      if (!withRef && r.suggestedValueRef) setValueRef(String(r.suggestedValueRef))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not read it')
     } finally {
@@ -50,10 +58,20 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
   async function post() {
     if (!read) return
     setError(null)
+    if (read.guideline) {
+      if (!confirmed) return setError('Confirm the ' + read.guideline.categoryName + ' guidelines first.')
+      if (read.guideline.expiry === 'required' && !expiresOn) return setError('Enter the Expiration / Best-By date — it must be today or later.')
+      const bad = expiresOn ? expiryProblem(expiresOn) : null
+      if (bad) return setError(bad)
+    }
     setPending(true)
     try {
       const placed = await send<{ category: CategoryId; micro: MicroId }>('/api/items', 'POST', {
         title: read.title,
+        category: read.category,
+        micro: read.micro,
+        guidelineConfirmed: !!read.guideline && confirmed,
+        expiresOn: read.guideline && expiresOn ? expiresOn : undefined,
         condition,
         valueRef: Number(valueRef),
         photoId: read.photoId,
@@ -83,7 +101,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
       <div className="flex flex-col gap-1">
         <h2 className="text-xl font-bold">Before you toss it</h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          About to throw it out, donate it, or leave it on the curb? Take one photo. Beck reads its trade likelihood, who near you is looking for one, and what similar pieces traded for this week.
+          We find a purpose for what you're trying to repurpose. About to throw it out, donate it, or leave it on the curb? Take one photo. Beck reads its trade likelihood, who near you is looking for one, and what similar pieces traded for this week.
         </p>
       </div>
 
@@ -91,12 +109,23 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
         <p role="status" className="rounded-lg border border-live/40 bg-live/10 p-4 text-sm text-live">{posted}</p>
       ) : (
         <>
+          <section aria-label="Don't leave value on the curb" className="flex flex-col gap-2 rounded-xl border border-offer/40 bg-offer/5 p-3" data-testid="curb-finds">
+            <p className="text-sm font-semibold text-offer">Don&apos;t leave value on the curb</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">Paintings, old games, pet gear, sealed snacks, bikes, linens, tools, hair tools, VHS and boat gear all trade. Tap one to start.</p>
+            <div className="flex flex-wrap gap-2">
+              {CURB_FINDS.map((c) => (
+                <button key={c.category} type="button" onClick={() => { setTitle(c.example); setRead(null) }} className="min-h-11 rounded-full border border-border px-3 text-left text-xs text-foreground">
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </section>
           <CameraCapture purpose="toss" label="Take one photo" onCaptured={(id) => { setPhotoId(id); setRead(null) }} />
           <Field label="What is it?" hint="A few words — Beck places it in its category and micro category.">
             <input value={title} maxLength={60} onChange={(e) => { setTitle(e.target.value); setRead(null) }} placeholder="Brass desk lamp" className={inputClass} />
           </Field>
           {!read && (
-            <button type="button" disabled={pending} onClick={getRead} className="min-h-12 rounded-lg bg-value font-semibold text-value-foreground disabled:opacity-50">
+            <button type="button" disabled={pending} onClick={() => void getRead()} className="min-h-12 rounded-lg bg-value font-semibold text-value-foreground disabled:opacity-50">
               {pending ? 'Beck is reading…' : "Get Beck's read"}
             </button>
           )}
@@ -150,6 +179,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
               </ul>
             )}
           </div>
+          {read.guideline && <GuidelineBox guideline={read.guideline} categoryId={read.category} confirmed={confirmed} onConfirm={setConfirmed} expiresOn={expiresOn} onExpires={setExpiresOn} />}
           <div className="grid grid-cols-2 gap-3">
             <Field label="Condition">
               <select value={condition} onChange={(e) => setCondition(e.target.value)} className={inputClass}>
@@ -160,6 +190,10 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
               <input type="number" inputMode="numeric" min={1} max={100000} step={1} value={valueRef} onChange={(e) => setValueRef(e.target.value)} placeholder="40" className={inputClass} />
             </Field>
           </div>
+          {read.tradeUp ? <TradeUpCard read={read.tradeUp} basis={read.tradeUpBasis} /> : <p className="text-sm text-muted-foreground">Enter a value ref to see what you could trade up for.</p>}
+          <button type="button" disabled={pending || !valueRef} onClick={() => void getRead(true)} className="min-h-11 rounded-lg border border-offer/50 text-sm font-semibold text-offer disabled:opacity-50">
+            Show what I could trade up for at my ref
+          </button>
           <button type="button" disabled={pending || !valueRef} onClick={post} className="min-h-12 rounded-lg bg-offer font-semibold text-offer-foreground disabled:opacity-50">
             {pending ? 'Posting…' : 'Post it for trade — one tap'}
           </button>

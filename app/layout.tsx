@@ -8,7 +8,7 @@ const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono-face' }
 export const metadata: Metadata = {
   title: 'Evenzo — the neighborhood trading floor',
   description:
-    'Trade items with your neighbors, live. Every item carries its full tag and real trade percentages, with Beck & Becka reading the floor for you.',
+    'Trade items with your neighbors, live — across all of New York City (all 5 boroughs) and Long Island (started in Kips Bay). Every item carries its full tag and real trade percentages, with Beck & Becka reading the floor for you.',
   manifest: '/manifest.json',
   icons: { icon: [{ url: '/favicon-32.png', sizes: '32x32' }, { url: '/icon-192.png', sizes: '192x192' }], apple: '/apple-icon.png' },
   metadataBase: new URL(process.env.SITE_URL || 'https://evenzo.onrender.com'),

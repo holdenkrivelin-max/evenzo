@@ -3,7 +3,7 @@
 // value-gap band — it is never invented: with fewer than MIN_ANSWERED answered offers it stays empty and says so.
 import type { CategoryId } from './catalog'
 import { getCategory, getMicro } from './catalog'
-import type { GapBand, ItemTag, TradeBands, TradeRead, ValueBaselines } from './types'
+import type { GapBand, ItemTag, TradeBands, TradeRead, TradeUpRead, TradeUpRow, ValueBaselines } from './types'
 
 export const MIN_ANSWERED = 3
 export const CLOSE_PCT = 20
@@ -107,3 +107,57 @@ export function tradeRead(input: {
 }
 
 export const sideOf = (i: ItemTag): ReadSideInput => ({ id: i.id, title: i.title, valueRef: i.valueRef, category: i.category, micro: i.micro })
+
+/** Real go-through rate for a value-gap band: this category's answered offers when there are enough, else the whole floor, else null. */
+export function likelihoodFrom(bands: TradeBands, band: GapBand, category: CategoryId) {
+  const catRow = bands.byCategory[category]?.[band]
+  const allRow = bands.all[band]
+  if (catRow && catRow.answered >= MIN_ANSWERED) return { pct: Math.round((catRow.accepted / catRow.answered) * 100), answered: catRow.answered, accepted: catRow.accepted, scope: getCategory(category)?.name ?? 'this category' }
+  if (allRow.answered >= MIN_ANSWERED) return { pct: Math.round((allRow.accepted / allRow.answered) * 100), answered: allRow.answered, accepted: allRow.accepted, scope: 'the floor' }
+  return { pct: null as number | null, answered: allRow.answered, accepted: allRow.accepted, scope: 'the floor' }
+}
+
+export const TRADE_UP_MIN = 15
+export const TRADE_UP_MAX = 55
+
+/** "What you could trade up for": live pieces valued about 15%–55% above your value ref, with the real gap and go-through %. */
+export function tradeUpPaths(input: {
+  yourRef: number
+  yourTitle: string | null
+  pool: ItemTag[]
+  bands: TradeBands
+  dropOf?: (i: ItemTag) => TradeUpRow['drop']
+  limit?: number
+}): TradeUpRead {
+  const { yourRef, yourTitle, pool, bands } = input
+  const lo = Math.ceil(yourRef * (1 + TRADE_UP_MIN / 100))
+  const hi = Math.floor(yourRef * (1 + TRADE_UP_MAX / 100))
+  const seen = new Set<string>()
+  const rows: TradeUpRow[] = []
+  for (const item of pool) {
+    if (seen.has(item.id) || item.status !== 'available') continue
+    seen.add(item.id)
+    if (item.valueRef < lo || item.valueRef > hi) continue
+    const gapPct = gapPctOf(yourRef, item.valueRef)
+    const band = bandOf(gapPct)
+    const lk = likelihoodFrom(bands, band, item.category)
+    rows.push({
+      item,
+      upPct: Math.round(((item.valueRef - yourRef) / yourRef) * 100),
+      gapPct,
+      band,
+      likelihood: lk.pct,
+      likelihoodNote: lk.pct === null ? 'no go-through % yet (' + lk.answered + ' of ' + MIN_ANSWERED + ' answered offers needed)' : lk.pct + '% go-through from ' + lk.answered + ' real answered offers',
+      drop: input.dropOf ? input.dropOf(item) : item.inDrop ? { id: item.inDrop.id, title: item.inDrop.title, type: 'drop', status: 'open' } : null,
+    })
+  }
+  rows.sort((a, b) => (b.likelihood ?? -1) - (a.likelihood ?? -1) || a.gapPct - b.gapPct || Number(b.item.owner.online) - Number(a.item.owner.online))
+  return {
+    yourRef,
+    yourTitle,
+    lo,
+    hi,
+    rows: rows.slice(0, input.limit ?? 6),
+    empty: rows.length ? null : 'Nothing up on the floor or in Drops is valued ' + lo + '–' + hi + ' (about ' + TRADE_UP_MIN + '%–' + TRADE_UP_MAX + '% above your ref ' + yourRef + ') right now. Nothing is made up — check back as new pieces go up.',
+  }
+}

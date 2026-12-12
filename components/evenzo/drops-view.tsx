@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { startAuthentication } from '@simplewebauthn/browser'
-import { CATEGORIES, CONDITIONS, NEIGHBORHOODS, getCategory, getNeighborhood } from '@/lib/catalog'
+import { CATEGORIES, CONDITIONS, getCategory, getNeighborhood } from '@/lib/catalog'
 import { send, timeAgo } from '@/lib/floor-client'
 import type { DropEntryView, DropLinkView, DropView, FloorPayload, ItemTag } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -11,6 +11,7 @@ import { Avatar, PerkBadge } from './avatar'
 import { CameraCapture } from './camera'
 import { Empty } from './floor-view'
 import { PieceFacts } from './item-tag'
+import { AreaOptions } from './area-options'
 
 const TZ = 'America/New_York'
 const whenLabel = (ms: number) =>
@@ -151,7 +152,7 @@ function HostForm({ me, onDone }: { me: NonNullable<FloorPayload['me']>; onDone:
       }}
     >
       <Field label="Drop name">
-        <input name="title" required maxLength={60} placeholder="Kips Bay Sample-Sale Drop" className={inputClass} />
+        <input name="title" required maxLength={60} placeholder="Brooklyn Sample-Sale Drop" className={inputClass} />
       </Field>
       <Field label="Type">
         <select name="type" value={type} onChange={(e) => setType(e.target.value as 'sample-sale' | 'drop')} className={inputClass}>
@@ -171,8 +172,8 @@ function HostForm({ me, onDone }: { me: NonNullable<FloorPayload['me']>; onDone:
       )}
       <Field label="Where">
         <select name="neighborhood" defaultValue={me.neighborhood} className={inputClass}>
-          <option value="floor">Whole floor</option>
-          {NEIGHBORHOODS.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
+          <option value="floor">Whole floor — all NYC &amp; Long Island</option>
+          <AreaOptions />
         </select>
       </Field>
       <Field label="When does it open?">

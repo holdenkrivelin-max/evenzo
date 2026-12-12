@@ -3,6 +3,8 @@
 // value refs are trade-only tallies. Where the floor has no data, the result says so.
 import {
   CATEGORIES,
+  CONDITIONS,
+  isExpired,
   NEIGHBORHOODS,
   classifyItem,
   getCategory,
@@ -14,7 +16,7 @@ import {
   type NeighborhoodId,
 } from './catalog'
 import { FloorError, expertDropTags, getFloor, pairsFor, rawExpertData, type Item } from './store'
-import { bandLabel, bandOf, FAIR_PCT, gapPctOf, MIN_ANSWERED } from './traderead'
+import { bandLabel, bandOf, FAIR_PCT, gapPctOf, MIN_ANSWERED, tradeUpPaths } from './traderead'
 import type { AreaRead, BeckMatch, BeckValueMatch, ExpertId, GapBand, SwapVia, BrandRead, SwapRead, SwapSideRead, TradeExpertsResult, TradeQuery, ValueRange } from './types'
 
 const DAY = 86_400_000
@@ -72,7 +74,13 @@ export function cleanQuery(raw: unknown, allowEmpty = false): TradeQuery {
     fitNotes: s('fitNotes', 200),
     valueRef: s('valueRef', 8),
     myItemId: s('myItemId', 60),
+    model: s('model', 60),
+    year: s('year', 4),
+    itemType: s('itemType', 40),
+    condition: s('condition', 20),
   }
+  if (q.year && !/^\d{4}$/.test(q.year)) throw new FloorError('Year must be a 4-digit year like 2019')
+  if (q.condition && !(CONDITIONS as readonly string[]).includes(q.condition)) throw new FloorError('Unknown condition')
   if (q.valueRef && !/^\d{1,6}$/.test(q.valueRef)) throw new FloorError('Your value ref must be a whole number')
   if (q.category && !isCategoryId(q.category)) throw new FloorError('Unknown category')
   if (q.micro) {
@@ -82,7 +90,7 @@ export function cleanQuery(raw: unknown, allowEmpty = false): TradeQuery {
     q.category = m.category
   }
   if (q.area && !isNeighborhoodId(q.area)) throw new FloorError('Unknown area')
-  if (!allowEmpty && !q.text && !q.item && !q.category && !q.micro && !q.brand && !q.size && !q.weight && !q.description && !q.fitNotes) {
+  if (!allowEmpty && !q.text && !q.item && !q.category && !q.micro && !q.brand && !q.size && !q.weight && !q.description && !q.fitNotes && !q.model && !q.year && !q.itemType && !q.condition) {
     throw new FloorError('Tell Beck what you are trading: an item, a category, a brand, a size, a weight or a description')
   }
   return q
@@ -131,6 +139,30 @@ function matchItem(i: Item, c: Ctx): { score: number; reasons: string[] } | null
     score += 4
     reasons.push('brand ' + (brandOf(i) || c.brandWant))
   }
+  if (q.condition) {
+    if (i.condition !== q.condition) return null
+    score += 1
+    reasons.push('condition ' + i.condition)
+  }
+  if (q.model) {
+    const need = terms(q.model)
+    const have = new Set(terms((i.model ?? '') + ' ' + i.title))
+    if (!need.every((w) => have.has(w))) return null
+    score += 3
+    reasons.push('model ' + (i.model || q.model))
+  }
+  if (q.year) {
+    if (!(i.year ? i.year === q.year : norm(i.title).split(' ').includes(q.year))) return null
+    score += 2
+    reasons.push('year ' + q.year)
+  }
+  if (q.itemType) {
+    const need = terms(q.itemType)
+    const have = new Set(terms([i.itemType ?? '', getMicro(i.micro)?.name ?? '', i.title].join(' ')))
+    if (!need.some((w) => have.has(w))) return null
+    score += 2
+    reasons.push('type ' + (i.itemType || q.itemType))
+  }
   if (q.size) {
     if (i.size) {
       if (!sizeMatch(q.size, i.size)) return null
@@ -150,7 +182,7 @@ function matchItem(i: Item, c: Ctx): { score: number; reasons: string[] } | null
     else return null
   }
   if (c.free.length) {
-    const hay = new Set(terms([i.title, i.brand ?? '', i.story, i.fitNotes ?? '', getMicro(i.micro)?.name ?? '', getCategory(i.category)?.name ?? ''].join(' ')))
+    const hay = new Set(terms([i.title, i.brand ?? '', i.model ?? '', i.itemType ?? '', i.year ?? '', i.condition, i.story, i.fitNotes ?? '', getMicro(i.micro)?.name ?? '', getCategory(i.category)?.name ?? ''].join(' ')))
     const hit = c.free.filter((w) => hay.has(w))
     if (!q.micro && !q.category && !hit.length && !(c.placedMicro && i.micro === c.placedMicro) && !c.brandWant) return null
     if (hit.length) {
@@ -231,7 +263,7 @@ export function tradeExperts(viewerId: string | null, rawQuery: unknown, expert:
   const matchedSides = (s: Swap) => [matchItem(s.a, c) ? s.a : null, matchItem(s.b, c) ? s.b : null].filter((x): x is Item => !!x)
 
   // Live pieces: floor listings plus pieces entered in active / upcoming / open Drops.
-  const available = raw.items.filter((i) => i.status === 'available' && (!i.heldDropId || (dropById.get(i.heldDropId) && dropById.get(i.heldDropId)!.status !== 'closed')))
+  const available = raw.items.filter((i) => i.status === 'available' && !isExpired(i.expiresOn) && (!i.heldDropId || (dropById.get(i.heldDropId) && dropById.get(i.heldDropId)!.status !== 'closed')))
   const inDropItem = (i: Item) => !!i.heldDropId && !!dropById.get(i.heldDropId) && dropById.get(i.heldDropId)!.status !== 'closed'
   const liveMatching = available.filter((i) => matchItem(i, c))
   const weekSwaps = swaps.filter((s) => now - s.at <= WEEK)
@@ -283,6 +315,10 @@ export function tradeExperts(viewerId: string | null, rawQuery: unknown, expert:
   }
   matches.sort((x, y) => y.score - x.score || (yourRef ? (x.value!.gapPct - y.value!.gapPct) : 0) || y.item.createdAt - x.item.createdAt)
   const dropMatches = matches.filter((m) => m.drop).length
+  // "What you could trade up for": real live floor / Drop pieces valued ~15%–55% above your item's value ref.
+  const tradeUp = yourRef
+    ? tradeUpPaths({ yourRef: yourRef.ref, yourTitle: yourRef.title, pool: pool.filter((t) => t.id !== q.myItemId), bands, dropOf: (t) => dropInfo(t) })
+    : null
 
   const nameText = (q.item || q.text || q.description).slice(0, 60)
   const fitMicro = (q.micro as MicroId) || c.placedMicro || (liveMatching[0]?.micro ?? null)
@@ -325,7 +361,7 @@ export function tradeExperts(viewerId: string | null, rawQuery: unknown, expert:
       : 'Your ref ' + yourRef.ref + ' vs the closest match "' + closest.title + '" ref ' + closest.theirRef + ' — ' + bandLabel(closest.band) + ' (' + closest.gapPct + '% apart).' + (wide ? ' That gap is wide: look for something closer to your value.' : ' Worth an offer.')
     valueMatch = { yourRef: yourRef.ref, yourTitle: yourRef.title, closest, likelihood: closest ? lk.pct : null, likelihoodNote, wide, closer, summary }
   } else {
-    valueNote = 'Add your item\'s value ref (or pick one of your items) and Beck reads how close each match is in trade value and how likely it is to go through.'
+    valueNote = 'Add your item\'s value ref (or pick one of your items) and Beck reads how close each match is in trade value, how likely it is to go through, and what you could trade up for.'
   }
 
   // ----- Becka: brand
@@ -440,7 +476,7 @@ export function tradeExperts(viewerId: string | null, rawQuery: unknown, expert:
   if (yourHood && !areas.find((a) => a.yours && (a.liveAll || a.swapsWeekAll))) notes.push('Nothing live or swapped in ' + NEIGHBORHOODS.find((n) => n.id === yourHood)?.name + ' yet.')
 
   const searched = ([
-    q.item && 'item', q.text && 'text', q.category && 'category', q.micro && 'micro category', q.brand && 'brand', q.size && 'size', q.weight && 'weight', q.description && 'description', q.fitNotes && 'fit notes', q.area && 'area',
+    q.item && 'item', q.text && 'text', q.category && 'category', q.micro && 'micro category', q.brand && 'brand', q.size && 'size', q.weight && 'weight', q.description && 'description', q.fitNotes && 'fit notes', q.area && 'area', q.model && 'model', q.year && 'year', q.itemType && 'type', q.condition && 'condition',
   ] as (string | '' | undefined)[]).filter(Boolean) as string[]
 
   return {
@@ -448,7 +484,7 @@ export function tradeExperts(viewerId: string | null, rawQuery: unknown, expert:
     query: q,
     searched,
     fit: fit ? { category: fit.category as CategoryId, micro: fit.micro as MicroId, matched: !!fit.matched } : null,
-    beck: { headline, matches: matches.slice(0, 12), totalMatches: matches.length, liveMatching: liveMatching.length, pairsWith, dropMatches, valueMatch, valueNote },
+    beck: { headline, matches: matches.slice(0, 12), totalMatches: matches.length, liveMatching: liveMatching.length, pairsWith, dropMatches, valueMatch, valueNote, tradeUp },
     becka: { brand, brandNote, value, thisWeek: weekMatching.slice(0, 8).map(toRead), thisWeekCount: weekMatching.length, community, areas, notes },
   }
 }
