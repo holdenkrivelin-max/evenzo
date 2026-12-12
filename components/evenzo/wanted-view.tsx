@@ -6,6 +6,7 @@ import { NEIGHBORHOODS, getCategory, getMicro, getNeighborhood, type CategoryId,
 import { send, timeAgo } from '@/lib/floor-client'
 import type { FloorPayload, ItemTag, WantView } from '@/lib/types'
 import { Field, SectionTitle, inputClass } from './bits'
+import { Avatar, PerkBadge } from './avatar'
 import { Empty } from './floor-view'
 
 type Placement = { category: CategoryId; micro: MicroId; matched: boolean } | null
@@ -139,7 +140,7 @@ export function WantedView({
                           )}
                           <div className="flex min-w-0 flex-1 flex-col">
                             <span className="truncate text-sm font-medium">{item.title}</span>
-                            <span className="text-xs text-muted-foreground">{item.owner.name} · {getNeighborhood(item.owner.neighborhood)?.name}</span>
+                            <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Avatar trader={item.owner} size={20} /><span className="truncate">{item.owner.name} · {getNeighborhood(item.owner.neighborhood)?.name}</span><PerkBadge tier={item.owner.consistencyTier} /></span>
                           </div>
                           {offered ? (
                             <span className="text-xs text-live">Offer sent</span>
@@ -168,7 +169,7 @@ export function WantedView({
               <li key={item.id} className="rounded-lg border border-value/30 bg-value/5 p-3 text-sm">
                 <span className="font-medium">{item.title}</span> is wanted by{' '}
                 {wants.map((w, i) => (
-                  <span key={w.id}>{i > 0 && ', '}<span className="text-value">{w.trader.name}</span> ({getNeighborhood(w.neighborhood)?.name})</span>
+                  <span key={w.id}>{i > 0 && ', '}<Avatar trader={w.trader} size={18} className="mr-1 align-middle" /><span className="text-value">{w.trader.name}</span> ({getNeighborhood(w.neighborhood)?.name})</span>
                 ))}
                 . — before you think of tossing it. They get the first read on it and can send you a one-tap offer.
               </li>
@@ -203,12 +204,14 @@ function WantCard({ w, now, children }: { w: WantView; now: number; children?: R
           <p className="text-xs text-muted-foreground">{getCategory(w.category)?.name} › {getMicro(w.micro)?.name}</p>
           <h3 className="text-pretty text-base font-semibold">Looking for: {w.title}</h3>
         </div>
+        {w.priority && <span data-testid="priority-alert" className="shrink-0 rounded-full border border-live/60 bg-live/10 px-2 py-1 text-xs font-medium text-live">Priority alert · matches your piece</span>}
         {w.mine && w.matches.some((m) => !m.offered) && (
           <span className="shrink-0 rounded-full bg-live/15 px-2 py-1 text-xs font-medium text-live">{w.firstLook ? 'First read' : 'Match'}</span>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">
-        {w.trader.name} · {w.trader.tagVerified ? 'verified' : 'unverified'} · {getNeighborhood(w.neighborhood)?.name}
+      <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+        <Avatar trader={w.trader} size={24} />
+        <span className="font-medium text-foreground">{w.trader.name}</span> <PerkBadge tier={w.trader.consistencyTier} /> · {w.trader.tagVerified ? 'verified' : 'unverified'} · {getNeighborhood(w.neighborhood)?.name}
         {w.distanceMi > 0 && ` · ${w.distanceMi} mi`}
         {' · '}{timeAgo(w.createdAt, now)}
       </p>

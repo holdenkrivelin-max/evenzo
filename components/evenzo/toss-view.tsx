@@ -5,6 +5,7 @@ import { CONDITIONS, getCategory, getMicro, getNeighborhood, type CategoryId, ty
 import { send } from '@/lib/floor-client'
 import type { FloorPayload, TraderSummary } from '@/lib/types'
 import { Field, inputClass } from './bits'
+import { Avatar } from './avatar'
 import { CameraCapture } from './camera'
 
 interface TossRead {
@@ -128,7 +129,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
               <ul className="flex flex-col gap-1 text-sm">
                 {read.looking.map((l) => (
                   <li key={l.wantId}>
-                    <span className="font-medium">{l.trader.name}</span> <span className="text-muted-foreground">wants “{l.title}” · {getNeighborhood(l.neighborhood)?.name}{l.distanceMi > 0 ? ` · ${l.distanceMi} mi` : ''}</span>
+                    <Avatar trader={l.trader} size={20} className="mr-1 align-middle" /><span className="font-medium">{l.trader.name}</span> <span className="text-muted-foreground">wants “{l.title}” · {getNeighborhood(l.neighborhood)?.name}{l.distanceMi > 0 ? ` · ${l.distanceMi} mi` : ''}</span>
                   </li>
                 ))}
               </ul>

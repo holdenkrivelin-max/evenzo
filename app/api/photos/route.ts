@@ -5,7 +5,7 @@ import { FloorError, recordPhoto } from '@/lib/store'
 import { errorResponse, readJson, requireTraderId } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
-const PURPOSES: PhotoPurpose[] = ['listing', 'swap', 'selfie', 'toss']
+const PURPOSES: PhotoPurpose[] = ['listing', 'swap', 'selfie', 'toss', 'avatar']
 const purposeOf = (v: unknown) => {
   if (!PURPOSES.includes(v as PhotoPurpose)) throw new FloorError('Unknown photo type')
   return v as PhotoPurpose

@@ -4,7 +4,7 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import sharp from 'sharp'
 
-export type PhotoPurpose = 'listing' | 'swap' | 'selfie' | 'toss'
+export type PhotoPurpose = 'listing' | 'swap' | 'selfie' | 'toss' | 'avatar'
 const NONCE_MS = 3 * 60_000
 const g = globalThis as unknown as { __evzNonces?: Map<string, { traderId: string; purpose: PhotoPurpose; at: number }> }
 const nonces = (g.__evzNonces ??= new Map())

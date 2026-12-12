@@ -23,8 +23,10 @@ import { TossView } from './toss-view'
 import { ClearOutView } from './clearout-view'
 import { DropsView } from './drops-view'
 import { TradeSheet, UpForTrade } from './up-for-trade'
+import { Avatar, AvatarAccessProvider } from './avatar'
+import { ProfileView } from './profile-view'
 
-type Tab = 'floor' | 'search' | 'plus' | 'offers' | 'ask' | 'wanted' | 'toss' | 'clearout' | 'drops'
+type Tab = 'floor' | 'search' | 'plus' | 'offers' | 'ask' | 'wanted' | 'toss' | 'clearout' | 'drops' | 'profile'
 
 export function AppShell() {
   const { data: floor, error, mutate } = useFloor()
@@ -49,7 +51,7 @@ export function AppShell() {
   const myTurnCount = floor?.offers.filter((o) => o.status === 'open' && o.myTurn).length ?? 0
 
   function go(next: Tab) {
-    if ((next === 'plus' || next === 'offers' || next === 'toss') && !me) {
+    if ((next === 'plus' || next === 'offers' || next === 'toss' || next === 'profile') && !me) {
       setJoinOpen(true)
       return
     }
@@ -92,6 +94,7 @@ export function AppShell() {
 
   return (
     <AskProvider value={askExperts}>
+    <AvatarAccessProvider value={!!me}>
     <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col overflow-x-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur">
         <button
@@ -107,8 +110,8 @@ export function AppShell() {
           <h1 className="text-lg font-bold tracking-tight">Evenzo</h1>
         </div>
         {me ? (
-          <button type="button" onClick={leave} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm" aria-label={`Signed in as ${me.name}. Leave the floor`}>
-            <LiveDot />
+          <button type="button" onClick={() => go('profile')} className="flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm" aria-label={`Open your profile — signed in as ${me.name}`} aria-current={tab === 'profile' ? 'page' : undefined}>
+            <Avatar trader={me} size={32} />
             <span className="max-w-24 truncate">{me.name}</span>
           </button>
         ) : (
@@ -205,6 +208,7 @@ export function AppShell() {
           <ClearOutView floor={floor} onChange={refresh} onOffer={offer} onNeedJoin={() => setJoinOpen(true)} onNeedVerify={() => setVerifyOpen(true)} busyId={busyId} />
         )}
         {floor && tab === 'drops' && <DropsView floor={floor} onChange={refresh} onNeedJoin={() => setJoinOpen(true)} onNeedVerify={() => setVerifyOpen(true)} />}
+        {floor && tab === 'profile' && <ProfileView floor={floor} onChange={refresh} onNeedVerify={() => setVerifyOpen(true)} onLeave={leave} />}
         {floor && tab === 'toss' && <TossView floor={floor} onPosted={refresh} onNeedVerify={() => setVerifyOpen(true)} />}
         {floor && tab === 'wanted' && (
           <WantedView floor={floor} onChange={refresh} onOffer={offer} onNeedJoin={() => setJoinOpen(true)} onNeedVerify={() => setVerifyOpen(true)} busyId={busyId} />
@@ -260,6 +264,7 @@ export function AppShell() {
       <JoinSheet open={joinOpen} onClose={closeJoin} onJoined={() => { refresh(); setVerifyOpen(true) }} />
       <VerifySheet open={verifyOpen} onClose={() => setVerifyOpen(false)} me={me} onVerified={refresh} />
     </div>
+    </AvatarAccessProvider>
     </AskProvider>
   )
 }

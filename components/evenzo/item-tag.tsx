@@ -5,6 +5,7 @@ import { ArrowUpRight, BadgeCheck, MapPin, MessageCircle, Store } from 'lucide-r
 import { getCategory, getMicro, getNeighborhood, getTraderKind } from '@/lib/catalog'
 import type { ItemTag } from '@/lib/types'
 import { LiveDot, Pct, Trend } from './bits'
+import { Avatar, PerkBadge } from './avatar'
 import { useAskExperts } from './ask-context'
 
 export function ItemTagCard({
@@ -86,10 +87,12 @@ export function ItemTagCard({
         </div>
       </dl>
 
-      <div className="flex items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <Avatar trader={item.owner} size={28} />
         <LiveDot on={item.owner.online} />
         <span className="font-medium">{item.owner.name}</span>
-        {item.owner.tagVerified && <BadgeCheck className="size-4 text-live" aria-label="Verified tag" />}
+        {item.owner.tagVerified && <BadgeCheck className="size-4 shrink-0 text-live" aria-label="Verified tag" />}
+        <PerkBadge tier={item.owner.consistencyTier} spotlight />
         <span className="truncate text-xs text-muted-foreground">
           {kind?.name} · {hood?.name}
         </span>

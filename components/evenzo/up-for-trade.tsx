@@ -8,6 +8,7 @@ import { sideOf, tradeRead } from '@/lib/traderead'
 import type { FloorPayload, ItemTag } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { Field, LiveDot, Sheet, inputClass } from './bits'
+import { Avatar, PerkBadge } from './avatar'
 import { TradeReadCard } from './trade-read'
 
 const DAY = 86_400_000
@@ -96,8 +97,10 @@ export function UpForTrade({ floor, onMessage, defaultOpen = false }: { floor: F
               {groups.map((g) => (
                 <li key={g.owner.id} className="flex min-w-0 flex-col gap-2 rounded-lg bg-card p-3">
                   <div className="flex min-w-0 items-center gap-2 text-sm">
+                    <Avatar trader={g.owner} size={28} />
                     <LiveDot on={g.owner.online} />
                     <span className="truncate font-semibold">{g.owner.name}</span>
+                    <PerkBadge tier={g.owner.consistencyTier} />
                     <span className="truncate text-xs text-muted-foreground">
                       {getTraderKind(g.owner.kind)?.name} · {getNeighborhood(g.owner.neighborhood)?.name}
                     </span>
@@ -198,7 +201,7 @@ export function TradeSheet({
       {theirs && (
         <div className="flex min-w-0 flex-col gap-4">
           <div className="min-w-0 rounded-lg bg-live/10 p-3">
-            <p className="text-[11px] uppercase tracking-wider text-live">You get · {theirs.owner.name}</p>
+            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-live"><Avatar trader={theirs.owner} size={20} /> You get · {theirs.owner.name}</p>
             <p className="break-words text-sm font-semibold">{theirs.title}</p>
             <p className="font-mono text-xs text-value">ref {theirs.valueRef}</p>
           </div>

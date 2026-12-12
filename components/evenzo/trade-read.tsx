@@ -1,5 +1,6 @@
 'use client'
 
+import { Avatar } from './avatar'
 import { getNeighborhood } from '@/lib/catalog'
 import { bandLabel } from '@/lib/traderead'
 import type { ItemTag, TradeRead } from '@/lib/types'
@@ -71,7 +72,7 @@ export function TradeReadCard({
                   <span className="min-w-0 flex-1 break-words">
                     <span className="font-medium">{item.title}</span>
                     <span className="block text-xs text-muted-foreground">
-                      {item.owner.name} · {getNeighborhood(item.owner.neighborhood)?.name} · ref {item.valueRef} · {gapPct}% apart
+                      <Avatar trader={item.owner} size={18} className="mr-1 align-middle" />{item.owner.name} · {getNeighborhood(item.owner.neighborhood)?.name} · ref {item.valueRef} · {gapPct}% apart
                     </span>
                   </span>
                   {onPickFloor && (!canPickFloor || canPickFloor(item)) && (

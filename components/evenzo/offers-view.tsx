@@ -8,6 +8,7 @@ import type { FloorPayload, OfferView } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { inputClass } from './bits'
 import { LiveDot, SectionTitle } from './bits'
+import { Avatar, PerkBadge } from './avatar'
 import { Empty } from './floor-view'
 import { CameraCapture } from './camera'
 import { startAuthentication } from '@simplewebauthn/browser'
@@ -137,8 +138,10 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
     >
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="flex items-center gap-2">
+          <Avatar trader={offer.counterpart} size={32} />
           <LiveDot on={offer.counterpart.online} />
           <span className="font-medium">{offer.counterpart.name}</span>
+          <PerkBadge tier={offer.counterpart.consistencyTier} />
           <span className="text-xs text-muted-foreground">{getNeighborhood(offer.counterpart.neighborhood)?.name}</span>
         </span>
         <span
@@ -195,7 +198,7 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
           <ul className="flex flex-col gap-2" data-testid="thread">
             {offer.messages.map((m) => (
               <li key={m.id} className={cn('max-w-[85%] break-words rounded-xl px-3 py-2 text-sm', m.byMe ? 'self-end bg-offer/20' : 'self-start bg-secondary')}>
-                <span className="block text-[10px] uppercase tracking-wider text-muted-foreground">{m.byMe ? 'You' : offer.counterpart.name} · {timeAgo(m.at, floor.serverTime)}</span>
+                <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground">{!m.byMe && <Avatar trader={offer.counterpart} size={18} />}{m.byMe && floor.me && <Avatar trader={floor.me} size={18} />}{m.byMe ? 'You' : offer.counterpart.name} · {timeAgo(m.at, floor.serverTime)}{!m.byMe && offer.counterpart.consistencyTier === 'anchor' && <PerkBadge tier="anchor" />}</span>
                 {m.text}
               </li>
             ))}

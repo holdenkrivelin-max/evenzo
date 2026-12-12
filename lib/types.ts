@@ -7,10 +7,54 @@ export interface TraderSummary {
   neighborhood: NeighborhoodId
   tag: string
   tagVerified: boolean
+  idVerified: boolean
   selfieId?: string | null
+  avatarPhotoId: string | null
+  avatarUrl: string | null
+  customAvatar: boolean
+  monogram: string
   online: boolean
   joinedAt: number
   tradesCompleted: number
+  firstTradeAt: number | null
+  firstTradeStampId: string | null
+  consistencyTier: ConsistencyTier | null
+}
+
+// ---------- Trade Stamps & Consistency ----------
+export type StampType = 'Floor Swap' | 'Stoop Drop' | 'Clear-Out' | 'Sample-Sale Drop' | 'Drop'
+export type ConsistencyTier = 'first-stamp' | 'steady' | 'regular' | 'anchor'
+
+export interface TradeStampView {
+  id: string
+  code: string
+  type: StampType
+  stampedAt: number
+  gave: string[]
+  got: string[]
+  neighborhood: string
+  counterpart: TraderSummary | null
+  counterpartName: string
+  first: boolean
+}
+
+export interface ConsistencyView {
+  message: string
+  total: number
+  activeWeeks: number
+  activeMonths: number
+  currentStreak: number
+  bestStreak: number
+  clean: { completed: number; stalled: number; ratePct: number | null }
+  tier: ConsistencyTier | null
+  tierName: string | null
+  ladder: { tier: ConsistencyTier; name: string; rule: string; perks: { name: string; detail: string; live: boolean }[]; unlocked: boolean }[]
+  next: { tier: ConsistencyTier; name: string; rule: string; progress: number; needs: { label: string; have: number; need: number }[]; mode: 'any' | 'all'; perks: string[] } | null
+}
+
+export interface ProfileView {
+  stamps: TradeStampView[]
+  consistency: ConsistencyView
 }
 
 export interface CategoryStat {
@@ -159,6 +203,7 @@ export interface NeighborhoodMover {
 
 export interface FloorPayload {
   me: TraderSummary | null
+  profile: ProfileView | null
   online: OnlineTrader[]
   directory: ItemTag[]
   myItems: ItemTag[]
@@ -197,6 +242,7 @@ export interface WantView {
   mine: boolean
   matches: { item: ItemTag; at: number; offered: boolean }[]
   firstLook: boolean
+  priority: boolean
 }
 
 export interface ClearOutView {

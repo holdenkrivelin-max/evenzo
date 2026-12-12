@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Camera, RefreshCw } from 'lucide-react'
 import { send } from '@/lib/floor-client'
 
-type Purpose = 'listing' | 'swap' | 'selfie' | 'toss'
+type Purpose = 'listing' | 'swap' | 'selfie' | 'toss' | 'avatar'
 
 /**
  * Live in-app camera only — there is deliberately no file/gallery picker. A capture nonce is fetched when the camera
@@ -28,12 +28,23 @@ export function CameraCapture({
 
   useEffect(() => () => streamRef.current?.getTracks().forEach((t) => t.stop()), [])
 
+  // Attach the stream once the <video> is actually in the DOM (a requestAnimationFrame could fire before React committed it).
+  useEffect(() => {
+    if (state !== 'live') return
+    const v = videoRef.current
+    const stream = streamRef.current
+    if (v && stream) {
+      v.srcObject = stream
+      void v.play().catch(() => null)
+    }
+  }, [state])
+
   async function open() {
     setError(null)
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser cannot open the camera. Use your phone’s browser over https.')
       const [stream, nonce] = await Promise.all([
-        navigator.mediaDevices.getUserMedia({ video: { facingMode: purpose === 'selfie' ? 'user' : 'environment', width: { ideal: 1280 } }, audio: false }),
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: (purpose === 'selfie' || purpose === 'avatar') ? 'user' : 'environment', width: { ideal: 1280 } }, audio: false }),
         fetch(`/api/photos?purpose=${purpose}`, { cache: 'no-store' }).then(async (r) => {
           const d = await r.json()
           if (!r.ok) throw new Error(d.error ?? 'Could not start the camera')
@@ -43,12 +54,6 @@ export function CameraCapture({
       streamRef.current = stream
       nonceRef.current = nonce
       setState('live')
-      requestAnimationFrame(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream
-          void videoRef.current.play()
-        }
-      })
     } catch (e) {
       setError(e instanceof Error ? (e.name === 'NotAllowedError' ? 'Camera permission was blocked — allow the camera to continue.' : e.message) : 'Camera failed')
       setState('idle')

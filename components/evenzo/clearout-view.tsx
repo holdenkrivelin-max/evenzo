@@ -6,6 +6,7 @@ import { meetLabel, send, timeAgo } from '@/lib/floor-client'
 import type { ClearOutView as CO, FloorPayload, ItemTag, LotView } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { Field, LiveDot, SectionTitle, inputClass } from './bits'
+import { Avatar, PerkBadge } from './avatar'
 import { Empty } from './floor-view'
 import { CameraCapture } from './camera'
 import { startAuthentication } from '@simplewebauthn/browser'
@@ -151,7 +152,7 @@ function ClearOutCard({
     <article className={cn('flex flex-col gap-3 rounded-xl border bg-card p-4', c.status === 'complete' ? 'border-live/50' : c.deadline ? 'border-value/40' : 'border-border')}>
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-xs text-muted-foreground">Clear-out · {c.owner.name} · {getNeighborhood(c.owner.neighborhood)?.name}{c.distanceMi > 0 ? ` · ${c.distanceMi} mi` : ''} · {timeAgo(c.createdAt, floor.serverTime)}</p>
+          <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">Clear-out · <Avatar trader={c.owner} size={24} /> <span>{c.owner.name}</span> <PerkBadge tier={c.owner.consistencyTier} /> · {getNeighborhood(c.owner.neighborhood)?.name}{c.distanceMi > 0 ? ` · ${c.distanceMi} mi` : ''} · {timeAgo(c.createdAt, floor.serverTime)}</p>
           <h3 className="text-pretty text-base font-semibold">{c.title}</h3>
           {c.note && <p className="text-sm text-muted-foreground">{c.note}</p>}
         </div>
@@ -334,7 +335,7 @@ export function LotCard({ lot, floor, onChange }: { lot: LotView; floor: FloorPa
   return (
     <article className={cn('flex flex-col gap-3 rounded-xl border bg-card p-4', lot.status === 'accepted' ? 'border-live/50' : 'border-border')}>
       <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="flex items-center gap-2"><LiveDot on={lot.counterpart.online} /><span className="font-medium">{lot.counterpart.name}</span></span>
+        <span className="flex items-center gap-2"><Avatar trader={lot.counterpart} size={28} /><LiveDot on={lot.counterpart.online} /><span className="font-medium">{lot.counterpart.name}</span><PerkBadge tier={lot.counterpart.consistencyTier} /></span>
         <span className="rounded-full bg-secondary px-2 py-1 text-xs">{lot.status === 'open' ? 'Whole lot' : lot.completedAt ? 'Lot traded' : lot.status === 'accepted' ? 'Lot swap' : 'Closed'}</span>
       </div>
       <p className="text-sm">Whole lot · <span className="font-medium">{lot.clearOutTitle}</span> · meet {meetLabel(lot.meetAt)}</p>

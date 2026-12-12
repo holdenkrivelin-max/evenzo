@@ -38,6 +38,11 @@ import type {
   DropRecordView,
   TradeHistoryEntry,
   TradeBands,
+  StampType,
+  ConsistencyTier,
+  ProfileView,
+  TradeStampView,
+  ConsistencyView,
   BandRows,
   ValueBaselines,
 } from './types'
@@ -61,6 +66,7 @@ export interface Trader {
   joinedAt: number
   lastSeen: number
   completedTrades?: number
+  avatarPhotoId?: string | null
   verified?: { at: number; credentialId: string; publicKey: string; counter: number; transports?: string[]; selfieId: string } | null
   challenge?: { value: string; at: number } | null
 }
@@ -137,6 +143,8 @@ interface FloorState {
   clearouts: Map<string, ClearOut>
   lots: Map<string, Lot>
   drops: Map<string, Drop>
+  stamps: Map<string, TradeStamp>
+  meta: { stampSeq: number; stampsBackfilled: boolean }
 }
 
 const globalForFloor = globalThis as unknown as { __evenzoFloor?: FloorState }
@@ -151,8 +159,12 @@ const state: FloorState = (globalForFloor.__evenzoFloor ??= {
   clearouts: new Map(),
   lots: new Map(),
   drops: new Map(),
+  stamps: new Map(),
+  meta: { stampSeq: 0, stampsBackfilled: false },
 })
 state.drops ??= new Map()
+state.stamps ??= new Map()
+state.meta ??= { stampSeq: 0, stampsBackfilled: false }
 
 // ---------- The Wanted Board ----------
 interface WantMatch { itemId: string; at: number; offered: boolean; lookUntil?: number | null }
@@ -538,12 +550,249 @@ export function actOnLot(traderId: string, lotId: string, input: Record<string, 
     if (l.status === 'accepted' && l.swap.owner?.confirmed && l.swap.taker?.confirmed) {
       l.completedAt = now
       pushFeed({ kind: 'completed', actor: party(state.traders.get(l.takerId)!), counterpart: party(state.traders.get(l.ownerId)!), item: { title: `${l.takerItemIds.length} pieces`, category: 'other' }, otherItem: { title: `the whole lot: ${c.title} (${l.pieceIds.length} pieces)`, category: 'other' } })
+      stampLot(l, now)
       closeClearOutIfDone(c.id)
     }
   } else {
     throw new FloorError('Unknown action')
   }
   l.updatedAt = now
+  save()
+}
+
+
+// ---------- Trade Stamps, First Trade Deal & Consistency ----------
+// Every completed trade is stamped (one stamp per trader per trade, sharing the trade's official EVZ number). Consistency
+// and perks are computed strictly from these real stamps — nothing is seeded or estimated.
+export interface TradeStamp {
+  id: string
+  code: string
+  refId: string
+  traderId: string
+  counterpartId: string
+  counterpartName: string
+  type: StampType
+  gave: string[]
+  got: string[]
+  neighborhood: string
+  stampedAt: number
+}
+const gStamp = globalThis as unknown as { __evzStampIdx?: Map<string, TradeStamp[]>; __evzCCache?: Map<string, Consistency> }
+const stampsByTrader = (gStamp.__evzStampIdx ??= new Map<string, TradeStamp[]>())
+function rebuildStampIndex() {
+  stampsByTrader.clear()
+  for (const st of [...state.stamps.values()].sort((a, b) => a.stampedAt - b.stampedAt || a.code.localeCompare(b.code))) {
+    const arr = stampsByTrader.get(st.traderId) ?? []
+    arr.push(st)
+    stampsByTrader.set(st.traderId, arr)
+  }
+  consistencyCache.clear()
+}
+interface StampSide { traderId: string; counterpartId: string; gave: string[]; got: string[] }
+function stampTrade(refId: string, at: number, type: StampType, neighborhood: string, sides: StampSide[]) {
+  const fresh = sides.filter((sd) => !state.stamps.has(stampId(refId, sd.traderId)))
+  if (!fresh.length) return
+  const code = 'EVZ-' + String(++state.meta.stampSeq).padStart(4, '0')
+  for (const sd of fresh) {
+    const st: TradeStamp = {
+      id: stampId(refId, sd.traderId),
+      code,
+      refId,
+      traderId: sd.traderId,
+      counterpartId: sd.counterpartId,
+      counterpartName: state.traders.get(sd.counterpartId)?.name ?? 'A trader',
+      type,
+      gave: sd.gave,
+      got: sd.got,
+      neighborhood,
+      stampedAt: at,
+    }
+    state.stamps.set(st.id, st)
+    const arr = stampsByTrader.get(sd.traderId) ?? []
+    arr.push(st)
+    arr.sort((a, b) => a.stampedAt - b.stampedAt)
+    stampsByTrader.set(sd.traderId, arr)
+  }
+  consistencyCache.clear()
+}
+const stampId = (refId: string, traderId: string) => 'stp_' + refId + '_' + traderId.slice(0, 8)
+
+function offerType(o: Offer, fi: Item | undefined, ti: Item | undefined): StampType {
+  if (o.mode === 'stoop') return 'Stoop Drop'
+  if (fi?.clearOutId || ti?.clearOutId) return 'Clear-Out'
+  return 'Floor Swap'
+}
+function stampOffer(o: Offer, at: number) {
+  const fi = state.items.get(o.fromItemId)
+  const ti = state.items.get(o.toItemId)
+  if (!fi || !ti || !state.traders.has(o.fromId) || !state.traders.has(o.toId)) return
+  const hood = state.traders.get(o.toId)!.neighborhood
+  stampTrade('o' + o.id.slice(0, 8), at, offerType(o, fi, ti), hood, [
+    { traderId: o.fromId, counterpartId: o.toId, gave: [fi.title], got: [ti.title] },
+    { traderId: o.toId, counterpartId: o.fromId, gave: [ti.title], got: [fi.title] },
+  ])
+}
+function stampLot(l: Lot, at: number) {
+  const owner = state.traders.get(l.ownerId)
+  if (!owner || !state.traders.has(l.takerId)) return
+  const pieces = l.pieceIds.map((id) => state.items.get(id)?.title ?? 'A piece')
+  const mine = l.takerItemIds.map((id) => state.items.get(id)?.title ?? 'A piece')
+  stampTrade('l' + l.id.slice(0, 8), at, 'Clear-Out', owner.neighborhood, [
+    { traderId: l.ownerId, counterpartId: l.takerId, gave: pieces, got: mine },
+    { traderId: l.takerId, counterpartId: l.ownerId, gave: mine, got: pieces },
+  ])
+}
+function stampDropLink(d: Drop, traderId: string, at: number) {
+  const out = d.edges.find((e) => e.fromId === traderId)
+  const inn = d.edges.find((e) => e.toId === traderId)
+  if (!out || !inn) return
+  stampTrade('d' + d.id.slice(0, 8) + traderId.slice(0, 4), at, d.type === 'sample-sale' ? 'Sample-Sale Drop' : 'Drop', d.neighborhood, [
+    { traderId, counterpartId: inn.fromId, gave: [state.items.get(out.itemId)?.title ?? 'A piece'], got: [state.items.get(inn.itemId)?.title ?? 'A piece'] },
+  ])
+}
+/** One-time: stamp trades that completed before stamps existed, from their real completion records and times. */
+function backfillStamps() {
+  if (state.meta.stampsBackfilled) return
+  const jobs: { at: number; run: () => void }[] = []
+  for (const o of state.offers.values()) if (o.status === 'accepted' && o.completedAt) jobs.push({ at: o.completedAt, run: () => stampOffer(o, o.completedAt!) })
+  for (const l of state.lots.values()) if (l.completedAt) jobs.push({ at: l.completedAt, run: () => stampLot(l, l.completedAt!) })
+  for (const d of state.drops.values()) for (const l of d.links ?? []) if (l.doneAt) jobs.push({ at: l.doneAt, run: () => stampDropLink(d, l.traderId, l.doneAt!) })
+  jobs.sort((a, b) => a.at - b.at).forEach((j) => j.run())
+  state.meta.stampsBackfilled = true
+  if (jobs.length) save()
+}
+
+const TIER_ORDER: ConsistencyTier[] = ['first-stamp', 'steady', 'regular', 'anchor']
+const TIER_NAME: Record<ConsistencyTier, string> = { 'first-stamp': 'First Stamp', steady: 'Steady Trader', regular: 'Regular', anchor: 'Floor Anchor' }
+const TIER_RULE: Record<ConsistencyTier, { trades: number; weeks: number; mode: 'any' | 'all'; text: string }> = {
+  'first-stamp': { trades: 1, weeks: 0, mode: 'all', text: '1 stamped trade' },
+  steady: { trades: 3, weeks: 2, mode: 'any', text: '3+ stamped trades or 2+ active weeks' },
+  regular: { trades: 6, weeks: 3, mode: 'all', text: '6+ stamped trades across 3+ active weeks' },
+  anchor: { trades: 12, weeks: 6, mode: 'all', text: '12+ stamped trades across 6+ active weeks' },
+}
+const TIER_PERKS: Record<ConsistencyTier, { name: string; detail: string; live: boolean }[]> = {
+  'first-stamp': [
+    { name: 'First Trade Deal stamp', detail: 'Permanent — your very first trade is stamped for good.', live: true },
+    { name: 'Consistency tracked', detail: 'Keep trading to unlock perks.', live: true },
+  ],
+  steady: [
+    { name: 'Priority Wanted Alerts', detail: 'Wanted Board posts that match your pieces are lifted to the top with a Priority tag.', live: true },
+    { name: 'Steady badge', detail: 'Shown by your name and avatar.', live: true },
+  ],
+  regular: [
+    { name: 'Early Drop Access', detail: 'An early entry window for Sample-Sale and scheduled Drops — rolling out.', live: false },
+    { name: 'Floor Spotlight badge', detail: 'Shown on your listings.', live: true },
+  ],
+  anchor: [
+    { name: 'VIP Drop Host Perks', detail: 'Perks when you host Drops — rolling out.', live: false },
+    { name: 'Top Consistency Badge', detail: 'Shown across the Floor, Drops and Trade Messages.', live: true },
+  ],
+}
+const NY_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' })
+function nyDay(ms: number) {
+  const [y, m, d] = NY_DATE.format(ms).split('-').map(Number)
+  return { y, m, d, days: Math.floor(Date.UTC(y, m - 1, d) / DAY_MS) }
+}
+/** ISO week index (weeks since the epoch, Monday-based) of a New York calendar day. */
+const weekIndexOf = (ms: number) => Math.floor((nyDay(ms).days + 3) / 7)
+const monthKeyOf = (ms: number) => { const x = nyDay(ms); return x.y * 12 + x.m }
+
+interface Consistency { total: number; weeks: number[]; months: number; tier: ConsistencyTier | null; activeWeeks: number }
+const consistencyCache = (gStamp.__evzCCache ??= new Map<string, Consistency>())
+function consistencyOf(traderId: string): Consistency {
+  const hit = consistencyCache.get(traderId)
+  if (hit) return hit
+  const list = stampsByTrader.get(traderId) ?? []
+  const weeks = [...new Set(list.map((x) => weekIndexOf(x.stampedAt)))].sort((a, b) => a - b)
+  const months = new Set(list.map((x) => monthKeyOf(x.stampedAt))).size
+  const total = list.length
+  let tier: ConsistencyTier | null = null
+  if (total >= 1) tier = 'first-stamp'
+  if (total >= 3 || weeks.length >= 2) tier = 'steady'
+  if (total >= 6 && weeks.length >= 3) tier = 'regular'
+  if (total >= 12 && weeks.length >= 6) tier = 'anchor'
+  const c = { total, weeks, months, tier, activeWeeks: weeks.length }
+  consistencyCache.set(traderId, c)
+  return c
+}
+function tierProgress(c: Consistency, tier: ConsistencyTier) {
+  const r = TIER_RULE[tier]
+  const needs = [{ label: 'Stamped trades', have: c.total, need: r.trades }]
+  if (r.weeks) needs.push({ label: 'Active weeks', have: c.activeWeeks, need: r.weeks })
+  const ratios = needs.map((n) => Math.min(1, n.have / n.need))
+  const pct = r.mode === 'any' ? Math.max(...ratios) : ratios.reduce((a, b) => a + b, 0) / ratios.length
+  return { needs, progress: Math.round(pct * 100) }
+}
+
+function consistencyView(traderId: string, now: number): ConsistencyView {
+  const c = consistencyOf(traderId)
+  const cur = weekIndexOf(now)
+  let best = 0
+  let run = 0
+  for (let i = 0; i < c.weeks.length; i++) {
+    run = i > 0 && c.weeks[i] === c.weeks[i - 1] + 1 ? run + 1 : 1
+    best = Math.max(best, run)
+  }
+  let current = 0
+  const lastW = c.weeks[c.weeks.length - 1]
+  if (lastW !== undefined && lastW >= cur - 1) {
+    current = 1
+    for (let i = c.weeks.length - 1; i > 0 && c.weeks[i] === c.weeks[i - 1] + 1; i--) current++
+  }
+  let stalled = 0
+  for (const d of state.drops.values()) {
+    for (const e of d.entries) if (e.traderId === traderId && e.status === 'stalled') stalled++
+    for (const r of d.record?.rolled ?? []) if (r.ownerId === traderId && /handoff did not finish/i.test(r.why)) stalled++
+  }
+  for (const o of state.offers.values()) if (o.stoopReopenedAt && (o.fromId === traderId || o.toId === traderId)) stalled++
+  const denom = c.total + stalled
+  const nextTier = TIER_ORDER[c.tier ? TIER_ORDER.indexOf(c.tier) + 1 : 0] ?? null
+  const prog = nextTier ? tierProgress(c, nextTier) : null
+  return {
+    message: 'Reward consistency — keep using Evenzo and perks unlock automatically.',
+    total: c.total,
+    activeWeeks: c.activeWeeks,
+    activeMonths: c.months,
+    currentStreak: current,
+    bestStreak: best,
+    clean: { completed: c.total, stalled, ratePct: denom ? Math.round((c.total / denom) * 100) : null },
+    tier: c.tier,
+    tierName: c.tier ? TIER_NAME[c.tier] : null,
+    ladder: TIER_ORDER.map((t) => ({ tier: t, name: TIER_NAME[t], rule: TIER_RULE[t].text, perks: TIER_PERKS[t], unlocked: !!c.tier && TIER_ORDER.indexOf(c.tier) >= TIER_ORDER.indexOf(t) })),
+    next: nextTier && prog ? { tier: nextTier, name: TIER_NAME[nextTier], rule: TIER_RULE[nextTier].text, progress: prog.progress, needs: prog.needs, mode: TIER_RULE[nextTier].mode, perks: TIER_PERKS[nextTier].map((p) => p.name) } : null,
+  }
+}
+
+function profileView(viewer: Trader, now: number, sum: (t: Trader) => TraderSummary): ProfileView {
+  const list = stampsByTrader.get(viewer.id) ?? []
+  const stamps: TradeStampView[] = [...list].reverse().map((x) => {
+    const other = state.traders.get(x.counterpartId)
+    return {
+      id: x.id,
+      code: x.code,
+      type: x.type,
+      stampedAt: x.stampedAt,
+      gave: x.gave,
+      got: x.got,
+      neighborhood: x.neighborhood,
+      counterpart: other ? sum(other) : null,
+      counterpartName: x.counterpartName,
+      first: list[0]?.id === x.id,
+    }
+  })
+  return { stamps, consistency: consistencyView(viewer.id, now) }
+}
+
+export function setAvatar(traderId: string, input: Record<string, unknown>) {
+  const t = state.traders.get(traderId)
+  if (!t) throw new FloorError('Join the floor first', 401)
+  if (input.useDigitalId === true) {
+    if (!t.verified) throw new FloorError('Verify your Digital ID Tag first', 409)
+    t.avatarPhotoId = null
+  } else {
+    const ph = takeFreshPhoto(traderId, input.photoId, 'avatar')
+    t.avatarPhotoId = ph.id
+  }
   save()
 }
 
@@ -562,6 +811,8 @@ function serialize() {
     clearouts: [...state.clearouts.values()],
     lots: [...state.lots.values()],
     drops: [...state.drops.values()],
+    stamps: [...state.stamps.values()],
+    meta: state.meta,
   }
 }
 export function ready() {
@@ -579,6 +830,11 @@ export function ready() {
     state.lots = new Map((data.lots ?? []).map((l) => [l.id, l]))
     state.drops = new Map(((data as { drops?: Drop[] }).drops ?? []).map((d) => [d.id, d]))
     state.feed = data.feed ?? []
+    const ext = data as { stamps?: TradeStamp[]; meta?: FloorState['meta'] }
+    state.stamps = new Map((ext.stamps ?? []).map((t) => [t.id, t]))
+    state.meta = ext.meta ?? { stampSeq: 0, stampsBackfilled: false }
+    rebuildStampIndex()
+    backfillStamps()
   })().catch((e) => {
     persistG.__evzLoaded = undefined
     throw e
@@ -1215,6 +1471,7 @@ function swapStep(offer: Offer, traderId: string, action: string, input: Record<
     b.completedTrades = (b.completedTrades ?? 0) + 1
     ;(fi.tradeHistory ??= []).push({ at: now, via: 'trade', from: a.name, to: b.name })
     ;(ti.tradeHistory ??= []).push({ at: now, via: 'trade', from: b.name, to: a.name })
+    stampOffer(offer, now)
     closeClearOutIfDone(fi.clearOutId)
     closeClearOutIfDone(ti.clearOutId)
   }
@@ -1367,7 +1624,15 @@ function computeMovers(now: number): NeighborhoodMover[] {
     .sort((a, b) => b.count - a.count)
 }
 
+function monogramOf(name: string) {
+  const w = name.trim().split(/\s+/).filter(Boolean)
+  const ini = (w.length > 1 ? w[0][0] + w[1][0] : (w[0] ?? '?').slice(0, 2)).toUpperCase()
+  return ini
+}
 function summarize(trader: Trader, now: number): TraderSummary {
+  const c = consistencyOf(trader.id)
+  const first = (stampsByTrader.get(trader.id) ?? [])[0]
+  const avatarId = trader.avatarPhotoId ?? trader.verified?.selfieId ?? null
   return {
     id: trader.id,
     name: trader.name,
@@ -1375,10 +1640,18 @@ function summarize(trader: Trader, now: number): TraderSummary {
     neighborhood: trader.neighborhood,
     tag: trader.tag,
     tagVerified: !!trader.verified,
+    idVerified: !!trader.verified,
     selfieId: trader.verified?.selfieId ?? null,
+    avatarPhotoId: avatarId,
+    avatarUrl: avatarId ? '/api/photos/' + avatarId : null,
+    customAvatar: !!trader.avatarPhotoId,
+    monogram: monogramOf(trader.name),
     online: now - trader.lastSeen <= ONLINE_WINDOW_MS,
     joinedAt: trader.joinedAt,
-    tradesCompleted: trader.completedTrades ?? 0,
+    tradesCompleted: c.total,
+    firstTradeAt: first?.stampedAt ?? null,
+    firstTradeStampId: first?.id ?? null,
+    consistencyTier: c.tier,
   }
 }
 
@@ -1582,6 +1855,7 @@ export function getFloor(viewerId: string | null): FloorPayload {
 
   return {
     me: viewer ? summarize(viewer, now) : null,
+    profile: viewer ? profileView(viewer, now, (t) => summarize(t, now)) : null,
     online,
     directory,
     myItems,
@@ -1620,10 +1894,13 @@ function wantedBoard(viewerId: string | null, now: number, tagFor: (i: Item, c?:
       mine: w.traderId === viewerId,
       matches: live.map((x) => ({ item: tagFor(x.item!), at: x.m.at, offered: x.m.offered })),
       firstLook: w.matches.some((m) => !!m.lookUntil && m.lookUntil > now && !m.offered),
+      priority: !!viewer && w.traderId !== viewer.id && priorityOn && [...state.items.values()].some((i) => i.ownerId === viewer.id && i.status === 'available' && !i.heldDropId && wantMatchesItem(w, i)),
     }
   }
+  const vt = viewer ? consistencyOf(viewer.id).tier : null
+  const priorityOn = vt !== null && TIER_ORDER.indexOf(vt) >= TIER_ORDER.indexOf('steady')
   const open = [...state.wants.values()].filter((w) => w.status === 'open').sort((a, b) => b.createdAt - a.createdAt)
-  const wants = open.map(view)
+  const wants = open.map(view).sort((a, b) => Number(b.priority) - Number(a.priority))
   const myWants = wants.filter((w) => w.mine)
   // Items I hold that someone else wants — seen before I ever think of tossing them.
   const wantedFromMe = viewerId
@@ -1960,6 +2237,7 @@ function finishEdge(d: Drop, edge: DropEdge, now: number) {
       link.doneAt = now
       const t = state.traders.get(tid)
       if (t) t.completedTrades = (t.completedTrades ?? 0) + 1
+      stampDropLink(d, tid, now)
     }
   }
   if (d.edges.every((e) => e.doneAt)) closeDrop(d, now, 'Every link in the chain completed.')
