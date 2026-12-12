@@ -115,8 +115,8 @@ export const CATEGORIES = [
       micro('hero-figures', 'DC & Marvel Action Figures & Figurines', 'dc marvel batman superman spider-man spiderman avengers action-figure action-figures figurine figurines marvel-legends statue'),
       micro('dolls', 'Barbie & American Girl Dolls', 'barbie american-girl doll dolls dollhouse cabbage-patch bratz monster-high'),
       micro('lego', 'LEGO & Building Sets', 'lego legos building-set building-blocks mega-bloks k-nex duplo lincoln-logs'),
-      micro('collectibles', 'Collectibles & Memorabilia', 'collectible collectibles memorabilia autograph autographed pin pins coin coins stamp stamps souvenir keepsake'),
-      micro('toys-figures', 'Vintage Toys & Action Figures', 'action-figure figure figures vintage-toy hot-wheels diecast lego-minifigure transformers gi-joe'),
+      micro('collectibles', 'Collectibles & Memorabilia', 'trading-cards collectible collectibles memorabilia autograph autographed pin pins coin coins stamp stamps souvenir keepsake'),
+      micro('toys-figures', 'Vintage Toys & Action Figures', 'action-figure figure figures vintage-toy hot-wheels diecast lego-minifigure transformers transformer gi-joe'),
       micro('sports-cards', 'Sports cards', 'baseball basketball football hockey soccer topps panini rookie'),
       micro('tcg', 'Trading card games', 'pokemon magic mtg yugioh yu-gi-oh lorcana tcg booster'),
       micro('graded', 'Graded slabs', 'psa bgs cgc graded slab'),
@@ -191,7 +191,7 @@ export const CATEGORIES = [
     name: 'Holiday & Seasonal Decor',
     search: 'party and seasonal store',
     micros: [
-      micro('hol-christmas', 'Christmas Trees & Decor', 'christmas xmas tree trees santa nativity stockings advent'),
+      micro('hol-christmas', 'Christmas Trees & Decor', 'holiday-decorations holiday-decoration holiday-decor christmas xmas tree trees santa nativity stockings advent'),
       micro('hol-halloween', 'Halloween Decor & Costumes', 'halloween pumpkin costume costumes spooky skeleton'),
       micro('hol-hanukkah', 'Hanukkah & Seasonal Decor', 'hanukkah menorah dreidel easter valentines thanksgiving diwali seasonal'),
       micro('hol-lights', 'String Lights & Wreaths', 'string-lights fairy-lights wreath wreaths garland lights'),
@@ -228,13 +228,13 @@ export const CATEGORIES = [
       micro('tablets', 'Tablets & iPads', 'tablet tablets ipad ipads galaxy-tab samsung-galaxy-tab samsung-tab'),
       micro('ipods', 'iPods & Portable Music Players', 'ipod ipods ipod-classic ipod-nano ipod-mini ipod-shuffle ipod-touch ipod-video walkman discman mp3 mp3-player zune portable-music-player'),
       micro('wearables', 'Wearables & Fitness Trackers', 'wearable wearables fitness-tracker activity-tracker smart-ring vr-headset'),
-      micro('computers', 'Laptops & Computers', 'laptop laptops macbook computer computers pc desktop chromebook  imac notebook'),
+      micro('computers', 'Laptops & Computers', 'laptop laptops macbook computer computers pc desktop chromebook  imac notebook-computer notebook-pc'),
       micro('pc-parts', 'PC Parts, GPUs, Hard Drives & Rebuilt PCs', 'gpu gpus graphics-card video-card nvidia geforce rtx gtx radeon amd ryzen intel cpu cpus ram motherboard hard-drive hard-drives hdd ssd nvme external-drive power-supply psu pc-case rebuilt rebuilt-pc custom custom-pc built-pc refurbished-pc'),
       micro('tvs', 'TVs & Monitors', 'tv tvs television televisions monitor monitors qled 4k smart-tv'),
-      micro('peripherals', 'Keyboards, Mice, Apple Pencils & Peripherals', 'keyboard keyboards mouse mice trackpad magic-mouse magic-keyboard magic-trackpad apple-pencil stylus surface-pen webcam webcams hub hubs usb-hub usb-c-hub docking-station dock mousepad gaming-mouse gaming-keyboard'),
+      micro('peripherals', 'Keyboards, Mice, Apple Pencils & Peripherals', 'keyboard keyboards mouse mice trackpad magic-mouse magic-keyboard laptop-mouse computer-mouse laptop-keyboard computer-keyboard magic-trackpad apple-pencil stylus surface-pen webcam webcams hub hubs usb-hub usb-c-hub docking-station dock mousepad gaming-mouse gaming-keyboard'),
       micro('gaming-headsets', 'Gaming & Classic Headsets (Wired & Wireless, Old & New)', 'gaming-headset gaming-headsets headset headsets turtle-beach astro razer-kraken hyperx-cloud steelseries chat-headset'),
       micro('headphones', 'Earphones, Earbuds & Headphones (Wired & Wireless)', 'headphones headphone earphone earphones earbud earbuds in-ear wired wireless bluetooth-earbuds airpods beats bose sony sennheiser jbl skullcandy jabra'),
-      micro('audio', 'Smart Speakers, Voice Assistants & Audio (Echo, Alexa, Google Nest, HomePod, Apple TV)', 'speaker speakers soundbar turntable record-player amp echo alexa smart-home google-home sonos smart-speaker echo-dot echo-show google-nest nest-hub nest-mini nest homepod homepod-mini apple-tv voice-assistant smart-display'),
+      micro('audio', 'Smart Speakers, Voice Assistants & Audio (Echo, Alexa, Google Nest, HomePod, Apple TV)', 'jbl-speaker bluetooth-speaker speaker speakers soundbar turntable record-player amp echo alexa smart-home google-home sonos smart-speaker echo-dot echo-show google-nest nest-hub nest-mini nest homepod homepod-mini apple-tv voice-assistant smart-display'),
       micro('chargers', 'Chargers, Outlet Plugs, Power Strips & Adapters', 'charger chargers cable cables power-bank powerbank adapter adapters usb usb-c lightning charging cord outlet-plug outlet-plugs plug plugs power-strip power-strips surge-protector extension-cord outlet-adapter travel-adapter wall-charger wall-plug charging-station phone-charger iphone-charger ipad-charger laptop-charger macbook-charger wireless-charger magsafe-charger'),
       micro('networking', 'Routers, Modems & Networking (Wi-Fi, Mesh, Switches)', 'router routers wifi wi-fi cable-modem modem modems mesh mesh-wifi network-switch ethernet-switch poe-switch access-point range-extender wifi-extender netgear linksys tp-link eero orbi ubiquiti ethernet ethernet-cable networking'),
       micro('gaming', 'Gaming PCs & gear', 'gaming-pc gaming-headset gaming-mouse gaming-keyboard'),
@@ -308,7 +308,7 @@ export const CATEGORIES = [
       micro('books', 'Books', 'book books novel hardcover paperback textbook cookbook'),
       micro('comics', 'Comics & Manga', 'comic comics book manga graphic-novel'),
       micro('magazines', 'Magazines & Zines', 'magazine magazines zine zines'),
-      micro('stationery', 'Pens, Stationery, Notepads & Office Supplies (Pens, Notebooks, Planners, Desk Organizers)', 'pen pens pencils marker markers notebook notebooks notepad notepads planner planners journal journals stationery sticky-notes post-it desk-organizer organizer binder binders stapler highlighter highlighters paper-clips envelope envelopes label-maker diary'),
+      micro('stationery', 'Pens, Stationery, Notepads & Office Supplies (Pens, Notebooks, Planners, Desk Organizers)', 'spiral-notebook notebook-paper pen pens pencils marker markers notebook notebooks notepad notepads planner planners journal journals stationery sticky-notes post-it desk-organizer organizer binder binders stapler highlighter highlighters paper-clips envelope envelopes label-maker diary'),
       micro('vinyl', 'Vinyl & records', ''),
       micro('games', 'Board games & puzzles', 'board-game boardgame puzzle chess catan'),
     ],
@@ -357,7 +357,7 @@ export const CATEGORIES = [
     search: 'pet supply store',
     micros: [
       micro('dog-bowls', 'Dog Bowls & Water Bowls', 'dog dogs puppy bowl bowls water-bowl feeder'),
-      micro('dog-containers', 'Food Containers & Storage', 'dog dogs puppy container containers storage bin dispenser'),
+      micro('dog-containers', 'Food Containers & Storage', 'dog dogs puppy container containers dog-storage-bin dog-bin dispenser'),
       micro('dog-food', 'Dog Food & Treats (Sealed)', 'dog dogs puppy food treats treat kibble chews'),
       micro('dog-toys', 'Unused & Clean Dog Toys', 'dog dogs puppy toy toys chew ball rope squeaky fetch'),
       micro('dog-clothes', 'Dog Clothes & Coats', 'dog dogs puppy clothes clothing coat coats sweater jacket raincoat hoodie costume'),
@@ -429,7 +429,7 @@ export const CATEGORIES = [
     name: 'Bedding, Bath & Linens',
     search: 'home goods store',
     micros: [
-      micro('bed-sheets', 'Brand-New Sheet Sets', 'sheet sheets sheet-set pillowcase pillowcases fitted'),
+      micro('bed-sheets', 'Brand-New Sheet Sets', 'bed-sheets bed-sheet sheet sheets sheet-set pillowcase pillowcases fitted'),
       micro('bed-comforters', 'Comforters & Duvets', 'comforter comforters duvet-insert quilt bedspread'),
       micro('bed-duvet-covers', 'Duvet Covers & Shams', 'duvet-cover cover covers sham shams'),
       micro('bed-blankets', 'Blankets & Throws', 'blanket blankets throw throws fleece afghan'),
@@ -448,7 +448,7 @@ export const CATEGORIES = [
       micro('jw-watches', 'Luxury, Automatic & Quartz Watches', 'watch watches wristwatch rolex omega seiko casio citizen tissot timex hamilton tag-heuer automatic quartz chronograph luxury-watch'),
       micro('jw-apple', 'Apple Watches (All Series, SE & Ultra)', 'apple apple-watch apple-watches iwatch series ultra'),
       micro('jw-android', 'Android & Fitness Smartwatches (Samsung, Pixel, Garmin, Fitbit)', 'smartwatch smartwatches samsung galaxy galaxy-watch pixel pixel-watch garmin fitbit wear-os android-watch amazfit huawei'),
-      micro('jw-eyewear', 'Sunglasses & Eyewear', 'sunglasses sunglass glasses eyewear eyeglasses spectacles blue-light ray-ban oakley glasses-case designer-sunglasses'),
+      micro('jw-eyewear', 'Sunglasses & Eyewear', 'reading-glasses reading-glass sunglasses sunglass glasses eyewear eyeglasses spectacles blue-light ray-ban oakley glasses-case designer-sunglasses'),
       micro('jw-bands', 'Watch Bands & Accessories', 'apple-watch-band watch-band watch-bands band bands strap straps watch-strap watch-accessories watch-winder watch-box'),
     ],
   },
@@ -459,8 +459,8 @@ export const CATEGORIES = [
     micros: [
       micro('med-mobility', 'Mobility & Home Care Equipment (Wheelchairs, Walkers, Crutches, Canes, Shower Chairs)', 'shower wheelchair wheelchairs walker walkers rollator crutches crutch cane canes shower-chair commode transfer-bench mobility-scooter hospital-bed'),
       micro('med-braces', 'Braces & Orthopedic Supports', 'brace braces orthopedic support splint knee-brace ankle-brace compression sling'),
-      micro('med-monitors', 'Health Monitors & Devices (Blood Pressure Monitors, Thermometers, Pulse Oximeters)', 'blood-pressure thermometer thermometers pulse-oximeter oximeter glucometer nebulizer cpap monitor stethoscope'),
-      micro('med-supplies', 'Unused & Factory-Sealed Hospital/First-Aid Supplies (Sterile Gauze, Gloves, Bandages, Care Kits)', 'gauze gloves bandage bandages band-aid first-aid care-kit sterile masks wipes'),
+      micro('med-monitors', 'Health Monitors & Devices (Blood Pressure Monitors, Thermometers, Pulse Oximeters)', 'heart-monitor heart-monitors blood-pressure thermometer thermometers pulse-oximeter oximeter glucometer nebulizer cpap monitor stethoscope'),
+      micro('med-supplies', 'Unused & Factory-Sealed Hospital/First-Aid Supplies (Sterile Gauze, Gloves, Bandages, Care Kits)', 'medical-supplies medical-supply medical-gloves gauze gloves bandage bandages band-aid first-aid care-kit sterile masks wipes'),
     ],
   },
   {
@@ -492,7 +492,7 @@ export const CATEGORIES = [
     name: 'Home Improvement, Tools & Hardware',
     search: 'hardware store',
     micros: [
-      micro('hi-power', 'Power Tools & Drills', 'drill drills power-tool power-tools saw circular-saw jigsaw sander grinder impact-driver dewalt makita milwaukee ryobi bosch nailer'),
+      micro('hi-power', 'Power Tools & Drills', 'angle-grinder angle-grinders bench-grinder drill drills power-tool power-tools saw circular-saw jigsaw sander grinder impact-driver dewalt makita milwaukee ryobi bosch nailer'),
       micro('hi-hand', 'Hand Tools & Tool Sets', 'hammer hammers wrench wrenches screwdriver screwdrivers pliers tool-set tool-kit socket-set chisel hand-tools'),
       micro('hi-paint', 'Paint & Painting Supplies (Unopened/Fresh Paint, Rollers, Brushes, Tape)', 'paint-can paint-roller paint-rollers roller rollers painters-tape primer stain caulk paint-tray drop-cloth interior-paint exterior-paint wall-paint house-paint latex gallon'),
       micro('hi-hardware', 'Hardware, Fixtures & Lighting', 'hardware screws bolts nails hinge hinges faucet faucets fixture fixtures knob knobs doorknob light-fixture ceiling-fan'),
@@ -510,7 +510,7 @@ export const CATEGORIES = [
       micro('marine-lines', 'Lines, Ropes & Cleats', 'dock-line mooring-line rope ropes cleat cleats sheet-line anchor-line'),
       micro('marine-safety', 'Life Jackets (PFDs) & Safety Gear', 'life life-jacket life-jackets jacket lifejacket pfd pfds life-vest flare flares tether throwable safety-gear'),
       micro('marine-electronics', 'Marine Electronics & Navigation', 'marine-radio vhf gps chartplotter fishfinder depth-sounder compass autopilot navigation marine-electronics'),
-      micro('marine-anchors', 'Anchors, Fenders & Dock Gear', 'anchor anchors fender fenders dock boat-hook bumper dock-gear'),
+      micro('marine-anchors', 'Anchors, Fenders & Dock Gear', 'anchor anchors boat-fender boat-fenders fender fenders dock boat-hook bumper dock-gear'),
       micro('marine-paddle', 'Kayaks, Paddleboards & Water Gear', 'kayak kayaks paddleboard paddleboards sup paddle paddles canoe wetsuit water-gear'),
       micro('marine-hardware', 'Foul-Weather Gear & Boat Hardware', 'foul-weather jacket oilskins sailing-jacket boat-hardware stanchion bilge-pump hatch marine-hardware'),
     ],
@@ -536,7 +536,7 @@ export const CATEGORIES = [
       micro('sports-gear', 'Sports & outdoors (older listings)', ''),
       micro('instruments', 'Instruments (older listings)', 'guitar bass piano keyboard-synth drum drums violin ukulele'),
       micro('kids', 'Kids & toys', 'toy toys kids'),
-      micro('household', 'Everyday Household Items (Anything Usable Around the House)', 'vacuum broom mop iron fan heater humidifier curtains curtain basket hamper laundry rug-pad organizer dustpan bucket hanger hangers ironing-board drying-rack clothes-rack storage-bin storage-bins trash-can garbage-can vase vases picture-frame picture-frames clock clocks umbrella umbrellas flashlight flashlights light-bulb light-bulbs doormat welcome-mat air-purifier cleaning-supplies sponges squeegee plunger rug rugs mirror'),
+      micro('household', 'Everyday Household Items (Anything Usable Around the House)', 'vacuum broom mop iron fan heater humidifier curtains curtain basket hamper laundry rug-pad organizer dustpan bucket hanger hangers ironing-board drying-rack clothes-rack storage-bin storage-bins storage-container storage-containers food-storage trash-can garbage-can vase vases picture-frame picture-frames clock clocks umbrella umbrellas flashlight flashlights light-bulb light-bulbs doormat welcome-mat air-purifier cleaning-supplies sponges squeegee plunger rug rugs mirror'),
       micro('rare-finds', 'Rare & Unusual Finds', 'rare antique vintage unusual one-of-a-kind relic curio curiosity'),
       micro('everything-else', 'Everything else', ''),
     ],
@@ -553,6 +553,10 @@ export function getMicro(id: string) {
   }
   return undefined
 }
+
+const PERIPHERAL_WORDS = new Set(['mouse', 'mice', 'keyboard', 'keyboards', 'trackpad', 'stylus'])
+const COMPUTER_WORDS = new Set(['laptop', 'laptops', 'computer', 'computers', 'macbook', 'pc', 'desktop', 'chromebook', 'imac'])
+const CASE_WORDS = new Set(['case', 'cases', 'sleeve', 'sleeves', 'bag', 'bags', 'cover', 'skin', 'stand'])
 
 const HOSPITALITY_KINDS: Record<string, CategoryId> = {
   bar: 'restaurant-bar',
@@ -598,6 +602,8 @@ export function classifyItem(title: string, kind?: string, hint?: string, microH
         if (near >= 0) { used.add(near); score += 1 }
       }
       if (score === 0) continue
+      // A mouse or keyboard "for" a laptop/computer is a peripheral, not the computer itself (unless it is a case, sleeve or bag).
+      if (m.id === 'peripherals' && words.some((x) => PERIPHERAL_WORDS.has(x)) && words.some((x) => COMPUTER_WORDS.has(x)) && !words.some((x) => CASE_WORDS.has(x))) score += 2
       if (hint === c.id) score += 1
       if (kind && HOSPITALITY_KINDS[kind] === c.id) score += 1
       if (!best || score > best.score) best = { category: c.id, micro: m.id as MicroId, score }
