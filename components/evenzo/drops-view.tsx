@@ -1,6 +1,7 @@
 'use client'
 
 import { TraderItemsDropdown } from './trader-items-dropdown'
+import { SampleSaleMessenger } from './sample-sale-message'
 import { BrandField } from './brand-field'
 import { ValueGuideStrip, useValueRef } from './value-guide-strip'
 import { useState } from 'react'
@@ -75,6 +76,7 @@ export function DropsView({
             : floor.dropStats.closed + ' drop' + (floor.dropStats.closed === 1 ? '' : 's') + ' closed · ' + floor.dropStats.piecesMoved + ' pieces moved'}
         </p>
       </section>
+      <SampleSaleMessenger floor={floor} onChange={onChange} onNeedJoin={onNeedJoin} onNeedVerify={onNeedVerify} />
 
       <div className="flex flex-col gap-3 px-4">
         {hostButton('Schedule a Drop or Sample-Sale Drop')}

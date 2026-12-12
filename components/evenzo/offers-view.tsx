@@ -17,6 +17,7 @@ import { LotCard } from './clearout-view'
 import { DecisionHint, TradeReadCard } from './trade-read'
 import { UpForTrade } from './up-for-trade'
 import { MyQueueCard } from './queue-view'
+import { ActiveTradesTracker, TradeTracker } from './trade-tracker'
 import { SafeHandoffCard } from './safe-handoff-card'
 import { bandLabel, bandOf, gapPctOf, sideOf, tradeRead } from '@/lib/traderead'
 import type { ItemTag } from '@/lib/types'
@@ -42,6 +43,7 @@ export function OffersView({ floor, onChange, onMessage }: { floor: FloorPayload
         <UpForTrade floor={floor} onMessage={onMessage} />
       </div>
       <MyQueueCard />
+      <div className="px-4"><ActiveTradesTracker /></div>
       <section className="flex flex-col gap-3">
         <SectionTitle>Open · {open.length + openLots.length}</SectionTitle>
         {openLots.length > 0 && (
@@ -179,6 +181,9 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
         </div>
       </div>
 
+      <ValueTally offer={offer} />
+      {offer.status !== 'declined' && <TradeTracker offer={offer} />}
+
       <p className="text-sm text-muted-foreground">
         Meet <span className="text-foreground">{meetLabel(offer.meetAt)}</span> · {offer.lastActorIsMe ? 'You' : offer.counterpart.name}{' '}
         {LAST[offer.lastAction]} {timeAgo(offer.updatedAt, floor.serverTime)}
@@ -308,9 +313,13 @@ function SwapPanel({ offer, busy, act }: { offer: OfferView; busy: boolean; act:
         {mine ? (
           <p className="text-sm text-muted-foreground">
             Handoff photo sent · matches your listing photo <span className="font-mono text-value">{mine.score}%</span> ·{' '}
-            {mine.confirmed ? <span className="text-live">{offer.counterpart.name} confirmed it</span> : `waiting on ${offer.counterpart.name} to confirm`}
+            {mine.score < 60 && !mine.confirmed ? <span className="text-offer">does not match your Digital Product Tag — trade blocked until a matching photo</span> : mine.confirmed ? <span className="text-live">{offer.counterpart.name} confirmed it</span> : `waiting on ${offer.counterpart.name} to confirm`}
           </p>
-        ) : (
+        ) : null}
+        {mine && mine.score < 60 && !mine.confirmed && (
+          <CameraCapture purpose="swap" label="Retake the handoff photo of your item" onCaptured={(photoId) => void act({ action: 'swap_photo', itemId: offer.myItem.id, photoId })} />
+        )}
+        {mine ? null : (
           <CameraCapture purpose="swap" label="Take the handoff photo of your item" onCaptured={(photoId) => void act({ action: 'swap_photo', itemId: offer.myItem.id, photoId })} />
         )}
       </div>
@@ -338,9 +347,13 @@ function SwapPanel({ offer, busy, act }: { offer: OfferView; busy: boolean; act:
               Photo match <span className="font-mono text-value">{theirs.score}%</span>
               {low ? ' — low. Look at the piece in front of you before confirming.' : ' — looks like the same piece.'}
             </p>
-            <button type="button" disabled={busy} onClick={() => void act({ action: 'swap_confirm', itemId: offer.theirItem.id, override: !!low })} className="min-h-12 rounded-lg bg-live font-semibold text-live-foreground disabled:opacity-50">
-              {low ? 'I checked — it is the same item' : 'It matches — complete my side'}
-            </button>
+            {low ? (
+              <p role="alert" data-testid="tag-mismatch" className="rounded-lg border border-offer/60 bg-offer/10 p-3 text-sm font-semibold text-offer">Trade blocked — this handoff photo does not match the Digital Product Tag ({theirs.score}%, needs 60%). Ask {offer.counterpart.name} for a fresh photo of the right piece, or call off the swap.</p>
+            ) : (
+              <button type="button" disabled={busy} data-testid="swap-confirm" onClick={() => void act({ action: 'swap_confirm', itemId: offer.theirItem.id })} className="min-h-12 rounded-lg bg-live font-semibold text-live-foreground disabled:opacity-50">
+                It matches its Digital Product Tag — complete my side
+              </button>
+            )}
           </>
         )}
       </div>
@@ -348,5 +361,18 @@ function SwapPanel({ offer, busy, act }: { offer: OfferView; busy: boolean; act:
         Not the item — call off the swap
       </button>
     </div>
+  )
+}
+
+/** Beck & Becka's value tally — the same read for both traders on every offer and counter. */
+function ValueTally({ offer }: { offer: OfferView }) {
+  const gap = gapPctOf(offer.myItem.valueRef, offer.theirItem.valueRef)
+  const band = bandOf(gap)
+  return (
+    <section data-testid="value-tally" aria-label="Beck and Becka value tally" className="flex flex-col gap-1 rounded-lg border border-value/40 bg-value/5 p-3 text-sm">
+      <p className="text-xs font-semibold uppercase tracking-widest text-value">Beck &amp; Becka value tally · both traders see this</p>
+      <p>You give ref <span className="font-mono text-value">{offer.myItem.valueRef}</span> · you get ref <span className="font-mono text-value">{offer.theirItem.valueRef}</span> · {gap}% apart — <span className="font-semibold">{bandLabel(band)}</span></p>
+      <p className="text-soft">{band === 'wide' ? 'Beck: this does not balance yet — counter with a closer item or a different time.' : 'Beck: these balance in trade value. Becka: refs are for tallying only — no money, ever.'}</p>
+    </section>
   )
 }

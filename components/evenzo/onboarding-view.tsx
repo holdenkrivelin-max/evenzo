@@ -150,15 +150,15 @@ function Welcome({ signedIn, go, onClose }: { signedIn: boolean; go: (m: Onboard
       <div className="flex flex-col gap-3 short:col-start-2 short:row-span-2 short:row-start-1">
         {!signedIn && (
           <>
-            <button type="button" onClick={() => go('signup')} data-testid="onb-signup" className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-offer text-base font-bold text-offer-foreground shadow-lg">
+            <button type="button" onClick={() => go('signup')} data-testid="onb-signup" className="evz-cta-offer flex min-h-14 items-center justify-center gap-2 rounded-xl bg-offer text-base font-bold text-offer-foreground shadow-lg">
               <UserPlus className="size-5" aria-hidden="true" /> Sign Up
             </button>
-            <button type="button" onClick={() => go('signin')} data-testid="onb-signin" className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-live bg-live/10 text-base font-bold text-live">
+            <button type="button" onClick={() => go('signin')} data-testid="onb-signin" className="evz-cta-live flex min-h-14 items-center justify-center gap-2 rounded-xl text-base font-bold">
               <LogIn className="size-5" aria-hidden="true" /> Sign In
             </button>
           </>
         )}
-        <button type="button" onClick={() => go('tour')} data-testid="onb-tour" className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-value text-base font-bold text-value-foreground shadow-lg">
+        <button type="button" onClick={() => go('tour')} data-testid="onb-tour" className="evz-cta-value flex min-h-14 items-center justify-center gap-2 rounded-xl bg-value text-base font-bold text-value-foreground shadow-lg">
           <Compass className="size-5" aria-hidden="true" /> Tour the Evenzo Trading Floor
         </button>
         <button type="button" onClick={onClose} className="min-h-11 text-sm text-soft underline">
@@ -228,10 +228,10 @@ function Tour({ step, setStep, go, signedIn, onClose }: { step: number; setStep:
         <div className="flex flex-col gap-2" data-testid="tour-finish">
           {!signedIn && (
             <>
-              <button type="button" onClick={() => go('signup')} className="flex min-h-13 items-center justify-center gap-2 rounded-xl bg-offer text-base font-bold text-offer-foreground">
+              <button type="button" onClick={() => go('signup')} data-testid="tour-signup" className="evz-cta-offer flex min-h-13 items-center justify-center gap-2 rounded-xl bg-offer text-base font-bold text-offer-foreground">
                 <UserPlus className="size-5" aria-hidden="true" /> Sign Up Now
               </button>
-              <button type="button" onClick={() => go('signin')} className="flex min-h-13 items-center justify-center gap-2 rounded-xl border-2 border-live bg-live/10 text-base font-bold text-live">
+              <button type="button" onClick={() => go('signin')} data-testid="tour-signin" className="evz-cta-live flex min-h-13 items-center justify-center gap-2 rounded-xl text-base font-bold">
                 <LogIn className="size-5" aria-hidden="true" /> Sign In
               </button>
             </>
@@ -273,7 +273,7 @@ function SignUp({ onAuthed, go }: { onAuthed: () => void; go: (m: OnboardingMode
       </div>
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <Field label="Your name or handle">
-          <input name="name" required minLength={2} maxLength={30} autoComplete="nickname" placeholder="Maya" className={inputClass} />
+          <input name="name" required minLength={2} maxLength={30} autoComplete="nickname" autoCapitalize="words" spellCheck={false} data-testid="signup-name" placeholder="Maya" className={inputClass} />
         </Field>
         <Field label="Neighborhood (NYC or Long Island)">
           <select name="neighborhood" defaultValue="kips-bay" className={inputClass}>
@@ -282,7 +282,7 @@ function SignUp({ onAuthed, go }: { onAuthed: () => void; go: (m: OnboardingMode
         </Field>
         <AccountFields />
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <button type="submit" disabled={pending} className="min-h-13 rounded-xl bg-offer text-base font-bold text-offer-foreground disabled:opacity-50">
+        <button type="submit" disabled={pending} data-testid="signup-submit" className="evz-cta-offer min-h-13 rounded-xl bg-offer text-base font-bold text-offer-foreground disabled:opacity-50">
           {pending ? 'Creating your Tag…' : 'Create my Digital ID Tag'}
         </button>
       </form>
@@ -359,14 +359,14 @@ function SignIn({ onAuthed, go }: { onAuthed: () => void; go: (m: OnboardingMode
       {needsPasskey ? (
         <div className="flex flex-col gap-3 rounded-2xl border border-live/40 bg-live/5 p-4" data-testid="signin-passkey-needed">
           <p className="text-sm">Welcome back, <span className="font-semibold">{needsPasskey.name}</span>. This account is verified, so confirm it is you with the passkey on your device.</p>
-          <button type="button" disabled={pending !== null} onClick={() => passkey('?handle=' + encodeURIComponent(needsPasskey.handle))} className="flex min-h-13 items-center justify-center gap-2 rounded-xl bg-live text-base font-bold text-live-foreground disabled:opacity-50">
+          <button type="button" disabled={pending !== null} onClick={() => passkey('?handle=' + encodeURIComponent(needsPasskey.handle))} className="evz-cta-live flex min-h-13 items-center justify-center gap-2 rounded-xl bg-live text-base font-bold text-live-foreground disabled:opacity-50">
             <Fingerprint className="size-5" aria-hidden="true" /> {pending === 'passkey' ? 'Checking…' : 'Confirm with my passkey'}
           </button>
           <button type="button" onClick={() => { setNeedsPasskey(null); setError(null) }} className="min-h-11 text-sm text-soft underline">Use a different name or Tag</button>
         </div>
       ) : (
         <>
-          <button type="button" disabled={pending !== null} onClick={() => passkey('')} data-testid="signin-passkey" className="flex min-h-13 items-center justify-center gap-2 rounded-xl bg-live text-base font-bold text-live-foreground disabled:opacity-50">
+          <button type="button" disabled={pending !== null} onClick={() => passkey('')} data-testid="signin-passkey" className="evz-cta-live flex min-h-13 items-center justify-center gap-2 rounded-xl bg-live text-base font-bold text-live-foreground disabled:opacity-50">
             <Fingerprint className="size-5" aria-hidden="true" /> {pending === 'passkey' ? 'Checking…' : 'Sign in with my device passkey'}
           </button>
           <div className="flex items-center gap-3 text-sm uppercase tracking-widest text-soft"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
@@ -374,7 +374,7 @@ function SignIn({ onAuthed, go }: { onAuthed: () => void; go: (m: OnboardingMode
             <Field label="Your trader name or Digital Tag">
               <input name="handle" required maxLength={40} autoComplete="username" placeholder="Maya or EVZ-XXXX-XXXX" className={inputClass} />
             </Field>
-            <button type="submit" disabled={pending !== null} className="min-h-13 rounded-xl border-2 border-live bg-live/10 text-base font-bold text-live disabled:opacity-50">
+            <button type="submit" disabled={pending !== null} data-testid="signin-submit" className="evz-cta-live min-h-13 rounded-xl text-base font-bold">
               {pending === 'handle' ? 'Looking up your account…' : 'Sign In'}
             </button>
           </form>

@@ -145,6 +145,8 @@ export interface ItemTag {
   status: 'available' | 'traded'
   photoId: string | null
   photoAt: number | null
+  /** Digital Product Tag verification state, shown plainly on every item's Tag. */
+  tagVerification?: { verified: boolean; label: string }
   owner: TraderSummary
   stat: CategoryStat
   offersReceived: number

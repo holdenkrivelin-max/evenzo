@@ -106,3 +106,22 @@
     animation: none;
   }
 }
+
+/* Primary calls to action: explicit, unlayered hex colors so labels stay legible on every browser, forced-color mode and theme. */
+.evz-cta-offer,
+.evz-cta-live,
+.evz-cta-value {
+  -webkit-appearance: none;
+  appearance: none;
+  forced-color-adjust: none;
+  color: #0b1226 !important;
+  -webkit-text-fill-color: #0b1226;
+  text-shadow: none;
+  opacity: 1;
+}
+.evz-cta-offer { background-color: #ff6a52 !important; border: 2px solid #ff6a52 !important; }
+.evz-cta-live { background-color: #10c79a !important; border: 2px solid #10c79a !important; }
+.evz-cta-value { background-color: #ffc53d !important; border: 2px solid #ffc53d !important; }
+.evz-cta-offer:disabled,
+.evz-cta-live:disabled,
+.evz-cta-value:disabled { opacity: 0.6; }

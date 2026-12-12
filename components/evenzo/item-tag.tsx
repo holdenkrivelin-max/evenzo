@@ -55,6 +55,9 @@ export function ItemTagCard({
           </p>
           <h3 className="text-pretty text-base font-semibold leading-snug">{item.title}</h3>
           {item.brand && <p><span data-testid="brand-pill" className="inline-flex max-w-full items-center truncate rounded-full border border-value/40 bg-value/10 px-2.5 py-1 text-xs font-medium text-value">{item.brand}</span></p>}
+          <p data-testid="tag-verification" data-verified={item.tagVerification?.verified ? '1' : '0'} className={item.tagVerification?.verified ? 'inline-flex w-fit max-w-full items-center gap-1 rounded-full border border-live/50 bg-live/10 px-2.5 py-1 text-xs font-semibold text-live' : 'inline-flex w-fit max-w-full items-center gap-1 rounded-full border border-offer/50 bg-offer/10 px-2.5 py-1 text-xs font-semibold text-offer'}>
+            <BadgeCheck className="size-3.5 shrink-0" aria-hidden="true" /> Digital Product Tag · {item.tagVerification?.label ?? 'Verification pending'}
+          </p>
           <p className="text-xs text-muted-foreground">
             {item.condition} · value ref <span className="font-mono text-value">{item.valueRef}</span>
           </p>

@@ -32,7 +32,7 @@ export function JoinSheet({ open, onClose, onJoined }: { open: boolean; onClose:
         }}
       >
         <Field label="Your trader name">
-          <input name="name" required maxLength={30} autoComplete="nickname" placeholder="Maya" className={inputClass} />
+          <input name="name" required maxLength={30} autoComplete="nickname" autoCapitalize="words" spellCheck={false} placeholder="Maya" className={inputClass} />
         </Field>
         <p className="text-xs leading-relaxed text-muted-foreground">Evenzo is live across New York City (all 5 boroughs) and Long Island (Nassau & Suffolk). We started in Kips Bay, and every neighborhood trades together.</p>
         <Field label="Neighborhood">
@@ -42,7 +42,7 @@ export function JoinSheet({ open, onClose, onJoined }: { open: boolean; onClose:
         </Field>
         <AccountFields />
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <button type="submit" disabled={pending} className="min-h-12 rounded-lg bg-live font-semibold text-live-foreground disabled:opacity-50">
+        <button type="submit" disabled={pending} className="evz-cta-live min-h-12 rounded-lg bg-live font-semibold text-live-foreground disabled:opacity-50">
           {pending ? 'Joining…' : 'Go live'}
         </button>
       </form>

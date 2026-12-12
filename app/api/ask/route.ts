@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { CATEGORIES, classifyItem, getCategory, getMicro, getNeighborhood, type CategoryId, type MicroId } from '@/lib/catalog'
-import { getFloor, pairsFor } from '@/lib/store'
+import { getFloor, pairsFor, ready } from '@/lib/store'
 import type { FloorPayload, ItemTag } from '@/lib/types'
 import { currentTraderId, errorResponse, readJson } from '@/lib/session'
 import { tradeExperts } from '@/lib/experts'
@@ -171,6 +171,7 @@ function answer(floor: FloorPayload, q: string) {
 
 export async function POST(req: Request) {
   try {
+    await ready()
     const viewerId = await currentTraderId()
     const body = await readJson(req)
     // Trade Experts: structured search (item, category, micro, brand, size, weight, description, area).

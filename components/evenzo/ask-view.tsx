@@ -180,6 +180,68 @@ export function AskView({
         </div>
       </div>
 
+      <p className="px-4 text-sm font-semibold text-live">Ask Beck anything · reads the live floor</p>
+      <form
+        data-testid="beck-ask"
+        className="flex gap-2 px-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          ask(question)
+        }}
+      >
+        <label className="flex-1">
+          <span className="sr-only">Ask Beck a question</span>
+          <input
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && e.nativeEvent.isComposing) e.preventDefault()
+            }}
+            maxLength={300}
+            placeholder="Ask Beck — e.g. what is a PS5 worth?" data-testid="beck-ask-input"
+            className={inputClass}
+          />
+        </label>
+        <button type="submit" disabled={pending || !question.trim()} aria-label="Ask" data-testid="beck-ask-submit" className="evz-cta-live flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-bold">
+          <SendHorizontal className="size-5" aria-hidden="true" /> Ask
+        </button>
+      </form>
+
+      {turns.length === 0 && (
+        <div className="flex flex-wrap gap-2 px-4">
+          {PROMPTS.map((p) => (
+            <button key={p} type="button" onClick={() => ask(p)} className="min-h-11 rounded-full border border-border px-4 text-left text-sm text-muted-foreground">
+              {p}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <ol className="flex flex-col gap-4" aria-live="polite">
+        {turns.map((t, i) => (
+          <li key={turns.length - i} className="flex flex-col gap-3">
+            <p className="px-4 text-sm font-medium">{t.q}</p>
+            {(t.valueGuide ?? t.result?.guide) && <GuideCard g={(t.valueGuide ?? t.result?.guide) as GuideSummary} condition={t.result?.query.condition} />}
+            {t.result && t.a ? <p data-testid="ask-answer" className="mx-4 whitespace-pre-line rounded-xl border border-live/30 bg-card p-4 text-sm leading-relaxed text-foreground">{t.a}</p> : null}
+            {t.result ? (
+              <>
+                {t.knowledge && <p data-testid="beck-knowledge" className="mx-4 rounded-xl border border-value/30 bg-value/5 p-3 text-sm text-foreground">{t.knowledge}</p>}
+                <ExpertResult result={t.result} expert={t.expert} onOffer={onOffer} canOffer={canOffer} busyId={busyId} onOpenSearch={onOpenSearch} onOpenDrops={onOpenDrops} />
+              </>
+            ) : (
+              <p data-testid={t.a === null ? 'ask-pending' : 'ask-answer'} className={cn('mx-4 whitespace-pre-line rounded-xl bg-card p-4 text-sm leading-relaxed', t.error ? 'text-destructive' : 'text-foreground')}>
+                {t.a ?? 'Reading the floor…'}
+              </p>
+            )}
+            {t.read && (
+              <div className="px-4">
+                <TradeReadCard read={t.read} />
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+
       <section id="expert-panel" role="tabpanel" aria-labelledby={isBeck ? 'tab-beck' : 'tab-becka'} className={cn('mx-4 rounded-xl border bg-card', isBeck ? 'border-live/40' : 'border-value/40')}>
         <p className="px-4 pt-3 text-sm font-semibold">{isBeck ? 'Search with Beck' : 'Search with Becka'}</p>
         <form
@@ -278,64 +340,6 @@ export function AskView({
         </form>
       </section>
 
-      <form
-        className="flex gap-2 px-4"
-        onSubmit={(e) => {
-          e.preventDefault()
-          ask(question)
-        }}
-      >
-        <label className="flex-1">
-          <span className="sr-only">Your question</span>
-          <input
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.nativeEvent.isComposing || e.keyCode === 229)) e.preventDefault()
-            }}
-            maxLength={300}
-            placeholder="Quick question — item or category"
-            className={inputClass}
-          />
-        </label>
-        <button type="submit" disabled={pending || !question.trim()} aria-label="Ask" className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground disabled:opacity-50">
-          <SendHorizontal className="size-5" aria-hidden="true" />
-        </button>
-      </form>
-
-      {turns.length === 0 && (
-        <div className="flex flex-wrap gap-2 px-4">
-          {PROMPTS.map((p) => (
-            <button key={p} type="button" onClick={() => ask(p)} className="min-h-11 rounded-full border border-border px-4 text-left text-sm text-muted-foreground">
-              {p}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <ol className="flex flex-col gap-4" aria-live="polite">
-        {turns.map((t, i) => (
-          <li key={turns.length - i} className="flex flex-col gap-3">
-            <p className="px-4 text-sm font-medium">{t.q}</p>
-            {(t.valueGuide ?? t.result?.guide) && <GuideCard g={(t.valueGuide ?? t.result?.guide) as GuideSummary} condition={t.result?.query.condition} />}
-            {t.result ? (
-              <>
-                {t.knowledge && <p data-testid="beck-knowledge" className="mx-4 rounded-xl border border-value/30 bg-value/5 p-3 text-sm text-foreground">{t.knowledge}</p>}
-                <ExpertResult result={t.result} expert={t.expert} onOffer={onOffer} canOffer={canOffer} busyId={busyId} onOpenSearch={onOpenSearch} onOpenDrops={onOpenDrops} />
-              </>
-            ) : (
-              <p className={cn('mx-4 whitespace-pre-line rounded-xl bg-card p-4 text-sm leading-relaxed', t.error ? 'text-destructive' : 'text-muted-foreground')}>
-                {t.a ?? 'Reading the floor…'}
-              </p>
-            )}
-            {t.read && (
-              <div className="px-4">
-                <TradeReadCard read={t.read} />
-              </div>
-            )}
-          </li>
-        ))}
-      </ol>
 
       {onOpenPlaces && <TradingPlacesFloorCard onOpen={onOpenPlaces} />}
 

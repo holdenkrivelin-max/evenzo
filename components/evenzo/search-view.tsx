@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { CATEGORIES, classifyItem, getCategory, getMicro, getNeighborhood, type CategoryId, type MicroId } from '@/lib/catalog'
 import { AreaOptions } from './area-options'
@@ -14,6 +14,7 @@ import { useAskExperts } from './ask-context'
 import { TradingPlacesGuide } from './trading-places-guide'
 import { ItemTagCard } from './item-tag'
 import { ShareButton } from './share'
+import { CoverageMap } from './coverage-map'
 
 export interface Filter {
   category: CategoryId | null
@@ -50,7 +51,20 @@ export function SearchView({
 
   const guess = useMemo(() => (query.trim() ? classifyItem(query) : null), [query])
   const brandMatches = useMemo(() => (query.trim() ? brandCategories(query).slice(0, 2) : []), [query])
-  const readMicro = filter.micro ?? (guess?.matched ? guess.micro : null)
+  // A fresh search term reads against the item's REAL category: a carried-over category filter is reset when a new term starts.
+  const pickedForQuery = useRef(false)
+  const [carried, setCarried] = useState<Filter | null>(null)
+  const onType = (v: string) => {
+    if (!v.trim()) { pickedForQuery.current = false; setCarried(null) }
+    else if (!pickedForQuery.current && (filter.category || filter.micro)) {
+      const g = classifyItem(v)
+      if (!(g.matched && g.category === filter.category)) { setCarried(filter); setFilter({ category: null, micro: null }) }
+    }
+    setQuery(v)
+  }
+  const pick = (f: Filter) => { if (query.trim()) pickedForQuery.current = true; setCarried(null); setFilter(f) }
+  const guessFits = !!guess?.matched && (!filter.category || getMicro(guess.micro)?.category === filter.category)
+  const readMicro = filter.micro ?? (guessFits ? guess!.micro : null)
   const microStat = readMicro ? floor.stats.micros.find((m) => m.micro === readMicro) : undefined
   const readCategory = filter.category ?? (guess?.matched ? guess.category : null)
   const catStat = readCategory ? floor.stats.categories.find((c) => c.category === readCategory) : undefined
@@ -76,7 +90,8 @@ export function SearchView({
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => onType(e.target.value)}
+            data-testid="search-input"
             placeholder="Search an item — lamp, pokemon, bar stools…"
             className={cn(inputClass, 'pl-10')}
           />
@@ -86,16 +101,23 @@ export function SearchView({
           <option value="all">All NYC &amp; Long Island</option>
           <AreaOptions wholeBoroughs />
         </select>
+        <CoverageMap items={floor.directory} value={area} onChange={setArea} />
 
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Category">
-          <Chip active={!filter.category} onClick={() => setFilter({ category: null, micro: null })}>All</Chip>
+          <Chip active={!filter.category} onClick={() => pick({ category: null, micro: null })}>All</Chip>
           {CATEGORIES.map((c) => (
-            <Chip key={c.id} active={filter.category === c.id} onClick={() => setFilter({ category: c.id, micro: null })}>
+            <Chip key={c.id} active={filter.category === c.id} onClick={() => pick({ category: c.id, micro: null })}>
               {c.name}
             </Chip>
           ))}
         </div>
-        {filter.category && <BrandStrip category={filter.category} active={query} onPick={setQuery} />}
+        {filter.category && <BrandStrip category={filter.category} active={query} onPick={(b) => { pickedForQuery.current = true; setQuery(b) }} />}
+        {carried?.category && query.trim() && !filter.category && (
+          <p data-testid="search-carried" className="flex flex-wrap items-center gap-2 rounded-lg border border-live/30 bg-live/5 p-2 text-sm">
+            <span>Reading “{query.trim()}” against its real category{readCategory ? ' · ' + (getCategory(readCategory)?.name ?? '') : ' across every category'}.</span>
+            <button type="button" onClick={() => pick(carried)} className="min-h-11 rounded-full border border-border px-3 text-sm text-soft">Search only in {getCategory(carried.category)?.name}</button>
+          </p>
+        )}
         {brandMatches.length > 0 && (
           <section aria-label="Brand directory match" data-testid="brand-match" className="flex flex-col gap-2 rounded-xl border border-value/30 bg-value/5 p-3">
             <p className="text-xs font-semibold uppercase tracking-widest text-value">Brand directory</p>
@@ -108,7 +130,7 @@ export function SearchView({
                       key={cid}
                       type="button"
                       data-testid="brand-match-cat"
-                      onClick={() => setFilter({ category: cid as CategoryId, micro: null })}
+                      onClick={() => pick({ category: cid as CategoryId, micro: null })}
                       className="min-h-11 rounded-full border border-value/50 px-4 text-left text-sm text-value"
                     >
                       {(getCategory(cid)?.name ?? cid).split(/[,(—]/)[0].trim()}
@@ -126,7 +148,7 @@ export function SearchView({
                 key={m.id}
                 small
                 active={filter.micro === m.id}
-                onClick={() => setFilter({ category: activeCat.id, micro: filter.micro === m.id ? null : (m.id as MicroId) })}
+                onClick={() => pick({ category: activeCat.id, micro: filter.micro === m.id ? null : (m.id as MicroId) })}
               >
                 {m.name}
               </Chip>

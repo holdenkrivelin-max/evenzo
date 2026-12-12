@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { canonicalBrand } from './brand-directory'
 import {
   CATEGORIES,
@@ -119,6 +119,8 @@ interface PhotoMeta {
 export interface SwapSide { photoId: string; score: number; at: number; confirmed: boolean; confirmedAt?: number }
 
 export interface Item {
+  /** Digital Product Tag seal: hash of the listed identity (title, category, micro, brand, sealed photo). Checked at every trade step. */
+  tagSeal?: string
   id: string
   ownerId: string
   title: string
@@ -1082,6 +1084,21 @@ function cleanText(value: unknown, field: string, max: number, required = false)
   return text
 }
 
+// ---------- Digital Product Tag verification (listing time + trade time) ----------
+function tagSealOf(i: Item) {
+  return createHash('sha256').update([i.id, i.title, i.category, i.micro, i.brand ?? '', i.photoId ?? ''].join('|')).digest('hex').slice(0, 24)
+}
+function tagCheck(i: Item): { ok: boolean; reason: string | null } {
+  if (!i.photoId || !state.photos.get(i.photoId)) return { ok: false, reason: 'no sealed in-app photo on its Digital Product Tag' }
+  if (!i.tagSeal) i.tagSeal = tagSealOf(i)
+  if (i.tagSeal !== tagSealOf(i)) return { ok: false, reason: 'its details no longer match the sealed Digital Product Tag' }
+  return { ok: true, reason: null }
+}
+function requireTagMatch(i: Item) {
+  const c = tagCheck(i)
+  if (!c.ok) throw new FloorError('Trade blocked — "' + i.title + '" does not match its Digital Product Tag: ' + c.reason + '.', 400)
+}
+
 function parseMeetAt(value: unknown) {
   if (typeof value !== 'string') throw new FloorError('Pick a meet time')
   const date = new Date(value)
@@ -1211,6 +1228,7 @@ export function updateAccountType(traderId: string, input: { kind: unknown; busi
 
 // ---------- Returning-trader Sign In (never creates a new trader) ----------
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase()
+const squash = (s: string) => s.replace(/\s+/g, '').toLowerCase()
 
 /** Finds existing traders by Digital Tag (EVZ-XXXX-XXXX) or exact trader name (case-insensitive). */
 export function findTradersForSignIn(handle: unknown) {
@@ -1218,7 +1236,9 @@ export function findTradersForSignIn(handle: unknown) {
   const n = norm(q)
   const all = [...state.traders.values()]
   const byTag = all.filter((t) => t.tag.toLowerCase() === n)
-  const matches = byTag.length ? byTag : all.filter((t) => norm(t.name) === n)
+  const exact = byTag.length ? byTag : all.filter((t) => norm(t.name) === n)
+  // Names keep their spaces exactly as typed; sign-in also finds "Colette Test" when typed "ColetteTest" (and vice versa).
+  const matches = exact.length ? exact : all.filter((t) => squash(t.name) === squash(q))
   return matches.map((t) => ({ id: t.id, name: t.name, tag: t.tag, neighborhood: t.neighborhood, verified: !!t.verified }))
 }
 
@@ -1465,6 +1485,7 @@ export function addItem(traderId: string, input: Record<string, unknown>) {
   requireListingPhoto(traderId, input.photoId)
   const ph = takeFreshPhoto(traderId, input.photoId, ['listing', 'toss'])
   item.photoId = ph.id
+  item.tagSeal = tagSealOf(item)
   item.photoAt = ph.at
   state.items.set(item.id, item)
   // First look: holders of a matching want get the item before it circulates on the floor.
@@ -1556,6 +1577,8 @@ export function createOffer(traderId: string, input: Record<string, unknown>) {
   if (duplicate) throw new FloorError('You already have this exact offer open', 409)
   const to = state.traders.get(toItem.ownerId)!
   if (!to.verified) throw new FloorError('That trader has not verified their Tag yet', 409)
+  requireTagMatch(fromItem)
+  requireTagMatch(toItem)
   const now = Date.now()
   const meetAt = input.meetAt ? parseMeetAt(input.meetAt) : proposeMeetAt(now)
   const note = cleanText(input.message, 'Message', MESSAGE_MAX)
@@ -1638,6 +1661,8 @@ export function actOnOffer(traderId: string, offerId: string, input: Record<stri
         throw new FloorError('One of these items has already traded', 409)
       }
       if (fromItem.heldDropId || toItem.heldDropId) throw new FloorError('One of these pieces is entered in a Drop right now — it trades there', 409)
+      requireTagMatch(fromItem)
+      requireTagMatch(toItem)
       offer.status = 'accepted'
       offer.lastAction = 'accepted'
       offer.acceptedAt = now
@@ -1874,6 +1899,7 @@ function swapStep(offer: Offer, traderId: string, action: string, input: Record<
   const itemId = typeof input.itemId === 'string' ? input.itemId : ''
   if (!itemIds.includes(itemId)) throw new FloorError('That item is not part of this trade')
   const item = state.items.get(itemId)!
+  requireTagMatch(item)
   if (action === 'swap_photo') {
     if (item.ownerId !== traderId) throw new FloorError('Only the person handing over an item photographs it')
     const ph = takeFreshPhoto(traderId, input.photoId, 'swap')
@@ -1884,8 +1910,9 @@ function swapStep(offer: Offer, traderId: string, action: string, input: Record<
     if (item.ownerId === traderId) throw new FloorError('The person receiving the item confirms it')
     const side = offer.swap[itemId]
     if (!side) throw new FloorError('Waiting on the fresh handoff photo of this item')
-    if (side.score < MATCH_THRESHOLD && input.override !== true) {
-      throw new FloorError(`The handoff photo only matches the listing photo ${side.score}%. Check the item in front of you — confirm only if it is the same piece.`, 409)
+    if (side.score < MATCH_THRESHOLD) {
+      // Security: the product in hand must be the product its Digital Product Tag claims. A mismatch BLOCKS the trade — no override.
+      throw new FloorError('Trade blocked — the handoff photo matches the Digital Product Tag only ' + side.score + '% (needs ' + MATCH_THRESHOLD + '%). The item in hand does not match its Tag. Ask for a fresh handoff photo of the right piece, or call off the swap.', 400)
     }
     side.confirmed = true
     side.confirmedAt = now
@@ -2301,6 +2328,7 @@ export function getFloor(viewerId: string | null): FloorPayload {
       status: item.status,
       photoId: item.photoId ?? null,
       photoAt: item.photoAt ?? null,
+      tagVerification: (() => { const c = tagCheck(item); return c.ok ? { verified: true, label: 'Verified with photo · Matches Digital Product Tag' } : { verified: false, label: 'Not verified · ' + c.reason } })(),
       owner: summarize(owner, now),
       stat,
       offersReceived,

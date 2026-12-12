@@ -1,5 +1,6 @@
 'use client'
 
+import { ActiveTradesTracker } from './trade-tracker'
 import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useState } from 'react'
 import { getCategory, getNeighborhood, getTraderKind } from '@/lib/catalog'
@@ -59,6 +60,7 @@ export function FloorView({ floor, onOpenPulse, onOpenCounts, onOpenBlueprint, o
       </p>
 
       <FloorQueueStrip />
+      <div className="px-4"><ActiveTradesTracker /></div>
 
       {onOpenPlaces && <TradingPlacesFloorCard onOpen={onOpenPlaces} />}
 
