@@ -16,7 +16,7 @@ const timeLabel = (at: number) => new Date(at).toLocaleTimeString('en-US', { tim
 const hoodName = (id: string) => (id === 'floor' ? 'The floor' : getNeighborhood(id as never)?.name ?? id)
 
 /** Profile / Digital ID Tag: avatar, First Trade Deal, Trade Stamps passport and the Consistency perks track. */
-export function ProfileView({ floor, onChange, onNeedVerify, onLeave }: { floor: FloorPayload; onChange: () => void; onNeedVerify: () => void; onLeave: () => void }) {
+export function ProfileView({ floor, onChange, onNeedVerify, onLeave, onReplayTour }: { floor: FloorPayload; onChange: () => void; onNeedVerify: () => void; onLeave: () => void; onReplayTour?: () => void }) {
   const me = floor.me
   const profile = floor.profile
   const [editing, setEditing] = useState(false)
@@ -157,6 +157,11 @@ export function ProfileView({ floor, onChange, onNeedVerify, onLeave }: { floor:
         )}
       </section>
 
+      {onReplayTour && (
+        <button type="button" onClick={onReplayTour} className="mx-4 flex min-h-11 items-center justify-center gap-2 self-start rounded-lg border border-value/50 px-4 text-sm font-semibold text-value">
+          Replay Floor Tour
+        </button>
+      )}
       <button type="button" onClick={onLeave} className="mx-4 flex min-h-11 items-center justify-center gap-2 self-start rounded-lg border border-border px-4 text-sm text-muted-foreground" aria-label="Leave the floor">
         <LogOut className="size-4" aria-hidden="true" /> Leave the floor
       </button>

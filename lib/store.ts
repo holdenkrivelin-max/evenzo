@@ -1083,6 +1083,35 @@ export function joinFloor(input: { name: unknown; neighborhood: unknown; kind: u
   return { sessionId, traderId: trader.id }
 }
 
+// ---------- Returning-trader Sign In (never creates a new trader) ----------
+const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase()
+
+/** Finds existing traders by Digital Tag (EVZ-XXXX-XXXX) or exact trader name (case-insensitive). */
+export function findTradersForSignIn(handle: unknown) {
+  const q = cleanText(handle, 'Trader name or Digital Tag', 40, true)
+  const n = norm(q)
+  const all = [...state.traders.values()]
+  const byTag = all.filter((t) => t.tag.toLowerCase() === n)
+  const matches = byTag.length ? byTag : all.filter((t) => norm(t.name) === n)
+  return matches.map((t) => ({ id: t.id, name: t.name, tag: t.tag, neighborhood: t.neighborhood, verified: !!t.verified }))
+}
+
+export function traderByCredentialId(credentialId: string) {
+  const t = [...state.traders.values()].find((x) => x.verified?.credentialId === credentialId)
+  return t ? t.id : null
+}
+
+/** Opens a fresh session for an EXISTING trader. */
+export function openSessionForTrader(traderId: string) {
+  const t = state.traders.get(traderId)
+  if (!t) throw new FloorError('No Evenzo account matches that', 404)
+  const sessionId = randomBytes(32).toString('base64url')
+  state.sessions.set(sessionId, traderId)
+  t.lastSeen = Date.now()
+  save()
+  return { sessionId, traderId }
+}
+
 export function traderIdForSession(sessionId: string | undefined) {
   if (!sessionId) return null
   const id = state.sessions.get(sessionId)

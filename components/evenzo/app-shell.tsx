@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Image from 'next/image'
 import { ArrowLeftRight, LayoutGrid, MessageCircle, Plus, Radio, Search } from 'lucide-react'
 import type { CategoryId, MicroId } from '@/lib/catalog'
@@ -25,6 +25,7 @@ import { DropsView } from './drops-view'
 import { TradeSheet, UpForTrade } from './up-for-trade'
 import { Avatar, AvatarAccessProvider } from './avatar'
 import { ProfileView } from './profile-view'
+import { OnboardingView, ONBOARDING_DISMISSED_KEY, type OnboardingMode } from './onboarding-view'
 
 type Tab = 'floor' | 'search' | 'plus' | 'offers' | 'ask' | 'wanted' | 'toss' | 'clearout' | 'drops' | 'profile'
 
@@ -40,7 +41,25 @@ export function AppShell() {
   const [askNonce, setAskNonce] = useState(0)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [tradeTarget, setTradeTarget] = useState<ItemTag | null>(null)
+  const [onb, setOnb] = useState<{ open: boolean; mode: OnboardingMode }>({ open: false, mode: 'welcome' })
+  const [dismissed, setDismissed] = useState<boolean | null>(null)
   const [toast, setToast] = useState<{ text: string; tone: 'live' | 'error' } | null>(null)
+
+  useEffect(() => {
+    try {
+      setDismissed(localStorage.getItem(ONBOARDING_DISMISSED_KEY) === '1')
+    } catch {
+      setDismissed(false)
+    }
+  }, [])
+  const dismissOnboarding = useCallback(() => {
+    try {
+      localStorage.setItem(ONBOARDING_DISMISSED_KEY, '1')
+    } catch {}
+    setDismissed(true)
+    setOnb((o) => ({ ...o, open: false }))
+  }, [])
+  const openOnboarding = useCallback((mode: OnboardingMode = 'welcome') => setOnb({ open: true, mode }), [])
 
   const refresh = useCallback(() => void mutate(), [mutate])
   const closeMenu = useCallback(() => setMenuOpen(false), [])
@@ -52,7 +71,7 @@ export function AppShell() {
 
   function go(next: Tab) {
     if ((next === 'plus' || next === 'offers' || next === 'toss' || next === 'profile') && !me) {
-      setJoinOpen(true)
+      openOnboarding('welcome')
       return
     }
     setTab(next)
@@ -74,7 +93,7 @@ export function AppShell() {
 
   // Every offer goes through the Trade sheet: pick your item, read Beck & Becka's value match, add a message, send.
   function offer(item: ItemTag, _wantId?: string) {
-    if (!me) return setJoinOpen(true)
+    if (!me) return openOnboarding('welcome')
     if (!me.tagVerified) return setVerifyOpen(true)
     setTradeTarget(item)
   }
@@ -115,8 +134,8 @@ export function AppShell() {
             <span className="max-w-24 truncate">{me.name}</span>
           </button>
         ) : (
-          <button type="button" onClick={() => setJoinOpen(true)} className="min-h-11 rounded-lg bg-live px-4 text-sm font-semibold text-live-foreground">
-            Join
+          <button type="button" onClick={() => openOnboarding('welcome')} className="min-h-11 whitespace-nowrap rounded-lg border border-live/60 bg-live/10 px-3 text-sm font-semibold text-live">
+            Tour / Sign In
           </button>
         )}
       </header>
@@ -138,7 +157,7 @@ export function AppShell() {
           <Image src="/evenzo-logo-192.png" alt="Evenzo" width={72} height={72} className="rounded-2xl" />
           <div className="flex flex-1 flex-col gap-2">
             <p className="text-sm leading-snug">Trade — never sell. Browse the live floor, or get your Digital Tag and trade in minutes.</p>
-            <button type="button" onClick={() => setJoinOpen(true)} className="min-h-11 rounded-lg bg-live px-4 text-sm font-semibold text-live-foreground">
+            <button type="button" onClick={() => openOnboarding('signup')} className="min-h-11 rounded-lg bg-live px-4 text-sm font-semibold text-live-foreground">
               Get my Tag
             </button>
           </div>
@@ -205,13 +224,13 @@ export function AppShell() {
           <AskView key={askNonce} floor={floor} seed={askSeed} onSeedUsed={() => setAskSeed(null)} onOffer={offer} busyId={busyId} onOpenSearch={openSearch} onOpenDrops={() => go('drops')} />
         )}
         {floor && tab === 'clearout' && (
-          <ClearOutView floor={floor} onChange={refresh} onOffer={offer} onNeedJoin={() => setJoinOpen(true)} onNeedVerify={() => setVerifyOpen(true)} busyId={busyId} />
+          <ClearOutView floor={floor} onChange={refresh} onOffer={offer} onNeedJoin={() => openOnboarding('welcome')} onNeedVerify={() => setVerifyOpen(true)} busyId={busyId} />
         )}
-        {floor && tab === 'drops' && <DropsView floor={floor} onChange={refresh} onNeedJoin={() => setJoinOpen(true)} onNeedVerify={() => setVerifyOpen(true)} />}
-        {floor && tab === 'profile' && <ProfileView floor={floor} onChange={refresh} onNeedVerify={() => setVerifyOpen(true)} onLeave={leave} />}
+        {floor && tab === 'drops' && <DropsView floor={floor} onChange={refresh} onNeedJoin={() => openOnboarding('welcome')} onNeedVerify={() => setVerifyOpen(true)} />}
+        {floor && tab === 'profile' && <ProfileView floor={floor} onChange={refresh} onNeedVerify={() => setVerifyOpen(true)} onLeave={leave} onReplayTour={() => openOnboarding('welcome')} />}
         {floor && tab === 'toss' && <TossView floor={floor} onPosted={refresh} onNeedVerify={() => setVerifyOpen(true)} />}
         {floor && tab === 'wanted' && (
-          <WantedView floor={floor} onChange={refresh} onOffer={offer} onNeedJoin={() => setJoinOpen(true)} onNeedVerify={() => setVerifyOpen(true)} busyId={busyId} />
+          <WantedView floor={floor} onChange={refresh} onOffer={offer} onNeedJoin={() => openOnboarding('welcome')} onNeedVerify={() => setVerifyOpen(true)} busyId={busyId} />
         )}
       </main>
 
@@ -264,6 +283,24 @@ export function AppShell() {
       <JoinSheet open={joinOpen} onClose={closeJoin} onJoined={() => { refresh(); setVerifyOpen(true) }} />
       <VerifySheet open={verifyOpen} onClose={() => setVerifyOpen(false)} me={me} onVerified={refresh} />
     </div>
+    {((floor && !me && dismissed === false) || onb.open) && (
+        <OnboardingView
+          key={onb.open ? 'open-' + onb.mode : 'auto'}
+          initialMode={onb.open ? onb.mode : 'welcome'}
+          signedIn={!!me}
+          onClose={dismissOnboarding}
+          onAuthed={(isNew) => {
+            setOnb((o) => ({ ...o, open: false }))
+            refresh()
+            if (isNew) setVerifyOpen(true)
+            else {
+              setTab('profile')
+              setToast({ text: 'Welcome back — your Evenzo account is restored.', tone: 'live' })
+              setTimeout(() => setToast(null), 4000)
+            }
+          }}
+        />
+      )}
     </AvatarAccessProvider>
     </AskProvider>
   )
