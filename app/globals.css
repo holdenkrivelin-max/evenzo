@@ -1,0 +1,101 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, monospace;
+  --color-offer: var(--offer);
+  --color-offer-foreground: var(--offer-foreground);
+  --color-live: var(--live);
+  --color-live-foreground: var(--live-foreground);
+  --color-value: var(--value);
+  --color-value-foreground: var(--value-foreground);
+  --color-surface: var(--surface);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+/* The floor at night: navy floor, coral = offer, teal = live, gold = value, paper white = text. */
+:root {
+  color-scheme: dark;
+  --background: #0b1226;
+  --foreground: #f7f9ff;
+  --surface: #121b36;
+  --card: #121b36;
+  --card-foreground: #f7f9ff;
+  --popover: #121b36;
+  --popover-foreground: #f7f9ff;
+  --primary: #ff6a52;
+  --primary-foreground: #0b1226;
+  --offer: #ff6a52;
+  --offer-foreground: #0b1226;
+  --live: #10c79a;
+  --live-foreground: #0b1226;
+  --value: #ffc53d;
+  --value-foreground: #0b1226;
+  --secondary: #1a2546;
+  --secondary-foreground: #f7f9ff;
+  --muted: #1a2546;
+  --muted-foreground: #a3aecb;
+  --accent: #1a2546;
+  --accent-foreground: #f7f9ff;
+  --destructive: #ff6a52;
+  --border: rgb(247 249 255 / 0.1);
+  --input: rgb(247 249 255 / 0.16);
+  --ring: #10c79a;
+  --radius: 0.875rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+@keyframes feed-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-feed-in {
+  animation: feed-in 400ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-feed-in {
+    animation: none;
+  }
+}

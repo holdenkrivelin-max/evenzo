@@ -1,0 +1,939 @@
+import { randomBytes, randomUUID } from 'node:crypto'
+import {
+  CATEGORIES,
+  CONDITIONS,
+  classifyItem,
+  getMicro,
+  getCategory,
+  getNeighborhood,
+  isCategoryId,
+  isNeighborhoodId,
+  isTraderKind,
+  mapsSearchUrl,
+  milesBetween,
+  type CategoryId,
+  type Condition,
+  type MicroId,
+  type NeighborhoodId,
+  type TraderKind,
+} from './catalog'
+import type {
+  CategoryStat,
+  FeedEvent,
+  FeedParty,
+  FloorPayload,
+  ItemTag,
+  MicroStat,
+  NeighborhoodMover,
+  OfferAction,
+  OfferView,
+  TraderSummary,
+} from './types'
+import * as db from './db'
+import { similarity, MATCH_THRESHOLD, type Fingerprint, type PhotoPurpose } from './photos'
+
+const ONLINE_WINDOW_MS = 45_000
+const DAY_MS = 86_400_000
+const WEEK_MS = 7 * DAY_MS
+const MONTH_MS = 30 * DAY_MS
+const MIN_RESOLVED_FOR_LIKELIHOOD = 3
+const FEED_LIMIT = 100
+
+interface Trader {
+  id: string
+  name: string
+  kind: TraderKind
+  neighborhood: NeighborhoodId
+  tag: string
+  joinedAt: number
+  lastSeen: number
+  verified?: { at: number; credentialId: string; publicKey: string; counter: number; transports?: string[]; selfieId: string } | null
+  challenge?: { value: string; at: number } | null
+}
+
+interface PhotoMeta {
+  id: string
+  ownerId: string
+  purpose: PhotoPurpose
+  fp: Fingerprint
+  at: number
+  used: boolean
+}
+
+export interface SwapSide { photoId: string; score: number; at: number; confirmed: boolean; confirmedAt?: number }
+
+interface Item {
+  id: string
+  ownerId: string
+  title: string
+  category: CategoryId
+  micro: MicroId
+  condition: Condition
+  valueRef: number
+  acquiredFrom: string
+  store: string
+  story: string
+  createdAt: number
+  status: 'available' | 'traded'
+  photoId?: string
+  photoAt?: number
+}
+
+interface Offer {
+  id: string
+  fromId: string
+  toId: string
+  fromItemId: string
+  toItemId: string
+  meetAt: string
+  turn: string
+  status: 'open' | 'accepted' | 'declined'
+  closedBySystem: boolean
+  lastAction: OfferAction
+  lastActorId: string
+  createdAt: number
+  updatedAt: number
+  acceptedAt: number | null
+  completedAt?: number | null
+  swap?: Record<string, SwapSide>
+  history: { by: string; action: OfferAction; at: number; meetAt?: string; itemId?: string }[]
+}
+
+interface FloorState {
+  traders: Map<string, Trader>
+  sessions: Map<string, string>
+  items: Map<string, Item>
+  offers: Map<string, Offer>
+  photos: Map<string, PhotoMeta>
+  feed: FeedEvent[]
+}
+
+const globalForFloor = globalThis as unknown as { __evenzoFloor?: FloorState }
+const state: FloorState = (globalForFloor.__evenzoFloor ??= {
+  traders: new Map(),
+  sessions: new Map(),
+  items: new Map(),
+  offers: new Map(),
+  photos: new Map(),
+  feed: [],
+})
+
+// ---------- persistence: one JSON snapshot in Postgres, loaded once, saved shortly after every change ----------
+const persistG = globalThis as unknown as { __evzLoaded?: Promise<void>; __evzSaveTimer?: ReturnType<typeof setTimeout> | null }
+function serialize() {
+  return {
+    v: 1,
+    traders: [...state.traders.values()],
+    sessions: [...state.sessions.entries()],
+    items: [...state.items.values()],
+    offers: [...state.offers.values()],
+    photos: [...state.photos.values()],
+    feed: state.feed,
+  }
+}
+export function ready() {
+  persistG.__evzLoaded ??= (async () => {
+    const data = (await db.loadState()) as ReturnType<typeof serialize> | null
+    if (!data) return
+    state.traders = new Map(data.traders.map((t) => [t.id, { ...t, lastSeen: 0 }]))
+    state.sessions = new Map(data.sessions)
+    state.items = new Map(data.items.map((i) => [i.id, i]))
+    state.offers = new Map(data.offers.map((o) => [o.id, o]))
+    state.photos = new Map((data.photos ?? []).map((ph) => [ph.id, ph]))
+    state.feed = data.feed ?? []
+  })().catch((e) => {
+    persistG.__evzLoaded = undefined
+    throw e
+  })
+  return persistG.__evzLoaded
+}
+export function save() {
+  if (persistG.__evzSaveTimer) return
+  persistG.__evzSaveTimer = setTimeout(() => {
+    persistG.__evzSaveTimer = null
+    db.saveState(serialize()).catch((e) => console.error('[evenzo] save failed', e instanceof Error ? e.message : e))
+  }, 250)
+}
+export async function flush() {
+  if (persistG.__evzSaveTimer) clearTimeout(persistG.__evzSaveTimer)
+  persistG.__evzSaveTimer = null
+  await db.saveState(serialize())
+}
+
+function requireVerified(t: Trader | undefined): Trader {
+  if (!t) throw new FloorError('Join the floor first', 401)
+  if (!t.verified) throw new FloorError('Verify your Digital ID Tag first — browsing is open, trading is for verified traders only', 403)
+  return t
+}
+
+// ---------- photos ----------
+export function recordPhoto(traderId: string, id: string, purpose: PhotoPurpose, fp: Fingerprint) {
+  state.photos.set(id, { id, ownerId: traderId, purpose, fp, at: Date.now(), used: false })
+  save()
+}
+function takeFreshPhoto(traderId: string, photoId: unknown, purpose: PhotoPurpose) {
+  const ph = typeof photoId === 'string' ? state.photos.get(photoId) : undefined
+  if (!ph || ph.ownerId !== traderId || ph.purpose !== purpose) throw new FloorError('Take a fresh photo with the in-app camera first')
+  if (ph.used) throw new FloorError('That photo was already used — take a fresh one')
+  if (Date.now() - ph.at > 15 * 60_000) throw new FloorError('That photo is too old — take a fresh one')
+  ph.used = true
+  return ph
+}
+export function photoOwner(id: string) {
+  return state.photos.get(id) ?? null
+}
+
+// ---------- Digital ID Tag verification (passkey + live selfie) ----------
+export function getTraderAuth(traderId: string) {
+  const t = state.traders.get(traderId)
+  if (!t) throw new FloorError('Join the floor first', 401)
+  return { id: t.id, name: t.name, tag: t.tag, verified: t.verified ?? null, challenge: t.challenge ?? null }
+}
+export function setChallenge(traderId: string, value: string) {
+  const t = state.traders.get(traderId)
+  if (!t) throw new FloorError('Join the floor first', 401)
+  t.challenge = { value, at: Date.now() }
+}
+export function takeChallenge(traderId: string) {
+  const t = state.traders.get(traderId)
+  const c = t?.challenge
+  if (t) t.challenge = null
+  if (!c || Date.now() - c.at > 5 * 60_000) throw new FloorError('The security check expired — try again')
+  return c.value
+}
+export function completeVerification(traderId: string, cred: { credentialId: string; publicKey: string; counter: number; transports?: string[] }, selfieId: unknown) {
+  const t = state.traders.get(traderId)
+  if (!t) throw new FloorError('Join the floor first', 401)
+  if (t.verified) throw new FloorError('Your Tag is already verified', 409)
+  const ph = takeFreshPhoto(traderId, selfieId, 'selfie')
+  t.verified = { at: Date.now(), ...cred, selfieId: ph.id }
+  save()
+}
+export function bumpCounter(traderId: string, counter: number) {
+  const t = state.traders.get(traderId)
+  if (t?.verified) { t.verified.counter = counter; save() }
+}
+
+export class FloorError extends Error {
+  constructor(
+    message: string,
+    public status = 400,
+  ) {
+    super(message)
+  }
+}
+
+function cleanText(value: unknown, field: string, max: number, required = false) {
+  if (value === undefined || value === null) value = ''
+  if (typeof value !== 'string') throw new FloorError(`${field} must be text`)
+  const text = value.replace(/\s+/g, ' ').trim()
+  if (required && !text) throw new FloorError(`${field} is required`)
+  if (text.length > max) throw new FloorError(`${field} must be ${max} characters or fewer`)
+  return text
+}
+
+function parseMeetAt(value: unknown) {
+  if (typeof value !== 'string') throw new FloorError('Pick a meet time')
+  const date = new Date(value)
+  const ms = date.getTime()
+  if (Number.isNaN(ms)) throw new FloorError('Pick a valid meet time')
+  const now = Date.now()
+  if (ms < now - 5 * 60_000) throw new FloorError('Meet time has to be in the future')
+  if (ms > now + 60 * DAY_MS) throw new FloorError('Meet time has to be within 60 days')
+  return date.toISOString()
+}
+
+const SLOT_MS = 15 * 60_000
+
+const MEET_TZ = 'America/New_York'
+const MEET_OPEN_HOUR = 10
+const MEET_CLOSE_HOUR = 20
+
+const nyParts = new Intl.DateTimeFormat('en-US', {
+  timeZone: MEET_TZ,
+  hourCycle: 'h23',
+  weekday: 'short',
+  hour: 'numeric',
+  minute: 'numeric',
+})
+
+function nyClock(ms: number) {
+  const parts = Object.fromEntries(nyParts.formatToParts(new Date(ms)).map((p) => [p.type, p.value]))
+  return { hour: Number(parts.hour), minute: Number(parts.minute), weekday: String(parts.weekday) }
+}
+
+// Steps through 15-minute slots so DST shifts never put a meet outside Manhattan meet hours.
+function nextOpenSlot(fromMs: number) {
+  let ms = Math.ceil(fromMs / SLOT_MS) * SLOT_MS
+  for (let i = 0; i < 4 * 24 * 2; i++) {
+    const { hour } = nyClock(ms)
+    if (hour >= MEET_OPEN_HOUR && hour < MEET_CLOSE_HOUR) return ms
+    ms += SLOT_MS
+  }
+  return ms
+}
+
+function proposeMeetAt(now: number) {
+  return new Date(nextOpenSlot(now + 45 * 60_000)).toISOString()
+}
+
+function startOfNextNyDay(ms: number) {
+  let t = ms
+  const start = nyClock(ms).weekday
+  while (nyClock(t).weekday === start) t += SLOT_MS
+  return t
+}
+
+function shiftMeetAt(current: string, shift: unknown, now: number) {
+  const base = Math.max(new Date(current).getTime(), new Date(proposeMeetAt(now)).getTime())
+  if (shift === 'later') return new Date(nextOpenSlot(base + 2 * 60 * 60_000)).toISOString()
+  if (shift === 'tomorrow') {
+    const { hour, minute } = nyClock(base)
+    const dayStart = startOfNextNyDay(base)
+    return new Date(nextOpenSlot(dayStart + (hour * 60 + minute) * 60_000)).toISOString()
+  }
+  if (shift === 'weekend') {
+    let t = startOfNextNyDay(base)
+    while (nyClock(t).weekday !== 'Sat') t = startOfNextNyDay(t)
+    return new Date(nextOpenSlot(t + 12 * 60 * 60_000)).toISOString()
+  }
+  return null
+}
+
+function party(t: Trader): FeedParty {
+  return { name: t.name, neighborhood: t.neighborhood, kind: t.kind }
+}
+
+function pushFeed(event: Omit<FeedEvent, 'id' | 'at'>) {
+  state.feed.unshift({ ...event, id: randomUUID(), at: Date.now() })
+  if (state.feed.length > FEED_LIMIT) state.feed.length = FEED_LIMIT
+}
+
+function newTag() {
+  const hex = randomBytes(4).toString('hex').toUpperCase()
+  return `EVZ-${hex.slice(0, 4)}-${hex.slice(4)}`
+}
+
+export function joinFloor(input: { name: unknown; neighborhood: unknown; kind: unknown }) {
+  const name = cleanText(input.name, 'Name', 40, true)
+  if (name.length < 2) throw new FloorError('Name must be at least 2 characters')
+  if (!isNeighborhoodId(input.neighborhood)) throw new FloorError('Pick your neighborhood')
+  if (!isTraderKind(input.kind)) throw new FloorError('Pick who is trading')
+  const now = Date.now()
+  const trader: Trader = {
+    id: randomUUID(),
+    name,
+    kind: input.kind,
+    neighborhood: input.neighborhood,
+    tag: newTag(),
+    joinedAt: now,
+    lastSeen: now,
+  }
+  const sessionId = randomBytes(32).toString('base64url')
+  state.traders.set(trader.id, trader)
+  state.sessions.set(sessionId, trader.id)
+  save()
+  return { sessionId, traderId: trader.id }
+}
+
+export function traderIdForSession(sessionId: string | undefined) {
+  if (!sessionId) return null
+  const id = state.sessions.get(sessionId)
+  return id && state.traders.has(id) ? id : null
+}
+
+export function leaveFloor(sessionId: string) {
+  const id = state.sessions.get(sessionId)
+  if (id) {
+    const trader = state.traders.get(id)
+    if (trader) trader.lastSeen = 0
+  }
+  state.sessions.delete(sessionId)
+  save()
+}
+
+export function touch(traderId: string) {
+  const trader = state.traders.get(traderId)
+  if (trader) trader.lastSeen = Date.now()
+}
+
+export function addItem(traderId: string, input: Record<string, unknown>) {
+  const owner = requireVerified(state.traders.get(traderId))
+  const title = cleanText(input.title, 'Item name', 60, true)
+  if (input.category !== undefined && input.category !== '' && !isCategoryId(input.category)) {
+    throw new FloorError('Unknown category')
+  }
+  const placement = classifyItem(
+    title,
+    owner.kind,
+    typeof input.category === 'string' ? input.category : undefined,
+  )
+  const condition = CONDITIONS.find((c) => c === input.condition)
+  if (!condition) throw new FloorError('Pick a condition')
+  const valueRef = Number(input.valueRef)
+  if (!Number.isInteger(valueRef) || valueRef < 1 || valueRef > 100_000) {
+    throw new FloorError('Value reference must be a whole number from 1 to 100,000')
+  }
+  const item: Item = {
+    id: randomUUID(),
+    ownerId: traderId,
+    title,
+    category: placement.category,
+    micro: placement.micro,
+    condition,
+    valueRef,
+    acquiredFrom: cleanText(input.acquiredFrom, 'Where you got it', 80),
+    store: cleanText(input.store, 'Store', 60),
+    story: cleanText(input.story, 'Story', 280),
+    createdAt: Date.now(),
+    status: 'available',
+  }
+  const owned = [...state.items.values()].filter((i) => i.ownerId === traderId && i.status === 'available')
+  if (owned.length >= 50) throw new FloorError('You can have up to 50 items on the floor')
+  const ph = takeFreshPhoto(traderId, input.photoId, 'listing')
+  item.photoId = ph.id
+  item.photoAt = ph.at
+  state.items.set(item.id, item)
+  save()
+  pushFeed({
+    kind: 'listed',
+    actor: party(owner),
+    item: { title: item.title, category: item.category },
+  })
+  return { id: item.id, category: item.category, micro: item.micro, matched: placement.matched }
+}
+
+export function previewPlacement(title: unknown, kind?: string) {
+  const text = cleanText(title, 'Item name', 60)
+  if (!text) return null
+  return classifyItem(text, kind)
+}
+
+export function createOffer(traderId: string, input: Record<string, unknown>) {
+  const from = requireVerified(state.traders.get(traderId))
+  const toItem = typeof input.theirItemId === 'string' ? state.items.get(input.theirItemId) : undefined
+  if (!toItem) throw new FloorError('That item is no longer on the floor', 404)
+  let fromItem = typeof input.myItemId === 'string' ? state.items.get(input.myItemId) : undefined
+  if (input.myItemId === undefined || input.myItemId === null) {
+    const openPairs = new Set(
+      [...state.offers.values()].filter((o) => o.status === 'open').map((o) => `${o.fromItemId}:${o.toItemId}`),
+    )
+    fromItem = [...state.items.values()]
+      .filter((i) => i.ownerId === traderId && i.status === 'available' && !openPairs.has(`${i.id}:${toItem.id}`))
+      .sort((a, b) => Math.abs(a.valueRef - toItem.valueRef) - Math.abs(b.valueRef - toItem.valueRef))[0]
+    if (!fromItem) throw new FloorError('Put an item up with the Plus first — that is what you trade with')
+  }
+  if (!fromItem || fromItem.ownerId !== traderId) throw new FloorError('Pick one of your items to offer')
+  if (toItem.ownerId === traderId) throw new FloorError('You cannot trade with yourself')
+  if (fromItem.status !== 'available' || toItem.status !== 'available') {
+    throw new FloorError('One of those items has already traded', 409)
+  }
+  const duplicate = [...state.offers.values()].some(
+    (o) => o.status === 'open' && o.fromItemId === fromItem.id && o.toItemId === toItem.id,
+  )
+  if (duplicate) throw new FloorError('You already have this exact offer open', 409)
+  const to = state.traders.get(toItem.ownerId)!
+  if (!to.verified) throw new FloorError('That trader has not verified their Tag yet', 409)
+  const now = Date.now()
+  const meetAt = input.meetAt ? parseMeetAt(input.meetAt) : proposeMeetAt(now)
+  const offer: Offer = {
+    id: randomUUID(),
+    fromId: from.id,
+    toId: to.id,
+    fromItemId: fromItem.id,
+    toItemId: toItem.id,
+    meetAt,
+    turn: to.id,
+    status: 'open',
+    closedBySystem: false,
+    lastAction: 'offered',
+    lastActorId: from.id,
+    createdAt: now,
+    updatedAt: now,
+    acceptedAt: null,
+    history: [{ by: from.id, action: 'offered', at: now, meetAt }],
+  }
+  state.offers.set(offer.id, offer)
+  save()
+  pushFeed({
+    kind: 'offered',
+    actor: party(from),
+    counterpart: party(to),
+    item: { title: fromItem.title, category: fromItem.category },
+    otherItem: { title: toItem.title, category: toItem.category },
+  })
+  return offer.id
+}
+
+export function actOnOffer(traderId: string, offerId: string, input: Record<string, unknown>) {
+  const offer = state.offers.get(offerId)
+  if (!offer || (offer.fromId !== traderId && offer.toId !== traderId)) {
+    throw new FloorError('Offer not found', 404)
+  }
+  requireVerified(state.traders.get(traderId))
+  const action = input.action
+  if (action === 'swap_photo' || action === 'swap_confirm' || action === 'cancel_swap') {
+    swapStep(offer, traderId, action, input)
+    save()
+    return
+  }
+  if (offer.status !== 'open') throw new FloorError('This offer is already closed', 409)
+  const isMyTurn = offer.turn === traderId
+  const otherId = offer.fromId === traderId ? offer.toId : offer.fromId
+  const me = state.traders.get(traderId)!
+  const other = state.traders.get(otherId)!
+  const now = Date.now()
+
+  if (action === 'decline') {
+    offer.status = 'declined'
+    offer.lastAction = 'declined'
+  } else {
+    if (!isMyTurn) throw new FloorError('Waiting on the other trader to answer', 409)
+    const fromItem = state.items.get(offer.fromItemId)!
+    const toItem = state.items.get(offer.toItemId)!
+    if (action === 'accept') {
+      if (fromItem.status !== 'available' || toItem.status !== 'available') {
+        throw new FloorError('One of these items has already traded', 409)
+      }
+      offer.status = 'accepted'
+      offer.lastAction = 'accepted'
+      offer.acceptedAt = now
+      offer.swap = {}
+      offer.completedAt = null
+      fromItem.status = 'traded'
+      toItem.status = 'traded'
+      for (const o of state.offers.values()) {
+        if (
+          o.id !== offer.id &&
+          o.status === 'open' &&
+          [o.fromItemId, o.toItemId].some((id) => id === fromItem.id || id === toItem.id)
+        ) {
+          o.status = 'declined'
+          o.closedBySystem = true
+          o.lastAction = 'declined'
+          o.updatedAt = now
+        }
+      }
+      const initiator = state.traders.get(offer.fromId)!
+      const recipient = state.traders.get(offer.toId)!
+      pushFeed({
+        kind: 'accepted',
+        actor: party(initiator),
+        counterpart: party(recipient),
+        item: { title: fromItem.title, category: fromItem.category },
+        otherItem: { title: toItem.title, category: toItem.category },
+        meetAt: offer.meetAt,
+      })
+    } else if (action === 'counter_time') {
+      offer.meetAt = shiftMeetAt(offer.meetAt, input.shift, now) ?? parseMeetAt(input.meetAt)
+      offer.lastAction = 'countered_time'
+      offer.turn = otherId
+      pushFeed({
+        kind: 'countered_time',
+        actor: party(me),
+        counterpart: party(other),
+        item: { title: fromItem.title, category: fromItem.category },
+        otherItem: { title: toItem.title, category: toItem.category },
+      })
+    } else if (action === 'counter_item') {
+      const side = input.side === 'mine' ? 'mine' : 'theirs'
+      const item = typeof input.itemId === 'string' ? state.items.get(input.itemId) : undefined
+      const expectedOwner = side === 'mine' ? traderId : otherId
+      if (!item || item.ownerId !== expectedOwner || item.status !== 'available') {
+        throw new FloorError('Pick an available item for the counter')
+      }
+      const iAmFrom = offer.fromId === traderId
+      const swapsFromSide = (iAmFrom && side === 'mine') || (!iAmFrom && side === 'theirs')
+      if (swapsFromSide) offer.fromItemId = item.id
+      else offer.toItemId = item.id
+      offer.lastAction = 'countered_item'
+      offer.turn = otherId
+      const newFrom = state.items.get(offer.fromItemId)!
+      const newTo = state.items.get(offer.toItemId)!
+      pushFeed({
+        kind: 'countered_item',
+        actor: party(me),
+        counterpart: party(other),
+        item: { title: newFrom.title, category: newFrom.category },
+        otherItem: { title: newTo.title, category: newTo.category },
+      })
+      offer.history.push({ by: traderId, action: 'countered_item', at: now, itemId: item.id })
+      offer.lastActorId = traderId
+      offer.updatedAt = now
+      save()
+      return
+    } else {
+      throw new FloorError('Unknown action')
+    }
+  }
+  offer.history.push({
+    by: traderId,
+    action: offer.lastAction,
+    at: now,
+    meetAt: offer.lastAction === 'countered_time' ? offer.meetAt : undefined,
+  })
+  offer.lastActorId = traderId
+  offer.updatedAt = now
+  save()
+}
+
+// The swap: each giver takes a fresh in-app photo of the item at the handoff; it is compared with the listing photo, and
+// the receiver confirms what they got matches the listing. The trade completes only when both items are confirmed.
+function swapStep(offer: Offer, traderId: string, action: string, input: Record<string, unknown>) {
+  if (offer.status !== 'accepted' || offer.completedAt) throw new FloorError('This trade is not waiting on a swap', 409)
+  const now = Date.now()
+  offer.swap ??= {}
+  const itemIds = [offer.fromItemId, offer.toItemId]
+  if (action === 'cancel_swap') {
+    offer.status = 'declined'
+    offer.lastAction = 'declined'
+    offer.closedBySystem = true
+    for (const id of itemIds) { const it = state.items.get(id); if (it) it.status = 'available' }
+    offer.history.push({ by: traderId, action: 'declined', at: now })
+    offer.lastActorId = traderId
+    offer.updatedAt = now
+    return
+  }
+  const itemId = typeof input.itemId === 'string' ? input.itemId : ''
+  if (!itemIds.includes(itemId)) throw new FloorError('That item is not part of this trade')
+  const item = state.items.get(itemId)!
+  if (action === 'swap_photo') {
+    if (item.ownerId !== traderId) throw new FloorError('Only the person handing over an item photographs it')
+    const ph = takeFreshPhoto(traderId, input.photoId, 'swap')
+    const listing = item.photoId ? state.photos.get(item.photoId) : undefined
+    const score = listing ? similarity(listing.fp, ph.fp) : 0
+    offer.swap[itemId] = { photoId: ph.id, score, at: now, confirmed: false }
+  } else {
+    if (item.ownerId === traderId) throw new FloorError('The person receiving the item confirms it')
+    const side = offer.swap[itemId]
+    if (!side) throw new FloorError('Waiting on the fresh handoff photo of this item')
+    if (side.score < MATCH_THRESHOLD && input.override !== true) {
+      throw new FloorError(`The handoff photo only matches the listing photo ${side.score}%. Check the item in front of you — confirm only if it is the same piece.`, 409)
+    }
+    side.confirmed = true
+    side.confirmedAt = now
+  }
+  offer.updatedAt = now
+  offer.lastActorId = traderId
+  if (itemIds.every((id) => offer.swap![id]?.confirmed)) {
+    offer.completedAt = now
+    const a = state.traders.get(offer.fromId)!
+    const b = state.traders.get(offer.toId)!
+    const fi = state.items.get(offer.fromItemId)!
+    const ti = state.items.get(offer.toItemId)!
+    pushFeed({ kind: 'completed', actor: party(a), counterpart: party(b), item: { title: fi.title, category: fi.category }, otherItem: { title: ti.title, category: ti.category } })
+  }
+}
+
+function computeCategoryStats(now: number): CategoryStat[] {
+  const rows = new Map(
+    CATEGORIES.map((c) => [
+      c.id as CategoryId,
+      { day: 0, week: 0, month: 0, valueSum: 0, valueN: 0, accepted: 0, declined: 0, listed: 0 },
+    ]),
+  )
+  for (const offer of state.offers.values()) {
+    const toItem = state.items.get(offer.toItemId)
+    if (offer.status !== 'open' && !offer.closedBySystem && now - offer.updatedAt <= MONTH_MS && toItem) {
+      const row = rows.get(toItem.category)!
+      if (offer.status === 'accepted') row.accepted++
+      else row.declined++
+    }
+    if (offer.status !== 'accepted' || !offer.completedAt) continue
+    const age = now - offer.completedAt
+    if (age > MONTH_MS) continue
+    for (const itemId of [offer.fromItemId, offer.toItemId]) {
+      const item = state.items.get(itemId)
+      if (!item) continue
+      const row = rows.get(item.category)!
+      row.month++
+      if (age <= DAY_MS) row.day++
+      if (age <= WEEK_MS) {
+        row.week++
+        row.valueSum += item.valueRef
+        row.valueN++
+      }
+    }
+  }
+  for (const item of state.items.values()) {
+    if (item.status === 'available') rows.get(item.category)!.listed++
+  }
+  const dayTotal = [...rows.values()].reduce((s, r) => s + r.day, 0)
+  const weekTotal = [...rows.values()].reduce((s, r) => s + r.week, 0)
+  const monthTotal = [...rows.values()].reduce((s, r) => s + r.month, 0)
+  return CATEGORIES.map((c) => {
+    const r = rows.get(c.id)!
+    const weekShare = weekTotal ? Math.round((r.week / weekTotal) * 100) : null
+    const monthShare = monthTotal ? Math.round((r.month / monthTotal) * 100) : null
+    const resolved = r.accepted + r.declined
+    return {
+      category: c.id,
+      day: r.day,
+      dayShare: dayTotal ? Math.round((r.day / dayTotal) * 100) : null,
+      listed: r.listed,
+      week: r.week,
+      month: r.month,
+      weekShare,
+      monthShare,
+      trend: weekShare !== null && monthShare !== null ? weekShare - monthShare : null,
+      weekAvgValue: r.valueN ? Math.round(r.valueSum / r.valueN) : null,
+      likelihood: resolved >= MIN_RESOLVED_FOR_LIKELIHOOD ? Math.round((r.accepted / resolved) * 100) : null,
+      resolvedOffers: resolved,
+    }
+  })
+}
+
+function computeMicroStats(now: number): MicroStat[] {
+  const rows = new Map<MicroId, { day: number; week: number; month: number; listed: number; online: Set<string> }>()
+  for (const c of CATEGORIES) for (const m of c.micros) rows.set(m.id, { day: 0, week: 0, month: 0, listed: 0, online: new Set() })
+  for (const offer of state.offers.values()) {
+    if (offer.status !== 'accepted' || !offer.completedAt) continue
+    const age = now - offer.completedAt
+    if (age > MONTH_MS) continue
+    for (const itemId of [offer.fromItemId, offer.toItemId]) {
+      const item = state.items.get(itemId)
+      if (!item) continue
+      const row = rows.get(item.micro)!
+      row.month++
+      if (age <= WEEK_MS) row.week++
+      if (age <= DAY_MS) row.day++
+    }
+  }
+  for (const item of state.items.values()) {
+    if (item.status !== 'available') continue
+    const row = rows.get(item.micro)!
+    row.listed++
+    const owner = state.traders.get(item.ownerId)
+    if (owner && now - owner.lastSeen <= ONLINE_WINDOW_MS) row.online.add(owner.id)
+  }
+  const sum = (k: 'day' | 'week' | 'month') => [...rows.values()].reduce((s, r) => s + r[k], 0)
+  const [dayT, weekT, monthT] = [sum('day'), sum('week'), sum('month')]
+  return [...rows.entries()].map(([id, r]) => {
+    const weekShare = weekT ? Math.round((r.week / weekT) * 100) : null
+    const monthShare = monthT ? Math.round((r.month / monthT) * 100) : null
+    return {
+      micro: id,
+      category: getMicro(id)!.category,
+      day: r.day,
+      week: r.week,
+      month: r.month,
+      dayShare: dayT ? Math.round((r.day / dayT) * 100) : null,
+      weekShare,
+      trend: weekShare !== null && monthShare !== null ? weekShare - monthShare : null,
+      listed: r.listed,
+      onlineTraders: r.online.size,
+    }
+  })
+}
+
+/**
+ * Beck's even floor: interleave items round-robin across micro categories (newest first inside each),
+ * and rotate the starting micro category so no lane is permanently first. Order is by match, never popularity.
+ */
+function evenDistribute(items: Item[], now: number) {
+  const lanes = new Map<string, Item[]>()
+  for (const item of [...items].sort((a, b) => b.createdAt - a.createdAt)) {
+    const lane = lanes.get(item.micro) ?? []
+    lane.push(item)
+    lanes.set(item.micro, lane)
+  }
+  const order = [...lanes.keys()].sort()
+  const rotate = order.length ? Math.floor(now / 60_000) % order.length : 0
+  const rotated = [...order.slice(rotate), ...order.slice(0, rotate)]
+  const out: Item[] = []
+  for (let round = 0; out.length < items.length; round++) {
+    for (const key of rotated) {
+      const next = lanes.get(key)![round]
+      if (next) out.push(next)
+    }
+  }
+  return out
+}
+
+function computeMovers(now: number): NeighborhoodMover[] {
+  const byHood = new Map<NeighborhoodId, Map<CategoryId, number>>()
+  for (const offer of state.offers.values()) {
+    if (offer.status !== 'accepted' || !offer.completedAt || now - offer.completedAt > WEEK_MS) continue
+    for (const itemId of [offer.fromItemId, offer.toItemId]) {
+      const item = state.items.get(itemId)
+      const owner = item && state.traders.get(item.ownerId)
+      if (!item || !owner) continue
+      const counts = byHood.get(owner.neighborhood) ?? new Map<CategoryId, number>()
+      counts.set(item.category, (counts.get(item.category) ?? 0) + 1)
+      byHood.set(owner.neighborhood, counts)
+    }
+  }
+  return [...byHood.entries()]
+    .map(([neighborhood, counts]) => {
+      const total = [...counts.values()].reduce((s, n) => s + n, 0)
+      const [category, count] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]
+      return { neighborhood, category, count, share: Math.round((count / total) * 100) }
+    })
+    .sort((a, b) => b.count - a.count)
+}
+
+function summarize(trader: Trader, now: number): TraderSummary {
+  return {
+    id: trader.id,
+    name: trader.name,
+    kind: trader.kind,
+    neighborhood: trader.neighborhood,
+    tag: trader.tag,
+    tagVerified: !!trader.verified,
+    selfieId: trader.verified?.selfieId ?? null,
+    online: now - trader.lastSeen <= ONLINE_WINDOW_MS,
+    joinedAt: trader.joinedAt,
+  }
+}
+
+function coachingFor(item: Item, stat: CategoryStat, offersReceived: number) {
+  const name = getCategory(item.category)!.name
+  const tips: string[] = []
+  if (!item.story) tips.push("Add the owner's story — where it has been and why it matters. A story gives the other side a reason.")
+  if (!item.acquiredFrom || !item.store) tips.push('Fill in where you got it and the store it came from so the Product Tag is complete.')
+  if (stat.weekAvgValue !== null) {
+    const diff = Math.round(((item.valueRef - stat.weekAvgValue) / stat.weekAvgValue) * 100)
+    if (diff >= 30) tips.push(`Your value reference is ${diff}% above this week's ${name} trades. A closer reference makes the tally land.`)
+    else if (diff <= -30) tips.push(`Your value reference is ${Math.abs(diff)}% below this week's ${name} trades — you may be under-asking.`)
+  }
+  if (stat.trend !== null && stat.trend > 0) tips.push(`${name} is moving up this week (+${stat.trend} pts of share). This is a good week to have it on the floor.`)
+  else if (stat.trend !== null && stat.trend < 0) tips.push(`${name} is cooling this week (${stat.trend} pts). Pair it with something that is moving.`)
+  if (stat.month === 0) tips.push(`Nothing in ${name} has traded on the floor this month yet. The first trades will set the reference.`)
+  if (offersReceived === 0) tips.push('No offers on this yet. Send a few offers of your own — traders look back at who reached out.')
+  return tips
+}
+
+export function getFloor(viewerId: string | null): FloorPayload {
+  const now = Date.now()
+  const viewer = viewerId ? state.traders.get(viewerId) ?? null : null
+  const categories = computeCategoryStats(now)
+  const micros = computeMicroStats(now)
+  const statFor = (c: CategoryId) => categories.find((s) => s.category === c)!
+  const microFor = (m: MicroId) => micros.find((s) => s.micro === m)!
+  const offersByItem = new Map<string, number>()
+  for (const o of state.offers.values()) offersByItem.set(o.toItemId, (offersByItem.get(o.toItemId) ?? 0) + 1)
+
+  const tagFor = (item: Item, withCoaching = false): ItemTag => {
+    const owner = state.traders.get(item.ownerId)!
+    const hood = getNeighborhood(owner.neighborhood)!
+    const cat = getCategory(item.category)!
+    const stat = statFor(item.category)
+    const offersReceived = offersByItem.get(item.id) ?? 0
+    return {
+      id: item.id,
+      title: item.title,
+      category: item.category,
+      micro: item.micro,
+      microStat: microFor(item.micro),
+      condition: item.condition,
+      valueRef: item.valueRef,
+      acquiredFrom: item.acquiredFrom,
+      store: item.store,
+      story: item.story,
+      createdAt: item.createdAt,
+      status: item.status,
+      photoId: item.photoId ?? null,
+      photoAt: item.photoAt ?? null,
+      owner: summarize(owner, now),
+      stat,
+      offersReceived,
+      adjacentPlacesUrl: mapsSearchUrl(`${cat.search} near ${hood.name}, New York, NY`),
+      storeUrl: item.store ? mapsSearchUrl(`${item.store} near ${hood.name}, New York, NY`) : null,
+      coaching: withCoaching ? coachingFor(item, stat, offersReceived) : undefined,
+    }
+  }
+
+  const available = [...state.items.values()].filter((i) => i.status === 'available')
+  const directory = evenDistribute(
+    available.filter((i) => i.ownerId !== viewerId),
+    now,
+  ).map((i) => tagFor(i))
+
+  const online = [...state.traders.values()]
+    .filter((t) => t.id !== viewerId && now - t.lastSeen <= ONLINE_WINDOW_MS)
+    .map((t) => ({
+      trader: summarize(t, now),
+      distanceMi: viewer ? Math.round(milesBetween(viewer.neighborhood, t.neighborhood) * 10) / 10 : 0,
+      items: directory.filter((i) => i.owner.id === t.id),
+    }))
+    .sort((a, b) => a.distanceMi - b.distanceMi || b.items.length - a.items.length)
+
+  const myItems = viewer
+    ? [...state.items.values()]
+        .filter((i) => i.ownerId === viewer.id)
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .map((i) => tagFor(i, true))
+    : []
+
+  const offers: OfferView[] = viewer
+    ? [...state.offers.values()]
+        .filter((o) => o.fromId === viewer.id || o.toId === viewer.id)
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .map((o) => {
+          const iAmInitiator = o.fromId === viewer.id
+          const myItem = state.items.get(iAmInitiator ? o.fromItemId : o.toItemId)!
+          const theirItem = state.items.get(iAmInitiator ? o.toItemId : o.fromItemId)!
+          const counterpart = state.traders.get(iAmInitiator ? o.toId : o.fromId)!
+          return {
+            id: o.id,
+            iAmInitiator,
+            myTurn: o.status === 'open' && o.turn === viewer.id,
+            status: o.status,
+            lastAction: o.lastAction,
+            lastActorIsMe: o.lastActorId === viewer.id,
+            meetAt: o.meetAt,
+            myItem: tagFor(myItem),
+            theirItem: tagFor(theirItem),
+            counterpart: summarize(counterpart, now),
+            completedAt: o.completedAt ?? null,
+            swap: o.swap ?? null,
+            createdAt: o.createdAt,
+            updatedAt: o.updatedAt,
+            history: o.history.map((h) => ({
+              byMe: h.by === viewer.id,
+              action: h.action,
+              at: h.at,
+              meetAt: h.meetAt,
+              itemTitle: h.itemId ? state.items.get(h.itemId)?.title : undefined,
+            })),
+          }
+        })
+    : []
+
+  const dayTotal = categories.reduce((s, c) => s + c.day, 0)
+  const weekTotal = categories.reduce((s, c) => s + c.week, 0)
+  const monthTotal = categories.reduce((s, c) => s + c.month, 0)
+  const tradesThisWeek = [...state.offers.values()].filter(
+    (o) => o.status === 'accepted' && o.completedAt && now - o.completedAt <= WEEK_MS,
+  ).length
+
+  return {
+    me: viewer ? summarize(viewer, now) : null,
+    online,
+    directory,
+    myItems,
+    offers,
+    feed: state.feed.slice(0, 40),
+    stats: { categories, micros, dayTotal, weekTotal, monthTotal, movers: computeMovers(now) },
+    counts: {
+      tradersOnline: [...state.traders.values()].filter((t) => now - t.lastSeen <= ONLINE_WINDOW_MS).length,
+      itemsListed: available.length,
+      tradesThisWeek,
+    },
+    serverTime: now,
+  }
+}
+
+/** Real pairings: for completed swaps where one side was in this micro category, what the other side was. */
+export function pairsFor(micro: MicroId) {
+  const out = new Map<string, number>()
+  for (const o of state.offers.values()) {
+    if (o.status !== 'accepted' || !o.completedAt) continue
+    const a = state.items.get(o.fromItemId)
+    const b = state.items.get(o.toItemId)
+    if (!a || !b) continue
+    if (a.micro === micro) out.set(b.micro, (out.get(b.micro) ?? 0) + 1)
+    if (b.micro === micro) out.set(a.micro, (out.get(a.micro) ?? 0) + 1)
+  }
+  return [...out.entries()].sort((x, y) => y[1] - x[1])
+}

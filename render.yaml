@@ -1,0 +1,15 @@
+# Render Blueprint — free web service. Data lives in Supabase Postgres (DATABASE_URL), so the ephemeral disk is fine.
+services:
+  - type: web
+    name: evenzo
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/floor
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL # Supabase Session pooler URL for the evenzo_app role
+        sync: false

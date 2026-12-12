@@ -1,0 +1,13 @@
+{
+  "name": "Evenzo — the neighborhood trading floor",
+  "short_name": "Evenzo",
+  "description": "Trade — never sell. A live, verified neighborhood trading floor.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B1226",
+  "theme_color": "#0B1226",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

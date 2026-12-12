@@ -1,0 +1,245 @@
+'use client'
+
+import { useState } from 'react'
+import { ArrowRight } from 'lucide-react'
+import { getNeighborhood } from '@/lib/catalog'
+import { meetLabel, send, timeAgo } from '@/lib/floor-client'
+import type { FloorPayload, OfferView } from '@/lib/types'
+import { cn } from '@/lib/utils'
+import { LiveDot, SectionTitle } from './bits'
+import { Empty } from './floor-view'
+import { CameraCapture } from './camera'
+import { startAuthentication } from '@simplewebauthn/browser'
+
+const LAST: Record<OfferView['lastAction'], string> = {
+  offered: 'offered',
+  countered_time: 'moved the time',
+  countered_item: 'swapped an item',
+  accepted: 'accepted',
+  declined: 'declined',
+}
+
+export function OffersView({ floor, onChange }: { floor: FloorPayload; onChange: () => void }) {
+  const inSwap = (o: OfferView) => o.status === 'accepted' && !o.completedAt
+  const open = floor.offers.filter((o) => o.status === 'open' || inSwap(o))
+  const closed = floor.offers.filter((o) => o.status !== 'open' && !inSwap(o)).slice(0, 10)
+  return (
+    <div className="flex flex-col gap-6 py-4">
+      <section className="flex flex-col gap-3">
+        <SectionTitle>Open · {open.length}</SectionTitle>
+        {open.length === 0 ? (
+          <Empty>No open offers. Search an item and tap Offer — Beck picks your closest-value item and the app proposes the meet.</Empty>
+        ) : (
+          <ul className="flex flex-col gap-3 px-4">
+            {open.map((o) => (
+              <li key={o.id}>
+                <OfferCard offer={o} floor={floor} onChange={onChange} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      {closed.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <SectionTitle>Closed</SectionTitle>
+          <ul className="flex flex-col gap-3 px-4">
+            {closed.map((o) => (
+              <li key={o.id}>
+                <OfferCard offer={o} floor={floor} onChange={onChange} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}
+
+function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorPayload; onChange: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [swap, setSwap] = useState<'mine' | 'theirs' | null>(null)
+
+  const myAlternatives = floor.myItems.filter((i) => i.status === 'available' && i.id !== offer.myItem.id)
+  const theirAlternatives = floor.directory.filter(
+    (i) => i.status === 'available' && i.owner.id === offer.counterpart.id && i.id !== offer.theirItem.id,
+  )
+
+  async function act(body: Record<string, unknown>) {
+    setBusy(true)
+    setError(null)
+    try {
+      if (body.action === 'accept') {
+        // Accepting is a trade: re-prove it is the verified Tag owner with the device passkey.
+        const res = await fetch('/api/verify?op=assert', { cache: 'no-store' })
+        const optionsJSON = await res.json()
+        if (!res.ok) throw new Error(optionsJSON.error ?? 'Could not start the passkey check')
+        body = { ...body, assertion: await startAuthentication({ optionsJSON }) }
+      }
+      await send(`/api/offers/${offer.id}`, 'PATCH', body)
+      setSwap(null)
+      onChange()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not update')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const isOpen = offer.status === 'open'
+  return (
+    <article
+      className={cn(
+        'flex flex-col gap-3 rounded-xl border bg-card p-4',
+        offer.status === 'accepted' ? 'border-live/50' : isOpen && offer.myTurn ? 'border-offer/50' : 'border-border',
+      )}
+    >
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <span className="flex items-center gap-2">
+          <LiveDot on={offer.counterpart.online} />
+          <span className="font-medium">{offer.counterpart.name}</span>
+          <span className="text-xs text-muted-foreground">{getNeighborhood(offer.counterpart.neighborhood)?.name}</span>
+        </span>
+        <span
+          className={cn(
+            'rounded-full px-2 py-1 text-xs font-medium',
+            offer.status === 'accepted'
+              ? 'bg-live/15 text-live'
+              : offer.status === 'declined'
+                ? 'bg-secondary text-muted-foreground'
+                : offer.myTurn
+                  ? 'bg-offer/15 text-offer'
+                  : 'bg-secondary text-muted-foreground',
+          )}
+        >
+          {offer.status === 'open' ? (offer.myTurn ? 'Your move' : 'Their move') : offer.status === 'accepted' ? (offer.completedAt ? 'Traded' : 'Swap') : 'Closed'}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <div className="flex flex-col gap-1 rounded-lg bg-offer/10 p-3">
+          <span className="text-[11px] uppercase tracking-wider text-offer">You give</span>
+          <span className="text-pretty text-sm font-medium">{offer.myItem.title}</span>
+          <span className="font-mono text-xs text-value">ref {offer.myItem.valueRef}</span>
+        </div>
+        <ArrowRight className="size-4 text-muted-foreground" aria-hidden="true" />
+        <div className="flex flex-col gap-1 rounded-lg bg-live/10 p-3">
+          <span className="text-[11px] uppercase tracking-wider text-live">You get</span>
+          <span className="text-pretty text-sm font-medium">{offer.theirItem.title}</span>
+          <span className="font-mono text-xs text-value">ref {offer.theirItem.valueRef}</span>
+        </div>
+      </div>
+
+      <p className="text-sm text-muted-foreground">
+        Meet <span className="text-foreground">{meetLabel(offer.meetAt)}</span> · {offer.lastActorIsMe ? 'You' : offer.counterpart.name}{' '}
+        {LAST[offer.lastAction]} {timeAgo(offer.updatedAt, floor.serverTime)}
+      </p>
+
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+
+      {isOpen && offer.myTurn && (
+        <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" disabled={busy} onClick={() => act({ action: 'accept' })} className="min-h-12 rounded-lg bg-live font-semibold text-live-foreground disabled:opacity-50">
+              Accept
+            </button>
+            <button type="button" disabled={busy} onClick={() => act({ action: 'decline' })} className="min-h-12 rounded-lg border border-border text-sm disabled:opacity-50">
+              Decline
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Counter the time">
+            {(['later', 'tomorrow', 'weekend'] as const).map((s) => (
+              <button key={s} type="button" disabled={busy} onClick={() => act({ action: 'counter_time', shift: s })} className="min-h-11 flex-1 rounded-lg border border-offer/40 px-2 text-sm capitalize text-offer disabled:opacity-50">
+                {s === 'later' ? '+2 hrs' : s}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <button type="button" disabled={busy || myAlternatives.length === 0} onClick={() => setSwap(swap === 'mine' ? null : 'mine')} className="min-h-11 flex-1 rounded-lg border border-border text-sm disabled:opacity-40">
+              Swap my item
+            </button>
+            <button type="button" disabled={busy || theirAlternatives.length === 0} onClick={() => setSwap(swap === 'theirs' ? null : 'theirs')} className="min-h-11 flex-1 rounded-lg border border-border text-sm disabled:opacity-40">
+              Ask for another
+            </button>
+          </div>
+          {swap && (
+            <ul className="flex flex-col gap-2">
+              {(swap === 'mine' ? myAlternatives : theirAlternatives).map((i) => (
+                <li key={i.id}>
+                  <button type="button" disabled={busy} onClick={() => act({ action: 'counter_item', side: swap, itemId: i.id })} className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg bg-surface px-3 text-left text-sm">
+                    <span className="truncate">{i.title}</span>
+                    <span className="font-mono text-xs text-value">ref {i.valueRef}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {offer.status === 'accepted' && !offer.completedAt && <SwapPanel offer={offer} busy={busy} act={act} />}
+      {offer.completedAt && (
+        <p className="text-sm text-live">Swap complete — both handoff photos checked against the listings and confirmed.</p>
+      )}
+      {isOpen && !offer.myTurn && (
+        <button type="button" disabled={busy} onClick={() => act({ action: 'decline' })} className="min-h-11 rounded-lg border border-border text-sm text-muted-foreground disabled:opacity-50">
+          Withdraw
+        </button>
+      )}
+    </article>
+  )
+}
+
+function SwapPanel({ offer, busy, act }: { offer: OfferView; busy: boolean; act: (b: Record<string, unknown>) => Promise<void> }) {
+  const mine = offer.swap?.[offer.myItem.id]
+  const theirs = offer.swap?.[offer.theirItem.id]
+  const low = theirs && theirs.score < 60
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-live/30 bg-live/5 p-3">
+      <p className="text-xs uppercase tracking-wider text-live">The swap · Product Tag check</p>
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-medium">1 · Your item: {offer.myItem.title}</p>
+        {mine ? (
+          <p className="text-sm text-muted-foreground">
+            Handoff photo sent · matches your listing photo <span className="font-mono text-value">{mine.score}%</span> ·{' '}
+            {mine.confirmed ? <span className="text-live">{offer.counterpart.name} confirmed it</span> : `waiting on ${offer.counterpart.name} to confirm`}
+          </p>
+        ) : (
+          <CameraCapture purpose="swap" label="Take the handoff photo of your item" onCaptured={(photoId) => void act({ action: 'swap_photo', itemId: offer.myItem.id, photoId })} />
+        )}
+      </div>
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-medium">2 · You receive: {offer.theirItem.title}</p>
+        {!theirs ? (
+          <p className="text-sm text-muted-foreground">Waiting on {offer.counterpart.name}’s fresh handoff photo.</p>
+        ) : theirs.confirmed ? (
+          <p className="text-sm text-live">You confirmed it matches.</p>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <figure className="flex flex-col gap-1">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/api/photos/${offer.theirItem.photoId}`} alt="Listing photo" className="aspect-square w-full rounded-md object-cover" />
+                <figcaption className="text-[11px] text-muted-foreground">Listing photo</figcaption>
+              </figure>
+              <figure className="flex flex-col gap-1">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/api/photos/${theirs.photoId}`} alt="Handoff photo" className="aspect-square w-full rounded-md object-cover" />
+                <figcaption className="text-[11px] text-muted-foreground">Fresh handoff photo</figcaption>
+              </figure>
+            </div>
+            <p className={low ? 'text-sm text-offer' : 'text-sm text-muted-foreground'}>
+              Photo match <span className="font-mono text-value">{theirs.score}%</span>
+              {low ? ' — low. Look at the piece in front of you before confirming.' : ' — looks like the same piece.'}
+            </p>
+            <button type="button" disabled={busy} onClick={() => void act({ action: 'swap_confirm', itemId: offer.theirItem.id, override: !!low })} className="min-h-12 rounded-lg bg-live font-semibold text-live-foreground disabled:opacity-50">
+              {low ? 'I checked — it is the same item' : 'It matches — complete my side'}
+            </button>
+          </>
+        )}
+      </div>
+      <button type="button" disabled={busy} onClick={() => void act({ action: 'cancel_swap' })} className="min-h-11 rounded-lg border border-border text-sm text-muted-foreground disabled:opacity-50">
+        Not the item — call off the swap
+      </button>
+    </div>
+  )
+}

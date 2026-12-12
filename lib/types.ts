@@ -1,0 +1,133 @@
+import type { CategoryId, Condition, MicroId, NeighborhoodId, TraderKind } from './catalog'
+
+export interface TraderSummary {
+  id: string
+  name: string
+  kind: TraderKind
+  neighborhood: NeighborhoodId
+  tag: string
+  tagVerified: boolean
+  selfieId?: string | null
+  online: boolean
+  joinedAt: number
+}
+
+export interface CategoryStat {
+  category: CategoryId
+  day: number
+  dayShare: number | null
+  listed: number
+  week: number
+  month: number
+  weekShare: number | null
+  monthShare: number | null
+  trend: number | null
+  weekAvgValue: number | null
+  likelihood: number | null
+  resolvedOffers: number
+}
+
+export interface MicroStat {
+  micro: MicroId
+  category: CategoryId
+  day: number
+  week: number
+  month: number
+  dayShare: number | null
+  weekShare: number | null
+  trend: number | null
+  listed: number
+  onlineTraders: number
+}
+
+export interface ItemTag {
+  id: string
+  title: string
+  category: CategoryId
+  micro: MicroId
+  microStat: MicroStat
+  condition: Condition
+  valueRef: number
+  acquiredFrom: string
+  store: string
+  story: string
+  createdAt: number
+  status: 'available' | 'traded'
+  photoId: string | null
+  photoAt: number | null
+  owner: TraderSummary
+  stat: CategoryStat
+  offersReceived: number
+  adjacentPlacesUrl: string
+  storeUrl: string | null
+  coaching?: string[]
+}
+
+export type OfferAction = 'offered' | 'countered_time' | 'countered_item' | 'accepted' | 'declined'
+
+export interface OfferView {
+  id: string
+  iAmInitiator: boolean
+  myTurn: boolean
+  status: 'open' | 'accepted' | 'declined'
+  lastAction: OfferAction
+  lastActorIsMe: boolean
+  meetAt: string
+  myItem: ItemTag
+  theirItem: ItemTag
+  counterpart: TraderSummary
+  completedAt: number | null
+  swap: Record<string, { photoId: string; score: number; at: number; confirmed: boolean }> | null
+  createdAt: number
+  updatedAt: number
+  history: { byMe: boolean; action: OfferAction; at: number; meetAt?: string; itemTitle?: string }[]
+}
+
+export interface FeedParty {
+  name: string
+  neighborhood: NeighborhoodId
+  kind: TraderKind
+}
+
+export interface FeedEvent {
+  id: string
+  at: number
+  kind: 'listed' | 'offered' | 'countered_time' | 'countered_item' | 'accepted' | 'completed'
+  actor: FeedParty
+  counterpart?: FeedParty
+  item: { title: string; category: CategoryId }
+  otherItem?: { title: string; category: CategoryId }
+  meetAt?: string
+}
+
+export interface OnlineTrader {
+  trader: TraderSummary
+  distanceMi: number
+  items: ItemTag[]
+}
+
+export interface NeighborhoodMover {
+  neighborhood: NeighborhoodId
+  category: CategoryId
+  share: number
+  count: number
+}
+
+export interface FloorPayload {
+  me: TraderSummary | null
+  online: OnlineTrader[]
+  directory: ItemTag[]
+  myItems: ItemTag[]
+  offers: OfferView[]
+  feed: FeedEvent[]
+  stats: {
+    categories: CategoryStat[]
+    micros: MicroStat[]
+    dayTotal: number
+    weekTotal: number
+    monthTotal: number
+    movers: NeighborhoodMover[]
+  }
+  counts: { tradersOnline: number; itemsListed: number; tradesThisWeek: number }
+  serverTime: number
+}

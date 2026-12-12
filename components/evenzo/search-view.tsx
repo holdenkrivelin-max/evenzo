@@ -1,0 +1,154 @@
+'use client'
+
+import { useMemo } from 'react'
+import { Search, X } from 'lucide-react'
+import { CATEGORIES, classifyItem, getCategory, getMicro, type CategoryId, type MicroId } from '@/lib/catalog'
+import type { FloorPayload, ItemTag } from '@/lib/types'
+import { cn } from '@/lib/utils'
+import { Pct, SectionTitle, Trend, inputClass } from './bits'
+import { Empty } from './floor-view'
+import { ItemTagCard } from './item-tag'
+
+export interface Filter {
+  category: CategoryId | null
+  micro: MicroId | null
+}
+
+function score(item: ItemTag, words: string[]) {
+  if (words.length === 0) return 1
+  const hay = `${item.title} ${getMicro(item.micro)?.name} ${getCategory(item.category)?.name} ${item.store}`.toLowerCase()
+  return words.reduce((s, w) => s + (hay.includes(w) ? 1 : 0), 0) / words.length
+}
+
+export function SearchView({
+  floor,
+  query,
+  setQuery,
+  filter,
+  setFilter,
+  onOffer,
+  busyId,
+}: {
+  floor: FloorPayload
+  query: string
+  setQuery: (q: string) => void
+  filter: Filter
+  setFilter: (f: Filter) => void
+  onOffer: (item: ItemTag) => void
+  busyId: string | null
+}) {
+  const words = query.toLowerCase().split(/\s+/).filter((w) => w.length > 1)
+  const canOffer = floor.myItems.some((i) => i.status === 'available')
+
+  const guess = useMemo(() => (query.trim() ? classifyItem(query) : null), [query])
+  const readMicro = filter.micro ?? (guess?.matched ? guess.micro : null)
+  const microStat = readMicro ? floor.stats.micros.find((m) => m.micro === readMicro) : undefined
+  const readCategory = filter.category ?? (guess?.matched ? guess.category : null)
+  const catStat = readCategory ? floor.stats.categories.find((c) => c.category === readCategory) : undefined
+
+  const results = floor.directory
+    .filter((i) => i.status === 'available')
+    .filter((i) => (filter.category ? i.category === filter.category : true))
+    .filter((i) => (filter.micro ? i.micro === filter.micro : true))
+    .map((item, order) => ({ item, s: score(item, words), order }))
+    .filter((r) => r.s > 0)
+    .sort((a, b) => b.s - a.s || Number(b.item.owner.online) - Number(a.item.owner.online) || a.order - b.order)
+    .map((r) => r.item)
+
+  const activeCat = filter.category ? CATEGORIES.find((c) => c.id === filter.category) : null
+
+  return (
+    <div className="flex flex-col gap-4 py-4">
+      <div className="flex flex-col gap-3 px-4">
+        <label className="relative block">
+          <span className="sr-only">Search the floor</span>
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search an item — lamp, pokemon, bar stools…"
+            className={cn(inputClass, 'pl-10')}
+          />
+        </label>
+
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Category">
+          <Chip active={!filter.category} onClick={() => setFilter({ category: null, micro: null })}>All</Chip>
+          {CATEGORIES.map((c) => (
+            <Chip key={c.id} active={filter.category === c.id} onClick={() => setFilter({ category: c.id, micro: null })}>
+              {c.name}
+            </Chip>
+          ))}
+        </div>
+        {activeCat && (
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Micro category">
+            {activeCat.micros.map((m) => (
+              <Chip
+                key={m.id}
+                small
+                active={filter.micro === m.id}
+                onClick={() => setFilter({ category: activeCat.id, micro: filter.micro === m.id ? null : (m.id as MicroId) })}
+              >
+                {m.name}
+              </Chip>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {(microStat || catStat) && (
+        <section aria-label="Beck's read" className="mx-4 flex flex-col gap-2 rounded-xl border border-value/30 bg-value/5 p-4">
+          <p className="text-xs font-semibold uppercase tracking-widest text-value">Beck&apos;s read</p>
+          <p className="text-sm font-medium">
+            {readCategory && getCategory(readCategory)?.name}
+            {readMicro && ` › ${getMicro(readMicro)?.name}`}
+          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <Pct value={microStat?.dayShare ?? catStat?.dayShare ?? null} label="of today" />
+            <Pct value={microStat?.weekShare ?? catStat?.weekShare ?? null} label="of the week" />
+            <Trend value={microStat?.trend ?? catStat?.trend ?? null} />
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {microStat
+              ? `${microStat.listed} listed · ${microStat.onlineTraders} traders online in it now`
+              : 'Pick a micro category for the closer read.'}
+            {(microStat?.weekShare ?? catStat?.weekShare) === null && ' Nothing in it has traded yet, so there is no read — honestly.'}
+          </p>
+        </section>
+      )}
+
+      <SectionTitle>Becka&apos;s matches · {results.length}</SectionTitle>
+      {results.length === 0 ? (
+        <Empty>
+          No match up on the floor yet{filter.micro ? ` in ${getMicro(filter.micro)?.name}` : ''}. Try the next category over, or
+          post yours with the Plus so the next trader finds it.
+        </Empty>
+      ) : (
+        <ul className="flex flex-col gap-3 px-4">
+          {results.map((item) => (
+            <li key={item.id}>
+              <ItemTagCard item={item} onOffer={onOffer} canOffer={canOffer} busy={busyId === item.id} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function Chip({ active, onClick, children, small }: { active: boolean; onClick: () => void; children: React.ReactNode; small?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        'shrink-0 whitespace-nowrap rounded-full border px-4 text-sm',
+        small ? 'min-h-10' : 'min-h-11',
+        active ? 'border-live bg-live/15 text-live' : 'border-border text-muted-foreground',
+      )}
+    >
+      {children}
+    </button>
+  )
+}

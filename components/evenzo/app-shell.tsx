@@ -1,0 +1,221 @@
+'use client'
+
+import { useCallback, useState } from 'react'
+import Image from 'next/image'
+import { ArrowLeftRight, LayoutGrid, MessageCircle, Plus, Radio, Search } from 'lucide-react'
+import type { CategoryId, MicroId } from '@/lib/catalog'
+import { getNeighborhood } from '@/lib/catalog'
+import { send, useFloor } from '@/lib/floor-client'
+import type { ItemTag } from '@/lib/types'
+import { cn } from '@/lib/utils'
+import { AskView } from './ask-view'
+import { CategoryMenu } from './category-menu'
+import { FloorView } from './floor-view'
+import { JoinSheet } from './join-sheet'
+import { VerifySheet } from './verify-sheet'
+import { OffersView } from './offers-view'
+import { PlusView } from './plus-view'
+import { SearchView, type Filter } from './search-view'
+import { LiveDot } from './bits'
+
+type Tab = 'floor' | 'search' | 'plus' | 'offers' | 'ask'
+
+export function AppShell() {
+  const { data: floor, error, mutate } = useFloor()
+  const [tab, setTab] = useState<Tab>('floor')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [joinOpen, setJoinOpen] = useState(false)
+  const [verifyOpen, setVerifyOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<Filter>({ category: null, micro: null })
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [toast, setToast] = useState<{ text: string; tone: 'live' | 'error' } | null>(null)
+
+  const refresh = useCallback(() => void mutate(), [mutate])
+  const closeMenu = useCallback(() => setMenuOpen(false), [])
+  const closeJoin = useCallback(() => setJoinOpen(false), [])
+
+  const me = floor?.me ?? null
+  const myTurnCount = floor?.offers.filter((o) => o.status === 'open' && o.myTurn).length ?? 0
+
+  function go(next: Tab) {
+    if ((next === 'plus' || next === 'offers') && !me) {
+      setJoinOpen(true)
+      return
+    }
+    setTab(next)
+    window.scrollTo({ top: 0 })
+  }
+
+  async function offer(item: ItemTag) {
+    if (!me) return setJoinOpen(true)
+    if (!me.tagVerified) return setVerifyOpen(true)
+    setBusyId(item.id)
+    try {
+      await send('/api/offers', 'POST', { theirItemId: item.id })
+      setToast({ text: `Offer sent to ${item.owner.name}. Beck matched your closest-value item and proposed the meet.`, tone: 'live' })
+      await mutate()
+    } catch (e) {
+      setToast({ text: e instanceof Error ? e.message : 'Could not send', tone: 'error' })
+    } finally {
+      setBusyId(null)
+      setTimeout(() => setToast(null), 4000)
+    }
+  }
+
+  async function leave() {
+    await send('/api/session', 'DELETE').catch(() => null)
+    setTab('floor')
+    refresh()
+  }
+
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col">
+      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-2 backdrop-blur">
+        <button
+          type="button"
+          onClick={() => setMenuOpen(true)}
+          aria-label="Open categories menu"
+          className="flex size-11 items-center justify-center rounded-lg border border-border"
+        >
+          <LayoutGrid className="size-5" aria-hidden="true" />
+        </button>
+        <div className="flex flex-1 items-center gap-2">
+          <Image src="/evenzo-logo-192.png" alt="" width={32} height={32} className="rounded-md" priority />
+          <h1 className="text-lg font-bold tracking-tight">Evenzo</h1>
+        </div>
+        {me ? (
+          <button type="button" onClick={leave} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm" aria-label={`Signed in as ${me.name}. Leave the floor`}>
+            <LiveDot />
+            <span className="max-w-24 truncate">{me.name}</span>
+          </button>
+        ) : (
+          <button type="button" onClick={() => setJoinOpen(true)} className="min-h-11 rounded-lg bg-live px-4 text-sm font-semibold text-live-foreground">
+            Join
+          </button>
+        )}
+      </header>
+
+      {me && (
+        <p className="px-4 pt-3 text-xs text-muted-foreground">
+          Trading in {getNeighborhood(me.neighborhood)?.name} · tag <span className="font-mono">{me.tag}</span>{' '}
+          {me.tagVerified ? (
+            <span className="text-live">· verified</span>
+          ) : (
+            <button type="button" onClick={() => setVerifyOpen(true)} className="font-semibold text-offer underline">
+              · verify to trade
+            </button>
+          )}
+        </p>
+      )}
+      {floor && !me && (
+        <section className="mx-4 mt-4 flex items-center gap-4 rounded-2xl border border-live/30 bg-gradient-to-br from-live/10 via-transparent to-offer/10 p-4">
+          <Image src="/evenzo-logo-192.png" alt="Evenzo" width={72} height={72} className="rounded-2xl" />
+          <div className="flex flex-1 flex-col gap-2">
+            <p className="text-sm leading-snug">Trade — never sell. Browse the live floor, or get your Digital Tag and trade in minutes.</p>
+            <button type="button" onClick={() => setJoinOpen(true)} className="min-h-11 rounded-lg bg-live px-4 text-sm font-semibold text-live-foreground">
+              Get my Tag
+            </button>
+          </div>
+        </section>
+      )}
+
+      <main className="flex-1 pb-24">
+        {error && !floor && (
+          <p role="alert" className="m-4 rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
+            The floor is unreachable right now. Retrying…
+          </p>
+        )}
+        {!floor && !error && <p className="p-8 text-center text-sm text-muted-foreground">Opening the floor…</p>}
+        {floor && tab === 'floor' && <FloorView floor={floor} />}
+        {floor && tab === 'search' && (
+          <SearchView floor={floor} query={query} setQuery={setQuery} filter={filter} setFilter={setFilter} onOffer={offer} busyId={busyId} />
+        )}
+        {floor && tab === 'plus' && <PlusView floor={floor} onPosted={refresh} onNeedVerify={() => setVerifyOpen(true)} />}
+        {floor && tab === 'offers' && <OffersView floor={floor} onChange={refresh} />}
+        {tab === 'ask' && <AskView />}
+      </main>
+
+      {toast && (
+        <div
+          role="status"
+          className={cn(
+            'fixed inset-x-4 bottom-24 z-40 mx-auto max-w-md rounded-lg px-4 py-3 text-sm shadow-lg',
+            toast.tone === 'live' ? 'bg-live text-live-foreground' : 'bg-destructive text-primary-foreground',
+          )}
+        >
+          {toast.text}
+        </div>
+      )}
+
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+        <ul className="mx-auto grid max-w-lg grid-cols-5">
+          <NavItem label="Floor" icon={Radio} active={tab === 'floor'} onClick={() => go('floor')} />
+          <NavItem label="Search" icon={Search} active={tab === 'search'} onClick={() => go('search')} />
+          <li className="flex items-center justify-center">
+            <button
+              type="button"
+              onClick={() => go('plus')}
+              aria-label="Put an item up"
+              aria-current={tab === 'plus' ? 'page' : undefined}
+              className="flex size-12 items-center justify-center rounded-full bg-offer text-offer-foreground shadow-lg"
+            >
+              <Plus className="size-6" aria-hidden="true" />
+            </button>
+          </li>
+          <NavItem label="Offers" icon={ArrowLeftRight} active={tab === 'offers'} onClick={() => go('offers')} badge={myTurnCount} />
+          <NavItem label="Ask" icon={MessageCircle} active={tab === 'ask'} onClick={() => go('ask')} />
+        </ul>
+      </nav>
+
+      <CategoryMenu
+        open={menuOpen}
+        onClose={closeMenu}
+        floor={floor}
+        onPick={(category: CategoryId | null, micro: MicroId | null) => {
+          setFilter({ category, micro })
+          setQuery('')
+          setMenuOpen(false)
+          setTab('search')
+          window.scrollTo({ top: 0 })
+        }}
+      />
+      <JoinSheet open={joinOpen} onClose={closeJoin} onJoined={() => { refresh(); setVerifyOpen(true) }} />
+      <VerifySheet open={verifyOpen} onClose={() => setVerifyOpen(false)} me={me} onVerified={refresh} />
+    </div>
+  )
+}
+
+function NavItem({
+  label,
+  icon: Icon,
+  active,
+  onClick,
+  badge,
+}: {
+  label: string
+  icon: typeof Radio
+  active: boolean
+  onClick: () => void
+  badge?: number
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-current={active ? 'page' : undefined}
+        className={cn('relative flex min-h-16 w-full flex-col items-center justify-center gap-1 text-xs', active ? 'text-live' : 'text-muted-foreground')}
+      >
+        <Icon className="size-5" aria-hidden="true" />
+        {label}
+        {!!badge && (
+          <span className="absolute right-3 top-2 flex min-w-5 items-center justify-center rounded-full bg-offer px-1 font-mono text-[10px] text-offer-foreground">
+            {badge}
+            <span className="sr-only"> waiting on you</span>
+          </span>
+        )}
+      </button>
+    </li>
+  )
+}
