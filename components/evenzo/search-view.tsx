@@ -13,6 +13,7 @@ import { Empty } from './floor-view'
 import { useAskExperts } from './ask-context'
 import { TradingPlacesGuide } from './trading-places-guide'
 import { ItemTagCard } from './item-tag'
+import { ShareButton } from './share'
 
 export interface Filter {
   category: CategoryId | null
@@ -130,6 +131,12 @@ export function SearchView({
                 {m.name}
               </Chip>
             ))}
+          </div>
+        )}
+        {activeCat && (
+          <div className="flex flex-wrap gap-2" data-testid="share-category-row">
+            <ShareButton kind="category" id={activeCat.id} name={activeCat.name} label="Share Category" testid="share-category" />
+            {filter.micro && <ShareButton kind="micro" id={activeCat.id} micro={filter.micro} name={getMicro(filter.micro)?.name ?? activeCat.name} label="Share Micro-Category" testid="share-micro" />}
           </div>
         )}
       </div>

@@ -27,6 +27,7 @@ import { Avatar, AvatarAccessProvider } from './avatar'
 import { TraderItemsProvider } from './trader-items-dropdown'
 import { ProfileView } from './profile-view'
 import { LivePulseView } from './live-pulse-view'
+import { DeepLinks } from './deep-links'
 import { LegalHubProvider } from './legal-hub'
 import { OnboardingView, ONBOARDING_DISMISSED_KEY, type OnboardingMode } from './onboarding-view'
 
@@ -145,6 +146,7 @@ export function AppShell() {
     <AskProvider value={askExperts}>
     <AvatarAccessProvider value={!!me}>
     <TraderItemsProvider floor={floor} onMessage={offer}>
+    <DeepLinks floor={floor} openSearch={openSearch} />
     <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col overflow-x-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur">
         <button

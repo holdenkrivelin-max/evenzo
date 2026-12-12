@@ -10,6 +10,9 @@ import { Avatar, PerkBadge } from './avatar'
 import { BusinessBadge } from './business-badge'
 import { useAskExperts } from './ask-context'
 import { QueueStrip } from './queue-view'
+import { ShareButton } from './share'
+import { businessShareLabel } from '@/lib/share'
+import { isBusinessTrader } from './business-badge'
 
 export function ItemTagCard({
   item,
@@ -139,6 +142,11 @@ export function ItemTagCard({
         >
           <MapPin className="size-4" aria-hidden="true" /> Nearby places <ArrowUpRight className="size-3" aria-hidden="true" />
         </a>
+        <ShareButton kind="listing" id={item.id} name={item.title} by={item.owner.name} label="Share Listing" testid="share-listing" />
+        <ShareButton kind="tag" id={item.id} name={item.title} label="Share Digital Tag" testid="share-digital-tag" />
+        {isBusinessTrader(item.owner) && (
+          <ShareButton kind="business" id={item.owner.id} name={item.owner.businessName || item.owner.name} noun={businessShareLabel(item.owner.kind).noun} label={businessShareLabel(item.owner.kind).button} testid="share-business" />
+        )}
         {askExperts && !hideExperts && (
           <>
             <button

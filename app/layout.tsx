@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   icons: { icon: [{ url: '/favicon-32.png', sizes: '32x32' }, { url: '/icon-192.png', sizes: '192x192' }], apple: '/apple-icon.png' },
   metadataBase: new URL(process.env.SITE_URL || 'https://evenzo.onrender.com'),
   openGraph: { title: 'Evenzo — the neighborhood trading floor', description: 'Trade — never sell.', images: ['/og.png'] },
+  twitter: { card: 'summary_large_image', title: 'Evenzo — the neighborhood trading floor', description: 'Trade — never sell. 100% Trade-Only · $0 Cash.', images: ['/og.png'] },
   appleWebApp: { capable: true, title: 'Evenzo', statusBarStyle: 'black-translucent' },
 }
 

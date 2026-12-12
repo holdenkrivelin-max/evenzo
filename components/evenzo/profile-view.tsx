@@ -15,6 +15,8 @@ import { CameraCapture } from './camera'
 import { BusinessBadge } from './business-badge'
 import { AccountFields } from './account-fields'
 import { StampHandoffRecord } from './safe-handoff-card'
+import { ShareButton } from './share'
+import { businessShareLabel } from '@/lib/share'
 
 const dateLabel = (at: number) => new Date(at).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' })
 const timeLabel = (at: number) => new Date(at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })
@@ -88,6 +90,11 @@ export function ProfileView({ floor, onChange, onNeedVerify, onLeave, onReplayTo
             {me.customAvatar && me.idVerified && (
               <button type="button" disabled={busy} onClick={useDigitalId} className="min-h-11 rounded-lg border border-border px-3 text-sm disabled:opacity-50">Use my Digital ID photo</button>
             )}
+          </div>
+          <div className="flex flex-wrap gap-2" data-testid="profile-share-row">
+            <ShareButton kind="trader" mode="floor" id={me.id} name={me.businessName || me.name} label="Share My Floor" testid="share-floor" />
+            <ShareButton kind="trader" mode="profile" id={me.id} name={me.name} label="Share Digital Tag" testid="share-digital-tag" />
+            {me.accountType === 'business' && <ShareButton kind="business" id={me.id} name={me.businessName || me.name} noun={businessShareLabel(me.kind).noun} label={businessShareLabel(me.kind).button} testid="share-business" />}
           </div>
           {editing && <CameraCapture purpose="avatar" label="Take a fresh profile photo" onCaptured={(id) => void setPhoto(id)} />}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -234,6 +241,7 @@ function StampRow({ s }: { s: TradeStampView }) {
         <span className="min-w-0 break-words">with {s.counterpart?.name ?? s.counterpartName} · {hoodName(s.neighborhood)} · {dateLabel(s.stampedAt)}, {timeLabel(s.stampedAt)} ET</span>
       </p>
       {s.handoff && <StampHandoffRecord handoff={s.handoff} />}
+      <ShareButton kind="stamp" id={s.id} name={s.gave.join(', ') + ' ⇄ ' + s.got.join(', ')} label="Share Trade Stamp" testid="share-stamp" className="self-start" />
       {s.durationMs !== null && <p data-testid="stamp-duration" className="text-xs font-medium text-live">Completed in {fmtDuration(s.durationMs)}</p>}
     </li>
   )

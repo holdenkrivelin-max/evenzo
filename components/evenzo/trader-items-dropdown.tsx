@@ -9,7 +9,9 @@ import { cn } from '@/lib/utils'
 import { Sheet } from './bits'
 import { Avatar } from './avatar'
 import { ItemTagCard } from './item-tag'
-import { BusinessBadge } from './business-badge'
+import { BusinessBadge, isBusinessTrader } from './business-badge'
+import { ShareButton } from './share'
+import { businessShareLabel } from '@/lib/share'
 
 const DAY = 86_400_000
 const FRAMES = [
@@ -31,11 +33,19 @@ interface Ctx {
   onMessage: (item: ItemTag) => void
   onView: (item: ItemTag) => void
 }
+interface DeepApi {
+  /** Opens a listing's full tag if it is on the floor; false when it is not. */
+  openItemById: (id: string) => boolean
+  openTrader: (id: string, fallbackName?: string) => void
+}
+const DeepContext = createContext<DeepApi | null>(null)
+export const useDeepLinkApi = () => useContext(DeepContext)
 const TraderItemsContext = createContext<Ctx | null>(null)
 
 /** Every active item on the live floor (plus the viewer's own), grouped by owner — shared by every dropdown in the app. */
 export function TraderItemsProvider({ floor, onMessage, children }: { floor: FloorPayload | undefined; onMessage: (item: ItemTag) => void; children: ReactNode }) {
   const [detail, setDetail] = useState<ItemTag | null>(null)
+  const [traderView, setTraderView] = useState<{ id: string; name?: string } | null>(null)
   const { byOwner, owners } = useMemo(() => {
     const seen = new Set<string>()
     const byOwner = new Map<string, ItemTag[]>()
@@ -65,10 +75,25 @@ export function TraderItemsProvider({ floor, onMessage, children }: { floor: Flo
     }),
     [byOwner, owners, floor?.serverTime, floor?.me?.id, onMessage],
   )
+  const allItems = useMemo(() => [...(floor?.directory ?? []), ...(floor?.myItems ?? [])], [floor?.directory, floor?.myItems])
+  const deep = useMemo<DeepApi>(
+    () => ({
+      openItemById: (id) => {
+        const hit = allItems.find((i) => i.id === id && !i.inDrop)
+        if (hit) setDetail(hit)
+        return !!hit
+      },
+      openTrader: (id, name) => setTraderView({ id, name }),
+    }),
+    [allItems],
+  )
+  const closeTrader = useCallback(() => setTraderView(null), [])
   const live = detail ? [...byOwner.values()].flat().find((i) => i.id === detail.id) ?? detail : null
   return (
     <TraderItemsContext.Provider value={value}>
+     <DeepContext.Provider value={deep}>
       {children}
+      {traderView && createPortal(<Panel ctx={value} trader={{ id: traderView.id, name: owners.get(traderView.id)?.name ?? traderView.name ?? 'Trader' }} items={byOwner.get(traderView.id) ?? []} onClose={closeTrader} />, document.body)}
       <Sheet open={!!live} onClose={closeDetail} title={live ? live.title : 'Item'}>
         {live && (
           <div data-testid="item-detail">
@@ -76,6 +101,7 @@ export function TraderItemsProvider({ floor, onMessage, children }: { floor: Flo
           </div>
         )}
       </Sheet>
+     </DeepContext.Provider>
     </TraderItemsContext.Provider>
   )
 }
@@ -134,7 +160,7 @@ function Panel({ ctx, trader, items, onClose }: { ctx: Ctx; trader: TraderRef; i
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
+      if (e.key !== 'Escape' || document.querySelector('[data-testid=share-sheet]')) return
       e.preventDefault()
       e.stopPropagation()
       onClose()
@@ -176,6 +202,12 @@ function Panel({ ctx, trader, items, onClose }: { ctx: Ctx; trader: TraderRef; i
               {t.idVerified ? 'Verified Digital ID' : t.tagVerified ? 'Verified tag' : 'Digital ID not verified yet'}
               {hood ? ' · ' + hood : ''}
             </p>
+            <div className="mt-1 flex flex-wrap gap-2">
+              <ShareButton kind="trader" mode="floor" id={t.id} name={t.businessName || t.name} label={mine ? 'Share My Floor' : 'Share Floor'} testid="share-floor" />
+              {isBusinessTrader(t) && (
+                <ShareButton kind="business" id={t.id} name={t.businessName || t.name} noun={businessShareLabel(t.kind).noun} label={businessShareLabel(t.kind).button} testid="share-business" />
+              )}
+            </div>
             {!mine && (
               <button
                 type="button"
@@ -237,17 +269,18 @@ function Panel({ ctx, trader, items, onClose }: { ctx: Ctx; trader: TraderRef; i
                         </span>
                       </div>
                     </div>
-                    <div className={cn('grid gap-2', mine ? 'grid-cols-1' : 'grid-cols-2')}>
+                    <div className={cn('grid gap-2', mine ? 'grid-cols-2' : 'grid-cols-3')}>
                       <button type="button" data-testid="trader-item-view" onClick={() => act(ctx.onView, i)} className="min-h-11 rounded-lg border border-border px-3 text-sm font-semibold">
                         View
                       </button>
+                      <ShareButton kind="listing" id={i.id} name={i.title} by={t.name} label="Share" testid="share-listing" className="px-2" />
                       {!mine && (
                         <button
                           type="button"
                           data-testid="trader-item-message"
                           onClick={() => message(i)}
                           aria-label={'Message ' + t.name + ' about ' + i.title}
-                          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-offer px-3 text-sm font-semibold text-offer-foreground disabled:opacity-40"
+                          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-offer px-2 text-sm font-semibold text-offer-foreground disabled:opacity-40"
                         >
                           <MessageCircle className="size-4" aria-hidden="true" /> Message
                         </button>

@@ -13,6 +13,7 @@ import type { FloorPayload } from '@/lib/types'
 import { Field, SectionTitle, inputClass } from './bits'
 import { Empty } from './floor-view'
 import { ItemTagCard } from './item-tag'
+import { ShareButton } from './share'
 import { CameraCapture } from './camera'
 import { StoryField } from './story-field'
 import { TradingPlacesGuide, PlacesLegalCheckbox } from './trading-places-guide'
@@ -38,6 +39,7 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [posted, setPosted] = useState<{ id: string; title: string } | null>(null)
   const [cat, setCat] = useState('')
   const [microSel, setMicroSel] = useState('')
   const [confirmed, setConfirmed] = useState(false)
@@ -83,7 +85,7 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
       if (bad) { setPending(false); return setError(bad) }
     }
     try {
-      const placed = await send<{ category: CategoryId; micro: MicroId; matched: boolean }>('/api/items', 'POST', {
+      const placed = await send<{ id: string; category: CategoryId; micro: MicroId; matched: boolean }>('/api/items', 'POST', {
         ...data,
         story,
         valueRef: Number(data.valueRef),
@@ -93,6 +95,7 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
         legalGuidelinesAccepted: true,
         photoId,
       })
+      setPosted({ id: placed.id, title: String(data.title ?? title) })
       form.reset()
       setTitle('')
       setCat('')
@@ -240,6 +243,12 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
         <LegalComplianceField categoryId={effCat} checked={legalOk} onChange={(v) => { setLegalOk(v); if (v) setLegalMissing(false) }} missing={legalMissing} />
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {notice && <p role="status" className="text-sm text-live">{notice}</p>}
+        {posted && (
+          <div data-testid="share-your-listing-cta" className="flex flex-col gap-2 rounded-xl border border-offer/60 bg-offer/10 p-3">
+            <p className="text-sm font-semibold">Free reach: show your trade-only listing to everyone you know.</p>
+            <ShareButton kind="listing" id={posted.id} name={posted.title} label="Share Your Listing" testid="share-your-listing" solid className="min-h-12 w-full" />
+          </div>
+        )}
         <button type="submit" disabled={pending} className="min-h-12 rounded-lg bg-offer font-semibold text-offer-foreground disabled:opacity-50">
           {pending ? 'Putting it up…' : 'Put it up for trade'}
         </button>

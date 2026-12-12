@@ -3335,3 +3335,48 @@ export function setSuggestionStatus(input: Record<string, unknown>) {
   save()
   return suggestionView(s, null)
 }
+
+/** Public-safe preview facts for a shared deep link (Open Graph tags + the shared Trade Stamp view). Read-only; null when unknown. */
+export function publicShareInfo(kind: string, id: string, microId?: string | null): { title: string; description: string } | null {
+  const TAIL = '100% trade-only · $0 cash.'
+  if (kind === 'category' || kind === 'micro') {
+    const cat = getCategory(id)
+    if (!cat) return null
+    const mic = kind === 'micro' || microId ? getMicro(microId ?? '') : undefined
+    const name = mic && mic.id && cat.micros.some((m) => m.id === mic.id) ? mic.name : cat.name
+    return { title: name + ' — trade it on Evenzo', description: 'Swap ' + name + ' with your neighbors across NYC & Long Island on Evenzo. ' + TAIL }
+  }
+  if (kind === 'listing' || kind === 'tag') {
+    const i = state.items.get(id)
+    if (!i || i.heldDropId) return null
+    const o = state.traders.get(i.ownerId)
+    const where = [getCategory(i.category)?.name, getMicro(i.micro)?.name].filter(Boolean).join(' › ')
+    return {
+      title: (kind === 'tag' ? 'Digital Product Tag · ' : '') + i.title + ' — up for trade on Evenzo',
+      description: where + (o ? ' · from ' + o.name : '') + '. Real photo, full story, Safe Trade Spot handoff. ' + TAIL,
+    }
+  }
+  if (kind === 'trader' || kind === 'business') {
+    const t = state.traders.get(id)
+    if (!t) return null
+    const biz = accountTypeOf(t.kind) === 'business'
+    const name = biz && t.businessName ? t.businessName : t.name
+    return { title: name + ' on Evenzo', description: (biz ? 'Business Tag · ' : 'Verified Digital Tag · ') + (getNeighborhood(t.neighborhood)?.name ?? '') + '. See what ' + name + ' is trading. ' + TAIL }
+  }
+  if (kind === 'stamp') {
+    let line = ''
+    if (id.startsWith('trade-')) {
+      const o = state.offers.get(id.slice(6))
+      const fi = o && state.items.get(o.fromItemId)
+      const ti = o && state.items.get(o.toItemId)
+      if (o && o.status === 'accepted' && fi && ti) line = fi.title + ' ⇄ ' + ti.title
+      else return null
+    } else {
+      const st = state.stamps.get(id)
+      if (!st) return null
+      line = st.gave.join(', ') + ' ⇄ ' + st.got.join(', ')
+    }
+    return { title: 'Just swapped on Evenzo — zero cash, zero middlemen', description: line + '. ' + TAIL }
+  }
+  return null
+}

@@ -17,6 +17,7 @@ import {
 import type { TraderSummary } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { LiveDot } from './bits'
+import { ShareButton } from './share'
 
 async function getJson<T>(url: string) {
   const res = await fetch(url, { cache: 'no-store' })
@@ -182,6 +183,8 @@ function PulseRow({ e, now, mine }: { e: PulseEvent; now?: number; mine: boolean
           </p>
         )}
         <p className="text-xs text-muted-foreground">{e.atLabel} · {timeAgo(e.at, now)}</p>
+        {e.kind === 'trade' && <ShareButton kind="stamp" id={e.id} name={e.itemA + ' ⇄ ' + e.itemB} label="Share Trade Stamp" testid="share-stamp" className="self-start" />}
+        {e.kind === 'listing' && e.id.startsWith('item-') && <ShareButton kind="listing" id={e.id.slice(5)} name={e.itemA ?? 'a listing'} by={e.actor.name} label="Share Listing" testid="share-listing" className="self-start" />}
       </div>
     </li>
   )
