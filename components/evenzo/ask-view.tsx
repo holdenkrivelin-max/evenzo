@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { fmtPts, type GuideSummary } from '@/lib/value-guide'
 import { ChevronDown, SendHorizontal } from 'lucide-react'
 import { CATEGORIES, CONDITIONS, getBorough, getCategory, getMicro, getNeighborhood, type CategoryId, type MicroId } from '@/lib/catalog'
 import { send, timeAgo } from '@/lib/floor-client'
@@ -29,7 +30,7 @@ const PROMPTS = [
 ]
 
 type Expert = 'beck' | 'becka'
-type Turn = { q: string; a: string | null; expert: ExpertId; result?: TradeExpertsResult | null; read?: TradeRead | null; error?: boolean; knowledge?: string | null }
+type Turn = { q: string; a: string | null; expert: ExpertId; result?: TradeExpertsResult | null; read?: TradeRead | null; error?: boolean; knowledge?: string | null; valueGuide?: GuideSummary | null }
 type Form = { item: string; category: string; micro: string; brand: string; model: string; year: string; itemType: string; condition: string; size: string; weight: string; fitNotes: string; description: string; valueRef: string; myItemId: string; area: string }
 const EMPTY: Form = { item: '', category: '', micro: '', brand: '', model: '', year: '', itemType: '', condition: '', size: '', weight: '', fitNotes: '', description: '', valueRef: '', myItemId: '', area: '' }
 
@@ -107,8 +108,8 @@ export function AskView({
     setQuestion('')
     setTurns((t) => [{ q: text, a: null, expert: 'both' }, ...t])
     try {
-      const { answer, result, tradeRead: read, knowledge } = await send<{ answer: string; result: TradeExpertsResult | null; tradeRead?: TradeRead | null; knowledge?: string | null }>('/api/ask', 'POST', { question: text })
-      setTurns((t) => t.map((x, i) => (i === 0 ? { ...x, a: answer, result, read, knowledge } : x)))
+      const { answer, result, tradeRead: read, knowledge, valueGuide } = await send<{ answer: string; result: TradeExpertsResult | null; tradeRead?: TradeRead | null; knowledge?: string | null; valueGuide?: GuideSummary | null }>('/api/ask', 'POST', { question: text })
+      setTurns((t) => t.map((x, i) => (i === 0 ? { ...x, a: answer, result, read, knowledge, valueGuide } : x)))
     } catch (e) {
       setTurns((t) => t.map((x, i) => (i === 0 ? { ...x, a: e instanceof Error ? e.message : 'No answer', error: true } : x)))
     }
@@ -316,6 +317,7 @@ export function AskView({
         {turns.map((t, i) => (
           <li key={turns.length - i} className="flex flex-col gap-3">
             <p className="px-4 text-sm font-medium">{t.q}</p>
+            {(t.valueGuide ?? t.result?.guide) && <GuideCard g={(t.valueGuide ?? t.result?.guide) as GuideSummary} condition={t.result?.query.condition} />}
             {t.result ? (
               <>
                 {t.knowledge && <p data-testid="beck-knowledge" className="mx-4 rounded-xl border border-value/30 bg-value/5 p-3 text-sm text-foreground">{t.knowledge}</p>}
@@ -343,6 +345,27 @@ export function AskView({
 
       <FutureBlueprint />
     </div>
+  )
+}
+
+function GuideCard({ g, condition }: { g: GuideSummary; condition?: string }) {
+  return (
+    <section data-testid="beck-value-guide" aria-label="Auto Trade-Value Guide" className="mx-4 flex flex-col gap-2 rounded-xl border border-value/40 bg-value/5 p-3">
+      <p className="text-sm font-semibold text-value">Auto Trade-Value Guide · Beck &amp; Becka</p>
+      <p className="break-words text-sm">
+        {g.brand ? <span className="font-medium">{g.brand}</span> : <span className="font-medium">No brand named</span>} · <span className="text-value">{g.tierLabel}</span> · {g.categoryName}
+      </p>
+      <ul className="flex flex-col gap-1 text-sm">
+        {g.bands.map((b) => (
+          <li key={b.condition} className={cn('flex flex-wrap items-baseline justify-between gap-x-3', condition === b.condition && 'font-semibold')}>
+            <span>{b.condition}</span>
+            <span className="font-mono text-value">~{fmtPts(b.low)} – {fmtPts(b.high)} pts · ref {fmtPts(b.mid)}</span>
+          </li>
+        ))}
+      </ul>
+      {g.floor && <p className="text-sm">Real Evenzo floor average in {g.categoryName}: <span className="font-mono font-semibold text-live">{fmtPts(g.floor.avg)} pts</span> <span className="text-xs text-muted-foreground">({g.floor.n} real {g.floor.n === 1 ? 'item' : 'items'} on the floor or traded this month)</span></p>}
+      <p className="text-xs leading-relaxed text-muted-foreground">{g.source}. {g.note}</p>
+    </section>
   )
 }
 

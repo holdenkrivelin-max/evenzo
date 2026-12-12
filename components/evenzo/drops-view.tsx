@@ -2,6 +2,7 @@
 
 import { TraderItemsDropdown } from './trader-items-dropdown'
 import { BrandField } from './brand-field'
+import { ValueGuideStrip, useValueRef } from './value-guide-strip'
 import { useState } from 'react'
 import { startAuthentication } from '@simplewebauthn/browser'
 import { CATEGORIES, getCategory, getNeighborhood } from '@/lib/catalog'
@@ -395,6 +396,9 @@ function EnterPanel({
   const [storyShown, setStoryShown] = useState(false)
   const [mySize, setMySize] = useState('')
   const [newTitle, setNewTitle] = useState('')
+  const [brand, setBrand] = useState('')
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
+  const vr = useValueRef()
   const [confirmed, setConfirmed] = useState(false)
   const [expiresOn, setExpiresOn] = useState('')
   const [legalOk, setLegalOk] = useState(false)
@@ -465,17 +469,18 @@ function EnterPanel({
           }}
         >
           <div className="flex flex-col gap-1.5">
-            <CameraCapture purpose="listing" required missing={photoMissing} label="Take photo" onCaptured={(id) => { setPhotoId(id); setPhotoMissing(false) }} />
+            <CameraCapture purpose="listing" required missing={photoMissing} label="Take photo" onCaptured={(id, prev) => { setPhotoId(id); setPhotoPreview(prev); setPhotoMissing(false) }} />
           </div>
+          <ValueGuideStrip title={newTitle} brand={brand} category={categoryId || (d.category !== 'any' ? d.category : '')} condition={newOnly ? 'New' : condition} story={story} photo={photoPreview} valueRef={vr} baseline={floor.valueRead.baselines.categories[categoryId || (d.category !== 'any' ? d.category : '')]} />
           <Field label="What is it?"><input name="title" required maxLength={60} value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Wool overcoat" className={inputClass} /></Field>
           {guideline && <GuidelineBox guideline={guideline} categoryId={categoryId} confirmed={confirmed} onConfirm={setConfirmed} expiresOn={expiresOn} onExpires={setExpiresOn} />}
-          <BrandField category={categoryId || (d.category !== 'any' ? d.category : 'clothing')} label="Brand / Maker" />
+          <BrandField category={categoryId || (d.category !== 'any' ? d.category : 'clothing')} label="Brand / Maker" value={brand} onChange={setBrand} />
           <div className="grid grid-cols-2 gap-3">
             <Field label="Size"><input name="size" maxLength={40} placeholder="M" className={inputClass} /></Field>
             <div className="col-span-2"><ConditionField value={condition} onChange={setCondition} newOnly={newOnly} compact /></div>
           </div>
           <Field label="Fit notes"><input name="fitNotes" maxLength={160} placeholder="Runs small, roomy shoulders" className={inputClass} /></Field>
-          <Field label="Value ref" hint="For tallying only — nothing is sold."><input name="valueRef" type="number" inputMode="numeric" required min={1} max={100000} step={1} placeholder="40" className={inputClass} /></Field>
+          <Field label="Value ref" hint="For tallying only — nothing is sold."><input name="valueRef" type="number" inputMode="numeric" required min={1} max={100000} step={1} placeholder="40" value={vr.value} onChange={(e) => vr.type(e.target.value)} className={inputClass} /></Field>
           <StoryField value={story} onChange={setStory} showError={storyShown} title={newTitle} category={(categoryId || (d.category !== 'any' ? d.category : ''))} />
           <LegalComplianceField categoryId={categoryId || (d.category !== 'any' ? d.category : '')} checked={legalOk} onChange={(v) => { setLegalOk(v); if (v) setLegalMissing(false) }} missing={legalMissing} />
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

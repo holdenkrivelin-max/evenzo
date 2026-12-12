@@ -5,6 +5,7 @@
  * Any brand NOT listed here is still accepted everywhere: the directory only suggests, it never restricts.
  * (This file must not import lib/catalog.ts — catalog imports it.)
  */
+import { LUX_ADDS, BRAND_ADDS_VG, PRODUCT_ADDS } from './brand-lux'
 export const UNBRANDED = 'Unbranded / Handmade'
 export const INDEPENDENT = 'Independent / Local Maker'
 export const OPEN_BRAND_OPTIONS = [UNBRANDED, INDEPENDENT] as const
@@ -208,13 +209,13 @@ function build(): Record<string, CategoryDirectory> {
   for (const [category, e] of Object.entries(RAW)) {
     const seen = new Set<string>()
     const brands: string[] = []
-    for (const b of e.brands.split('|').map((x) => x.trim()).filter(Boolean)) {
+    for (const b of (e.brands + (LUX_ADDS[category] ? '|' + LUX_ADDS[category] : '') + (category === 'video-games' ? '|' + BRAND_ADDS_VG : '')).split('|').map((x) => x.trim()).filter(Boolean)) {
       const k = norm(b)
       if (!k || seen.has(k)) continue
       seen.add(k)
       brands.push(b)
     }
-    out[category] = { category, brands, products: e.products.split('|').map((x) => x.trim()).filter(Boolean) }
+    out[category] = { category, brands, products: (e.products + (PRODUCT_ADDS[category] ? '|' + PRODUCT_ADDS[category] : '')).split('|').map((x) => x.trim()).filter(Boolean) }
   }
   return out
 }

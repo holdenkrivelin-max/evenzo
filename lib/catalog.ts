@@ -405,16 +405,50 @@ export const CATEGORIES = [
     name: 'Video Games & Retro Gaming',
     search: 'video game store',
     micros: [
-      micro('vg-ps5', 'PS5 Consoles, Games & Controllers', 'ps5 playstation-5 playstation5 dualsense ps5-controller ps5-console ps5-game'),
-      micro('vg-xbox-classic', 'Original Xbox (1st Gen) & Xbox 360 (All Models, Games & Controllers)', 'original-xbox xbox-classic xbox-1st-gen xbox-first-gen xbox-og xbox-360 xbox360 xbox-360-s xbox-360-e xbox-360-elite xbox-360-arcade xbox-360-pro xbox-360-controller xbox-controller'),
-      micro('vg-xbox', 'Xbox One & Xbox Series X|S (Consoles, Games & Controllers)', 'xbox xbox-one xbox-one-s xbox-one-x series-x series-s xbox-series-x xbox-series-s xbox-controller'),
+      micro('vg-ps5-games', 'PS5 Games (PlayStation 5 Discs & Digital-Code Editions)', 'ps5 ps5-game ps5-games playstation-5-game playstation-5-games playstation5-games ps5-disc'),
+      micro('vg-ps5-consoles', 'PS5 Consoles — PS5, PS5 Slim, PS5 Pro, Digital Edition & PlayStation Portal', 'ps5-console ps5-consoles ps5-system ps5-systems ps5-slim ps5-pro ps5-digital ps5-bundle playstation-5-console playstation-5-slim playstation-5-pro playstation-portal ps-portal ps5-disc-edition'),
+      micro('vg-ps5-controllers', 'PS5 Controllers & Accessories (DualSense, DualSense Edge, Headsets, Docks)', 'dualsense dualsense-edge ps5-controller ps5-controllers ps5-headset pulse-3d ps5-charging-dock ps5-dock ps5-accessories playstation-5-controller ps5-camera'),
+      micro('vg-ps4-games', 'PS4 Games', 'ps4 ps4-game ps4-games playstation-4-game playstation-4-games playstation4-games'),
+      micro('vg-ps4-consoles', 'PS4 Consoles — PS4, PS4 Slim & PS4 Pro', 'ps4-console ps4-consoles ps4-system ps4-slim ps4-pro ps4-bundle playstation-4-console playstation-4-pro playstation-4-slim'),
+      micro('vg-ps4-controllers', 'PS4 Controllers & Accessories (DualShock 4, Headsets, PSVR)', 'dualshock-4 dualshock4 ds4 ps4-controller ps4-controllers ps4-headset psvr ps4-camera playstation-4-controller'),
+      micro('vg-ps3-games', 'PS3 Games', 'ps3 ps3-game ps3-games playstation-3-game playstation-3-games playstation3-games'),
+      micro('vg-ps3-consoles', 'PS3 Consoles — Fat, Slim & Super Slim', 'ps3-console ps3-consoles ps3-system ps3-slim ps3-super-slim ps3-fat ps3-bundle playstation-3-console playstation-3-slim'),
+      micro('vg-ps3-controllers', 'PS3 Controllers & Accessories (DualShock 3, Sixaxis, Move)', 'dualshock-3 dualshock3 sixaxis ps3-controller ps3-controllers ps3-move ps3-headset playstation-3-controller'),
+      micro('vg-ps2-games', 'PS2 Games', 'ps2 ps2-game ps2-games playstation-2-game playstation-2-games playstation2-games'),
+      micro('vg-ps2-consoles', 'PS2 Consoles — Fat & Slim', 'ps2-console ps2-consoles ps2-system ps2-slim ps2-fat ps2-bundle playstation-2-console playstation-2-slim'),
+      micro('vg-ps2-controllers', 'PS2 Controllers & Accessories (DualShock 2, Memory Cards)', 'dualshock-2 dualshock2 ps2-controller ps2-controllers ps2-memory-card ps2-multitap playstation-2-controller'),
+      micro('vg-ps1-games', 'PS1 Games (PlayStation 1 / PSX)', 'ps1 psx psone ps1-game ps1-games psx-game psx-games playstation-1-game playstation-1-games playstation-game playstation-games'),
+      micro('vg-ps1-consoles', 'PS1 Consoles — PlayStation, PSone', 'ps1-console ps1-consoles ps1-system psone-console psx-console playstation-1-console playstation-console ps1-bundle'),
+      micro('vg-ps1-controllers', 'PS1 Controllers & Accessories (DualShock, Memory Cards)', 'ps1-controller ps1-controllers psx-controller dual-analog dualshock-1 ps1-memory-card playstation-1-controller'),
+      micro('vg-psp-games', 'PSP Games & UMD Discs', 'psp psp-game psp-games umd umd-game umd-games playstation-portable-game playstation-portable-games'),
+      micro('vg-psp-consoles', 'PSP Consoles — PSP-1000, 2000, 3000, Go & Street', 'psp-console psp-consoles psp-system psp-1000 psp-2000 psp-3000 psp-go psp-street psp-bundle playstation-portable playstation-portable-console'),
+      micro('vg-vita-games', 'PS Vita Games', 'vita vita-game vita-games ps-vita-game ps-vita-games psvita-game psvita-games psp-vita-game psp-vita-games playstation-vita-game playstation-vita-games'),
+      micro('vg-vita-consoles', 'PS Vita Consoles — Vita 1000, 2000, Slim & PS TV', 'vita-console vita-consoles ps-vita-console psvita-console ps-vita ps-vita-1000 ps-vita-2000 ps-vita-slim psvita playstation-vita vita-system vita-oled psp-vita-console ps-tv'),
+      micro('vg-xsx-games', 'Xbox Series X Games', 'xbox-series-x-game xbox-series-x-games series-x-game series-x-games xbox-series-xs-games xbox-series-x-s-games'),
+      micro('vg-xss-games', 'Xbox Series S Games', 'xbox-series-s-game xbox-series-s-games series-s-game series-s-games'),
+      micro('vg-xone-games', 'Xbox One X & Xbox One Games', 'xbox-one-game xbox-one-games xbox-one-x-game xbox-one-x-games xbox-one-s-game xbox-one-s-games one-x-game one-x-games'),
+      micro('vg-x360-games', 'Xbox 360 Games', 'xbox-360 xbox360 x360 xbox-360-game xbox-360-games 360-game 360-games x360-game x360-games'),
+      micro('vg-xog-games', 'Original Xbox Games', 'original-xbox-game original-xbox-games og-xbox-game og-xbox-games xbox-classic-game xbox-classic-games xbox-1st-gen-game'),
+      micro('vg-xsx-consoles', 'Xbox Series X Consoles', 'xbox-series-x xbox-series-x-console series-x-console xbox-series-x-digital xbox-series-x-bundle xbox-series-x-1tb xbox-series-x-2tb'),
+      micro('vg-xss-consoles', 'Xbox Series S Consoles', 'xbox-series-s xbox-series-s-console series-s-console xbox-series-s-512gb xbox-series-s-1tb xbox-series-s-bundle'),
+      micro('vg-xone-consoles', 'Xbox One X, One S & Xbox One Consoles', 'xbox-one-x xbox-one-x-console xbox-one-s xbox-one-s-console xbox-one-console xbox-one-system xbox-one-bundle one-x-console one-s-console'),
+      micro('vg-x360-consoles', 'Xbox 360 Consoles — Fat, Slim (S), E, Elite & Arcade', 'xbox-360-console xbox-360-consoles xbox-360-system xbox-360-slim xbox-360-s xbox-360-e xbox-360-elite xbox-360-arcade xbox-360-bundle 360-console 360-consoles x360-console'),
+      micro('vg-xog-consoles', 'Original Xbox Consoles', 'original-xbox original-xbox-console og-xbox-console xbox-classic-console xbox-og xbox-1st-gen original-xbox-system'),
+      micro('vg-xbox-controllers', 'Xbox Controllers & Accessories (Wireless, Elite, Adaptive, Expansion Cards, Headsets)', 'xbox-controller xbox-wireless-controller xbox-elite xbox-elite-controller xbox-elite-series-2 xbox-adaptive-controller xbox-one-controller xbox-series-controller series-x-controller series-s-controller xbox-expansion-card storage-expansion-card seagate-expansion-card xbox-headset xbox-play-and-charge xbox-charging-station'),
+      micro('vg-x360-controllers', 'Xbox 360 & Original Xbox Controllers & Accessories', 'xbox-360-controller xbox-360-controllers xbox-360-wireless-controller xbox-360-headset xbox-360-kinect kinect xbox-360-memory-card og-xbox-controller xbox-duke xbox-s-controller'),
+      micro('vg-gamecube', 'Nintendo GameCube (Games, Consoles & Controllers)', 'gamecube nintendo-gamecube gamecube-game gamecube-games gamecube-console gamecube-controller gc'),
+      micro('vg-sega', 'Sega Genesis, Saturn, Master System, Game Gear & Sega CD', 'genesis sega-genesis mega-drive megadrive saturn sega-saturn master-system sega-master-system game-gear sega-game-gear sega-cd 32x sega'),
+      micro('vg-steamdeck', 'Steam Deck & Handheld Gaming PCs (ROG Ally, Legion Go)', 'steam-deck steamdeck steam-deck-oled rog-ally rog-ally-x legion-go handheld-pc'),
+      micro('vg-ps5', 'PS5 — General (Mixed Consoles, Games & Controllers)', 'playstation-5 playstation5'),
+      micro('vg-xbox-classic', 'Original Xbox & Xbox 360 — General (Mixed Consoles, Games & Controllers)', 'legacy-xbox'),
+      micro('vg-xbox', 'Xbox One & Xbox Series X|S — General (Mixed Consoles, Games & Controllers)', 'xbox'),
       micro('vg-switch', 'Nintendo Switch Games & Consoles', 'switch joy-con'),
       micro('vg-switch2', 'Nintendo Switch 2 Games & Consoles', 'switch-2 switch2 switch'),
       micro('vg-ds', 'Nintendo DS, 2DS & 3DS', 'ds 2ds 3ds nintendo-ds dsi ds-lite new-3ds'),
       micro('vg-gameboy', 'Game Boy / GBC / Game Boy Advance (GBA)', 'game-boy gameboy gba gbc gb game-boy-color game-boy-advance gameboy-advance gameboy-color'),
       micro('vg-n64', 'Nintendo 64 (N64)', 'n64 nintendo-64 nintendo64'),
       micro('vg-dreamcast', 'Sega Dreamcast', 'dreamcast'),
-      micro('vg-ps', 'PlayStation 1 (PS1), PS2, PS3 & PS4 (Games, Consoles & Controllers)', 'ps1 ps2 ps3 ps4 psx psone playstation playstation-1 playstation-2 playstation-3 playstation-4 playstation1 playstation2 playstation3 playstation4 dualshock dualshock-4 dualshock-3 dualshock-2 psp vita'),
+      micro('vg-ps', 'PlayStation 1–4, PSP & Vita — General (Mixed Consoles, Games & Controllers)', 'playstation'),
       micro('vg-wii', 'Nintendo Wii & Wii U (Games, Consoles & Controllers)', 'wii wii-u wiiu nintendo-wii nintendo-wii-u wiimote wii-remote nunchuk wii-fit wii-sports gamepad'),
       micro('vg-retro', 'Retro Classics (NES, SNES, GameCube, Sega Genesis, Saturn, Atari)', 'nes snes super-nintendo gamecube genesis saturn atari master-system retro'),
       micro('vg-controllers', 'Controllers', 'controller controllers joystick gamepad'),
@@ -834,6 +868,7 @@ const HOSPITALITY_KINDS: Record<string, CategoryId> = {
 }
 
 /** Beck's placement: fits a title into its category and micro category by keyword match. */
+const GAMING_PLATFORM = /\b(ps ?[1-5]|psp|vita|playstation|xbox|series [xs]|nintendo switch|switch 2|3ds|nintendo ds|game ?boy|gamecube|n64|dreamcast|steam deck)\b/
 export function classifyItem(title: string, kind?: string, hint?: string, microHint?: string) {
   if (microHint) {
     const hm = getMicro(microHint)
@@ -877,6 +912,7 @@ export function classifyItem(title: string, kind?: string, hint?: string, microH
       if (score === 0) continue
       // Brand directory: a known brand/maker (DeWalt, Fender, Rimowa…) nudges Beck toward the categories that brand belongs to.
       score += brandHit.boost.get(c.id) ?? 0
+      if (c.id === 'video-games' && GAMING_PLATFORM.test(joined)) score += 4
       for (const g of GENDER_MODS) if (m.words.includes(g) && words.includes(g)) score += 2
       // A mouse or keyboard "for" a laptop/computer is a peripheral, not the computer itself (unless it is a case, sleeve or bag).
       if (m.id === 'peripherals' && words.some((x) => PERIPHERAL_WORDS.has(x)) && words.some((x) => COMPUTER_WORDS.has(x)) && !words.some((x) => CASE_WORDS.has(x))) score += 2

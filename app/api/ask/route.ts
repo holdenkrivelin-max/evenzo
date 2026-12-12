@@ -7,6 +7,7 @@ import { tradeExperts } from '@/lib/experts'
 import { bandLabel, fmtMinutes, sideOf, tradeRead } from '@/lib/traderead'
 import type { TradeRead } from '@/lib/types'
 import { knowledgeFor, knowledgeLine, knowledgeStats } from '@/lib/knowledge'
+import { guideSummary } from '@/lib/value-guide'
 
 // Beck & Becka read the live floor directly: every number below is computed from real listings and completed swaps.
 // Where the floor has nothing yet they say so. Nothing is generated or guessed.
@@ -190,7 +191,10 @@ export async function POST(req: Request) {
     } catch {
       result = null
     }
-    return NextResponse.json({ answer: text, result: tq ? null : result, tradeRead: tq?.read ?? null, knowledge: knowledgeLine(question) })
+    const gBase = tq ? null : guideSummary({ title: question.replace(/[?!.]+/g, ' ').slice(0, 80) })
+    const gBl = gBase ? floorNow.valueRead.baselines.categories[gBase.categoryId] : undefined
+    const valueGuide = gBase ? { ...gBase, floor: gBl && gBl.n > 0 ? { avg: gBl.avg, n: gBl.n } : null } : null
+    return NextResponse.json({ answer: text, result: tq ? null : result, tradeRead: tq?.read ?? null, knowledge: knowledgeLine(question), valueGuide })
   } catch (error) {
     return errorResponse(error)
   }

@@ -11,6 +11,7 @@ import { Field, LiveDot, SectionTitle, inputClass } from './bits'
 import { Avatar, PerkBadge } from './avatar'
 import { Empty } from './floor-view'
 import { CameraCapture } from './camera'
+import { ValueGuideStrip, useValueRef } from './value-guide-strip'
 import { StoryField } from './story-field'
 import { GuidelineBox } from './guideline-box'
 import { useTitleGuideline } from './title-guideline'
@@ -217,6 +218,9 @@ function AddPiece({ clearOutId, onChange }: { clearOutId: string; onChange: () =
   const [story, setStory] = useState('')
   const [storyShown, setStoryShown] = useState(false)
   const [pieceTitle, setPieceTitle] = useState('')
+  const [brand, setBrand] = useState('')
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
+  const vr = useValueRef()
   const [legalOk, setLegalOk] = useState(false)
   const [legalMissing, setLegalMissing] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
@@ -248,6 +252,9 @@ function AddPiece({ clearOutId, onChange }: { clearOutId: string; onChange: () =
       setAdded(`Added. Beck placed it in ${getCategory(r.category)?.name} › ${getMicro(r.micro)?.name} and built its Product Tag.`)
       form.reset()
       setPhotoId(null)
+      setPhotoPreview(null)
+      setBrand('')
+      vr.reset()
       setPhotoMissing(false)
       setStory('')
       setStoryShown(false)
@@ -273,12 +280,13 @@ function AddPiece({ clearOutId, onChange }: { clearOutId: string; onChange: () =
       }}
     >
       <p className="text-sm font-medium">Add a piece to this clear-out</p>
-      <CameraCapture key={camKey} purpose="listing" required missing={photoMissing} label="Take photo" onCaptured={(id) => { setPhotoId(id); setPhotoMissing(false) }} />
+      <CameraCapture key={camKey} purpose="listing" required missing={photoMissing} label="Take photo" onCaptured={(id, prev) => { setPhotoId(id); setPhotoPreview(prev); setPhotoMissing(false) }} />
       <input name="title" required maxLength={60} value={pieceTitle} onChange={(e) => setPieceTitle(e.target.value)} placeholder="Piece name — oak bookshelf" aria-label="Piece name" className={inputClass} />
-      <BrandField category={categoryId} compact />
+      <BrandField category={categoryId} compact value={brand} onChange={setBrand} />
       <ConditionField value={condition} onChange={setCondition} newOnly={newOnly} compact />
+      <ValueGuideStrip title={pieceTitle} brand={brand} category={categoryId} condition={newOnly ? 'New' : condition} story={story} photo={photoPreview} valueRef={vr} />
       <div className="grid grid-cols-1 gap-2">
-        <input name="valueRef" type="number" inputMode="numeric" required min={1} max={100000} step={1} placeholder="Value ref" aria-label="Value ref" className={inputClass} />
+        <input name="valueRef" type="number" inputMode="numeric" required min={1} max={100000} step={1} placeholder="Value ref" aria-label="Value ref" value={vr.value} onChange={(e) => vr.type(e.target.value)} className={inputClass} />
       </div>
       {guideline && <GuidelineBox guideline={guideline} categoryId={categoryId} confirmed={confirmed} onConfirm={setConfirmed} expiresOn={expiresOn} onExpires={setExpiresOn} />}
       <StoryField value={story} onChange={setStory} showError={storyShown} title={pieceTitle} category={categoryId} />

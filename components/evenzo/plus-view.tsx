@@ -3,6 +3,7 @@
 import { useDeferredValue, useState } from 'react'
 import useSWR from 'swr'
 import { BrandField } from './brand-field'
+import { ValueGuideStrip, useValueRef } from './value-guide-strip'
 import { BRAND_TIERS_NOTE, CATEGORIES, PLACES_LEGAL_ERROR, isTradingPlaces, placesMoneyProblem, brandLabel, requiresNewUntouchedCondition, expiryProblem, getCategory, getMicro, guidelineFor, type CategoryId, type MicroId } from '@/lib/catalog'
 import { GuidelineBox } from './guideline-box'
 import { ConditionField } from './condition-field'
@@ -46,6 +47,9 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
   const [legalMissing, setLegalMissing] = useState(false)
   const [expiresOn, setExpiresOn] = useState('')
   const [condition, setCondition] = useState('Lightly Used')
+  const [brand, setBrand] = useState('')
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
+  const vr = useValueRef()
   const deferred = useDeferredValue(title.trim())
   const { data: placement } = useSWR(deferred.length > 1 ? `/api/items?title=${encodeURIComponent(deferred)}&category=${encodeURIComponent(cat)}` : null, previewFetcher)
   const activeCat = CATEGORIES.find((c) => c.id === cat)
@@ -100,6 +104,9 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
       setLegalMissing(false)
       setExpiresOn('')
       setPhotoId(null)
+      setPhotoPreview(null)
+      setBrand('')
+      vr.reset()
       setPhotoMissing(false)
       setStory('')
       setStoryShown(false)
@@ -139,9 +146,10 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
         }}
       >
         <div className="flex flex-col gap-1.5">
-          <CameraCapture key={camKey} purpose="listing" required missing={photoMissing} label="Take photo" onCaptured={(id) => { setPhotoId(id); setPhotoMissing(false) }} />
+          <CameraCapture key={camKey} purpose="listing" required missing={photoMissing} label="Take photo" onCaptured={(id, prev) => { setPhotoId(id); setPhotoPreview(prev); setPhotoMissing(false) }} />
           <span className="text-xs leading-relaxed text-muted-foreground">A real photo of the actual item — no stock photos. It is the item’s Product Tag proof and is checked again at the swap.</span>
         </div>
+        <ValueGuideStrip title={title} brand={brand} category={effCat} micro={effMicro} condition={newOnly ? 'New' : condition} story={story} photo={photoPreview} valueRef={vr} baseline={floor.valueRead.baselines.categories[effCat]} />
         <Field label="What is it?">
           <input
             name="title"
@@ -181,12 +189,12 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
         <ConditionField value={condition} onChange={setCondition} newOnly={newOnly} />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Value ref" hint="For tallying only">
-            <input name="valueRef" type="number" inputMode="numeric" required min={1} max={100000} step={1} placeholder="40" className={inputClass} />
+            <input name="valueRef" type="number" inputMode="numeric" required min={1} max={100000} step={1} placeholder="40" value={vr.value} onChange={(e) => vr.type(e.target.value)} className={inputClass} />
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2">
-          <BrandField category={effCat} label={brandLabel(effCat)} />
+          <BrandField category={effCat} label={brandLabel(effCat)} value={brand} onChange={setBrand} />
           </div>
           <Field label="Model" hint="Optional">
             <input name="model" maxLength={60} placeholder="Civic LX" className={inputClass} />

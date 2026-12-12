@@ -16,6 +16,7 @@ import {
   type NeighborhoodId,
 } from './catalog'
 import { brandCategories } from './brand-directory'
+import { guideSummary } from './value-guide'
 import { FloorError, expertDropTags, getFloor, pairsFor, rawExpertData, type Item } from './store'
 import { bandLabel, bandOf, FAIR_PCT, gapPctOf, MIN_ANSWERED, tradeUpPaths } from './traderead'
 import type { AreaRead, BeckMatch, BeckValueMatch, ExpertId, GapBand, SwapVia, BrandRead, SwapRead, SwapSideRead, TradeExpertsResult, TradeQuery, ValueRange } from './types'
@@ -482,8 +483,12 @@ export function tradeExperts(viewerId: string | null, rawQuery: unknown, expert:
     q.item && 'item', q.text && 'text', q.category && 'category', q.micro && 'micro category', q.brand && 'brand', q.size && 'size', q.weight && 'weight', q.description && 'description', q.fitNotes && 'fit notes', q.area && 'area', q.model && 'model', q.year && 'year', q.itemType && 'type', q.condition && 'condition',
   ] as (string | '' | undefined)[]).filter(Boolean) as string[]
 
+  const guideBase = guideSummary({ title: [q.item || q.text || '', q.itemType, q.model].filter(Boolean).join(' '), brand: q.brand, category: q.category, micro: q.micro })
+  const guideBl = guideBase ? floor.valueRead.baselines.categories[guideBase.categoryId] : undefined
+  const guide = guideBase ? { ...guideBase, floor: guideBl && guideBl.n > 0 ? { avg: guideBl.avg, n: guideBl.n } : null } : null
   return {
     expert,
+    guide,
     query: q,
     searched,
     fit: fit ? { category: fit.category as CategoryId, micro: fit.micro as MicroId, matched: !!fit.matched } : null,

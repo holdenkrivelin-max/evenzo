@@ -1,3 +1,4 @@
+import type { GuideSummary } from './value-guide'
 import type { AccountType, CategoryId, Condition, MicroId, NeighborhoodId, TraderKind } from './catalog'
 
 export interface TraderSummary {
@@ -492,6 +493,8 @@ export interface BrandRead {
 
 export interface TradeExpertsResult {
   expert: ExpertId
+  /** Auto Trade-Value Guide estimate for the item asked about (null when there is nothing to estimate from). */
+  guide?: GuideSummary | null
   query: TradeQuery
   searched: string[]
   fit: { category: CategoryId; micro: MicroId; matched: boolean } | null

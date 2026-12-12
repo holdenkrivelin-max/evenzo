@@ -12,6 +12,7 @@ import type { FloorPayload, TradeUpRead, TraderSummary } from '@/lib/types'
 import { Field, inputClass } from './bits'
 import { Avatar } from './avatar'
 import { CameraCapture } from './camera'
+import { ValueGuideStrip, useValueRef } from './value-guide-strip'
 import { StoryField } from './story-field'
 import { descriptionProblem } from '@/lib/item-description'
 import { LEGAL_ERROR } from '@/lib/legal-guidelines'
@@ -43,7 +44,10 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
   const [title, setTitle] = useState('')
   const [read, setRead] = useState<TossRead | null>(null)
   const [condition, setCondition] = useState<string>('Lightly Used')
-  const [valueRef, setValueRef] = useState('')
+  const vr = useValueRef()
+  const valueRef = vr.value
+  const setValueRef = vr.type
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [posted, setPosted] = useState<string | null>(null)
@@ -60,7 +64,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
       const r = await send<TossRead>('/api/toss', 'POST', { photoId, title, valueRef: withRef && valueRef ? Number(valueRef) : undefined })
       if (!withRef || r.category !== read?.category || r.micro !== read?.micro) { setConfirmed(false); setExpiresOn('') }
       setRead(r)
-      if (!withRef && r.suggestedValueRef) setValueRef(String(r.suggestedValueRef))
+      if (!withRef && r.suggestedValueRef) vr.fill(Number(r.suggestedValueRef))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not read it')
     } finally {
@@ -138,10 +142,11 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
               ))}
             </div>
           </section>
-          <CameraCapture purpose="toss" required missing={photoMissing} label="Take photo" onCaptured={(id) => { setPhotoId(id); setRead(null); setPhotoMissing(false) }} />
+          <CameraCapture purpose="toss" required missing={photoMissing} label="Take photo" onCaptured={(id, prev) => { setPhotoId(id); setPhotoPreview(prev); setRead(null); setPhotoMissing(false) }} />
           <Field label="What is it?" hint="A few words — Beck places it in its category and micro category.">
             <input value={title} maxLength={60} onChange={(e) => { setTitle(e.target.value); setRead(null) }} placeholder="Brass desk lamp" className={inputClass} />
           </Field>
+          <ValueGuideStrip title={title} brand={brand} category={read?.category} micro={read?.micro} condition={read && requiresNewUntouchedCondition(read.category, read.title, read.micro) ? 'New' : condition} story={story} photo={photoPreview} valueRef={vr} baseline={read ? floor.valueRead.baselines.categories[read.category] : undefined} />
           {!read && (
             <button type="button" disabled={pending} onClick={() => void getRead()} className="min-h-12 rounded-lg bg-value font-semibold text-value-foreground disabled:opacity-50">
               {pending ? 'Beck is reading…' : "Get Beck's read"}
