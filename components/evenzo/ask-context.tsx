@@ -12,6 +12,9 @@ export interface AskSeed {
   weight?: string
   description?: string
   area?: string
+  valueRef?: string | number
+  /** Which expert to open: Beck (trade matches) or Becka (brand & area value read). */
+  expert?: 'beck' | 'becka'
 }
 
 const AskContext = createContext<((seed: AskSeed) => void) | null>(null)

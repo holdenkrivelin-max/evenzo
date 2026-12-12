@@ -815,6 +815,64 @@ export function rawFloor() {
   return { items: [...state.items.values()].filter((i) => !i.heldDropId), offers: [...state.offers.values()], traders: state.traders }
 }
 
+export interface ExpertDrop {
+  id: string
+  title: string
+  type: 'sample-sale' | 'drop'
+  status: 'upcoming' | 'open' | 'closed'
+  entries: { traderId: string; itemId: string; status: 'in' | 'passed' | 'stalled' }[]
+  links: { traderId: string; giveItemId: string; toId: string; getItemId: string; fromId: string; doneAt: number | null }[]
+}
+/** Everything Beck & Becka read: all items INCLUDING pieces held in Drops, offers, traders and every Drop (with completed links). */
+export function rawExpertData() {
+  tickDrops()
+  return {
+    items: [...state.items.values()],
+    offers: [...state.offers.values()],
+    traders: state.traders,
+    drops: [...state.drops.values()].map((d): ExpertDrop => ({
+      id: d.id, title: d.title, type: d.type, status: d.status,
+      entries: d.entries.map((e) => ({ traderId: e.traderId, itemId: e.itemId, status: e.status })),
+      links: d.links.map((l) => ({ traderId: l.traderId, giveItemId: l.giveItemId, toId: l.toId, getItemId: l.getItemId, fromId: l.fromId, doneAt: l.doneAt ?? null })),
+    })),
+  }
+}
+/** Item tags (same shape as the floor) for pieces currently entered in a Drop, so Beck can show them with their Product Tag. */
+export function expertDropTags(viewerId: string | null): ItemTag[] {
+  const now = Date.now()
+  const categories = computeCategoryStats(now)
+  const micros = computeMicroStats(now)
+  const offersByItem = new Map<string, number>()
+  for (const o of state.offers.values()) offersByItem.set(o.toItemId, (offersByItem.get(o.toItemId) ?? 0) + 1)
+  const out: ItemTag[] = []
+  for (const item of state.items.values()) {
+    if (!item.heldDropId || item.status !== 'available') continue
+    const owner = state.traders.get(item.ownerId)
+    if (!owner) continue
+    const d = state.drops.get(item.heldDropId)
+    if (!d || d.status === 'closed') continue
+    if (item.ownerId === viewerId) continue
+    const hood = getNeighborhood(owner.neighborhood)!
+    const cat = getCategory(item.category)!
+    out.push({
+      id: item.id, title: item.title, category: item.category, micro: item.micro,
+      microStat: micros.find((s) => s.micro === item.micro)!,
+      condition: item.condition, valueRef: item.valueRef, acquiredFrom: item.acquiredFrom, store: item.store, story: item.story,
+      brand: item.brand ?? null, size: item.size ?? null, weight: item.weight ?? null, fitNotes: item.fitNotes ?? null,
+      tradeHistory: item.tradeHistory ?? [],
+      inDrop: { id: d.id, title: d.title },
+      createdAt: item.createdAt, status: item.status, photoId: item.photoId ?? null, photoAt: item.photoAt ?? null,
+      owner: summarize(owner, now),
+      stat: categories.find((s) => s.category === item.category)!,
+      offersReceived: offersByItem.get(item.id) ?? 0,
+      adjacentPlacesUrl: mapsSearchUrl(cat.search + ' near ' + hood.name + ', New York, NY'),
+      storeUrl: item.store ? mapsSearchUrl(item.store + ' near ' + hood.name + ', New York, NY') : null,
+    })
+  }
+  return out
+}
+
+
 export function addItem(traderId: string, input: Record<string, unknown>) {
   const owner = requireVerified(state.traders.get(traderId))
   const title = cleanText(input.title, 'Item name', 60, true)
@@ -1352,18 +1410,39 @@ function computeBaselines(now: number): ValueBaselines {
   for (const o of state.offers.values()) {
     if (o.status === 'accepted' && o.completedAt && now - o.completedAt <= MONTH_MS) { ids.add(o.fromItemId); ids.add(o.toItemId) }
   }
+  // Completed Drop / Sample-Sale Drop links this month (each moved piece once) and pieces entered in active drops.
+  const dropMoved = new Set<string>()
+  const sampleMoved = new Set<string>()
+  const inActiveDrop = new Set<string>()
+  for (const d of state.drops.values()) {
+    for (const l of d.links) {
+      if (l.doneAt && now - l.doneAt <= MONTH_MS) {
+        for (const id of [l.giveItemId, l.getItemId]) { ids.add(id); dropMoved.add(id); if (d.type === 'sample-sale') sampleMoved.add(id) }
+      }
+    }
+    if (d.status !== 'closed') for (const e of d.entries) if (e.status === 'in') { inActiveDrop.add(e.itemId); if (d.type === 'sample-sale') sampleMoved.add(e.itemId) }
+  }
   const micros: Record<string, number[]> = {}
   const cats: Record<string, number[]> = {}
+  const brands: Record<string, number[]> = {}
+  const dropsV: number[] = []
+  const sampleV: number[] = []
   for (const id of ids) {
     const i = state.items.get(id)
     if (!i) continue
     ;(micros[i.micro] ??= []).push(i.valueRef)
     ;(cats[i.category] ??= []).push(i.valueRef)
+    if (i.brand) (brands[i.brand.trim().toLowerCase()] ??= []).push(i.valueRef)
+    if (dropMoved.has(id) || inActiveDrop.has(id)) dropsV.push(i.valueRef)
+    if (sampleMoved.has(id)) sampleV.push(i.valueRef)
   }
   const row = (v: number[]) => ({ n: v.length, avg: Math.round(v.reduce((s, x) => s + x, 0) / v.length), min: Math.min(...v), max: Math.max(...v) })
   return {
     micros: Object.fromEntries(Object.entries(micros).map(([k, v]) => [k, row(v)])),
     categories: Object.fromEntries(Object.entries(cats).map(([k, v]) => [k, row(v)])),
+    brands: Object.fromEntries(Object.entries(brands).map(([k, v]) => [k, row(v)])),
+    drops: dropsV.length ? row(dropsV) : null,
+    sampleSale: sampleV.length ? row(sampleV) : null,
   }
 }
 

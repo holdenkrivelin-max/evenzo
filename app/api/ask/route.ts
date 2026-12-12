@@ -162,7 +162,8 @@ export async function POST(req: Request) {
     const body = await readJson(req)
     // Trade Experts: structured search (item, category, micro, brand, size, weight, description, area).
     if (body.search && typeof body.search === 'object') {
-      return NextResponse.json({ result: tradeExperts(viewerId, body.search) })
+      const expert = body.expert === 'beck' || body.expert === 'becka' ? body.expert : 'both'
+      return NextResponse.json({ result: tradeExperts(viewerId, body.search, expert) })
     }
     const question = typeof body.question === 'string' ? body.question.trim() : ''
     if (!question) return NextResponse.json({ error: 'Ask a question' }, { status: 400 })

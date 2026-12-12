@@ -199,7 +199,7 @@ export function AppShell() {
         )}
         {floor && tab === 'offers' && <OffersView floor={floor} onChange={refresh} onMessage={offer} />}
         {tab === 'ask' && (
-          <AskView key={askNonce} floor={floor} seed={askSeed} onSeedUsed={() => setAskSeed(null)} onOffer={offer} busyId={busyId} onOpenSearch={openSearch} />
+          <AskView key={askNonce} floor={floor} seed={askSeed} onSeedUsed={() => setAskSeed(null)} onOffer={offer} busyId={busyId} onOpenSearch={openSearch} onOpenDrops={() => go('drops')} />
         )}
         {floor && tab === 'clearout' && (
           <ClearOutView floor={floor} onChange={refresh} onOffer={offer} onNeedJoin={() => setJoinOpen(true)} onNeedVerify={() => setVerifyOpen(true)} busyId={busyId} />

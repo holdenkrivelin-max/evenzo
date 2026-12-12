@@ -120,14 +120,24 @@ export function SearchView({
       )}
 
       {askExperts && (query.trim() || filter.category || filter.micro) && (
-        <button
-          type="button"
-          onClick={() => askExperts({ item: query.trim(), category: readCategory ?? filter.category ?? '', micro: readMicro ?? filter.micro ?? '' })}
-          className="mx-4 flex min-h-12 items-center justify-between rounded-xl border border-value/40 bg-value/10 px-4 text-left text-sm font-semibold text-value"
-        >
-          <span>Ask Beck &amp; Becka for a deep read</span>
-          <span aria-hidden="true">→</span>
-        </button>
+        <div className="mx-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => askExperts({ item: query.trim(), category: readCategory ?? filter.category ?? '', micro: readMicro ?? filter.micro ?? '', expert: 'beck' })}
+            className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-live/50 bg-live/10 px-4 text-left text-sm font-semibold text-live"
+          >
+            <span>Ask Beck · find trade matches</span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => askExperts({ item: query.trim(), category: readCategory ?? filter.category ?? '', micro: readMicro ?? filter.micro ?? '', expert: 'becka' })}
+            className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-value/50 bg-value/10 px-4 text-left text-sm font-semibold text-value"
+          >
+            <span>Ask Becka · brand &amp; area value read</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
       )}
 
       <SectionTitle>Becka&apos;s matches · {results.length}</SectionTitle>

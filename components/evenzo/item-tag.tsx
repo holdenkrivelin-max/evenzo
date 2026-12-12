@@ -12,11 +12,13 @@ export function ItemTagCard({
   onOffer,
   canOffer,
   busy,
+  hideExperts,
 }: {
   item: ItemTag
   onOffer?: (item: ItemTag) => void
   canOffer?: boolean
   busy?: boolean
+  hideExperts?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const category = getCategory(item.category)
@@ -120,14 +122,23 @@ export function ItemTagCard({
         >
           <MapPin className="size-4" aria-hidden="true" /> Nearby places <ArrowUpRight className="size-3" aria-hidden="true" />
         </a>
-        {askExperts && (
-          <button
-            type="button"
-            onClick={() => askExperts({ item: item.title, category: item.category, micro: item.micro, brand: item.brand ?? '', size: item.size ?? '', weight: item.weight ?? '' })}
-            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-value/40 px-3 text-sm font-medium text-value"
-          >
-            <MessageCircle className="size-4" aria-hidden="true" /> Ask Beck &amp; Becka
-          </button>
+        {askExperts && !hideExperts && (
+          <>
+            <button
+              type="button"
+              onClick={() => askExperts({ item: item.title, category: item.category, micro: item.micro, brand: item.brand ?? '', size: item.size ?? '', weight: item.weight ?? '', valueRef: item.valueRef, expert: 'beck' })}
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-live/50 px-3 text-sm font-medium text-live"
+            >
+              <MessageCircle className="size-4" aria-hidden="true" /> Ask Beck · find trade matches
+            </button>
+            <button
+              type="button"
+              onClick={() => askExperts({ item: item.title, category: item.category, micro: item.micro, brand: item.brand ?? '', expert: 'becka' })}
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-value/50 px-3 text-sm font-medium text-value"
+            >
+              <MessageCircle className="size-4" aria-hidden="true" /> Ask Becka · brand &amp; area value
+            </button>
+          </>
         )}
         <button
           type="button"

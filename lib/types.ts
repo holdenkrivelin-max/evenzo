@@ -85,7 +85,7 @@ export interface BandRow { answered: number; accepted: number }
 export type BandRows = Record<GapBand, BandRow>
 export interface TradeBands { all: BandRows; byCategory: Record<string, BandRows> }
 export interface BaselineRow { n: number; avg: number; min: number; max: number }
-export interface ValueBaselines { micros: Record<string, BaselineRow>; categories: Record<string, BaselineRow> }
+export interface ValueBaselines { micros: Record<string, BaselineRow>; categories: Record<string, BaselineRow>; brands?: Record<string, BaselineRow>; drops?: BaselineRow | null; sampleSale?: BaselineRow | null }
 
 export interface TradeRead {
   give: { id: string | null; title: string; valueRef: number }
@@ -246,14 +246,38 @@ export interface TradeQuery {
   weight: string
   description: string
   area: string
+  fitNotes?: string
+  valueRef?: string
+  myItemId?: string
 }
+
+export type ExpertId = 'beck' | 'becka' | 'both'
+export type SwapVia = 'floor' | 'sample-sale' | 'drop'
 
 export interface ValueRange { n: number; avg: number; min: number; max: number }
 
-export interface BeckMatch { item: ItemTag; score: number; reasons: string[]; inArea: boolean }
+export interface BeckMatch {
+  item: ItemTag
+  score: number
+  reasons: string[]
+  inArea: boolean
+  drop: { id: string; title: string; type: SwapVia; status: string } | null
+  value: { gapPct: number; band: GapBand; likelihood: number | null } | null
+}
+
+export interface BeckValueMatch {
+  yourRef: number
+  yourTitle: string | null
+  closest: { itemId: string; title: string; theirRef: number; gapPct: number; band: GapBand } | null
+  likelihood: number | null
+  likelihoodNote: string
+  wide: boolean
+  closer: { id: string; title: string; valueRef: number; gapPct: number; dropTitle: string | null }[]
+  summary: string
+}
 
 export interface SwapSideRead { title: string; brand: string | null; neighborhood: NeighborhoodId; valueRef: number; matched: boolean }
-export interface SwapRead { at: number; a: SwapSideRead; b: SwapSideRead }
+export interface SwapRead { at: number; a: SwapSideRead; b: SwapSideRead; via: SwapVia; dropTitle: string | null }
 
 export interface AreaRead {
   neighborhood: NeighborhoodId
@@ -264,6 +288,8 @@ export interface AreaRead {
   swapsWeekMatching: number
   value: ValueRange | null
   pairs: SwapRead[]
+  floorSwapsWeek: number
+  dropSwapsWeek: number
 }
 
 export interface BrandRead {
@@ -275,9 +301,14 @@ export interface BrandRead {
   swapsMonth: number
   tradedFor: { gave: string; got: string; at: number }[]
   areas: NeighborhoodId[]
+  liveFloor: number
+  liveDrops: number
+  dropSwapsWeek: number
+  dropSwapsMonth: number
 }
 
 export interface TradeExpertsResult {
+  expert: ExpertId
   query: TradeQuery
   searched: string[]
   fit: { category: CategoryId; micro: MicroId; matched: boolean } | null
@@ -287,11 +318,25 @@ export interface TradeExpertsResult {
     totalMatches: number
     liveMatching: number
     pairsWith: { micro: MicroId; n: number }[]
+    dropMatches: number
+    valueMatch: BeckValueMatch | null
+    valueNote: string | null
   }
   becka: {
     brand: BrandRead | null
     brandNote: string | null
-    value: { live: ValueRange | null; week: ValueRange | null; month: ValueRange | null }
+    value: {
+      live: ValueRange | null
+      liveFloor: ValueRange | null
+      liveDrops: ValueRange | null
+      week: ValueRange | null
+      weekFloor: ValueRange | null
+      weekDrops: ValueRange | null
+      month: ValueRange | null
+      monthFloor: ValueRange | null
+      monthDrops: ValueRange | null
+      sampleSale: ValueRange | null
+    }
     thisWeek: SwapRead[]
     thisWeekCount: number
     community: {
@@ -306,6 +351,11 @@ export interface TradeExpertsResult {
       likelihood: number | null
       likelihoodScope: string
       resolvedOffers: number
+      inDrops: number
+      inDropsMatching: number
+      dropSwapsWeek: number
+      dropSwapsWeekMatching: number
+      floorSwapsWeek: number
     }
     areas: AreaRead[]
     notes: string[]
