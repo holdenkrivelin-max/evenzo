@@ -6,6 +6,7 @@ import { meetLabel, timeAgo } from '@/lib/floor-client'
 import type { FeedEvent, FloorPayload } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { LiveDot, Pct, SectionTitle, Trend } from './bits'
+import { FloorQueueStrip } from './queue-view'
 
 const FEED_VERB: Record<FeedEvent['kind'], string> = {
   listed: 'put up',
@@ -34,6 +35,8 @@ export function FloorView({ floor }: { floor: FloorPayload }) {
       <p className="mx-4 rounded-lg border border-live/30 bg-live/5 px-3 py-2 text-xs leading-relaxed text-foreground/90" data-testid="nyc-banner">
         <span className="font-semibold text-live">New York City &amp; Long Island.</span> Evenzo trades across all 5 boroughs — Manhattan, Brooklyn, Queens, the Bronx and Staten Island — plus Nassau &amp; Suffolk. We started in Kips Bay.
       </p>
+
+      <FloorQueueStrip />
 
       <section aria-labelledby="live-feed" className="flex flex-col gap-2">
         <SectionTitle>

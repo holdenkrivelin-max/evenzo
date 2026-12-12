@@ -233,6 +233,7 @@ export interface FloorPayload {
   drops: DropView[]
   dropStats: { closed: number; piecesMoved: number }
   valueRead: { bands: TradeBands; baselines: ValueBaselines }
+  queue: QueueView
   serverTime: number
 }
 
@@ -524,3 +525,65 @@ export interface DropView {
   nextDrop: { id: string; title: string; opensAt: number } | null
 }
 
+
+// ---------- Evenzo Digital Queue ----------
+export type QueueStatus = 'up_now' | 'on_deck' | 'waiting' | 'checked_in' | 'completed' | 'passed' | 'expired'
+export type QueueScope = 'item' | 'drop'
+
+export interface QueueTicket {
+  id: string
+  /** Q-001 style, numbered inside one line. */
+  code: string
+  scope: QueueScope
+  /** itemId (scope 'item') or dropId (scope 'drop'). */
+  targetId: string
+  targetTitle: string
+  area: string
+  traderId: string
+  offeredItemId?: string
+  /** Position in the active line, 1-based; 0 once the ticket is no longer active. Computed on read. */
+  position: number
+  status: QueueStatus
+  slotMinutes: number
+  joinedAt: number
+  calledAt?: number
+  expiresAt?: number
+  checkedInAt?: number
+  endedAt?: number
+}
+
+export interface QueueTicketView {
+  id: string
+  code: string
+  scope: QueueScope
+  targetId: string
+  targetTitle: string
+  area: string
+  trader: TraderSummary
+  offeredItemTitle: string | null
+  position: number
+  status: QueueStatus
+  slotMinutes: number
+  joinedAt: number
+  calledAt: number | null
+  expiresAt: number | null
+  checkedInAt: number | null
+  mine: boolean
+  /** (position - 1) * slotMinutes */
+  waitMinutes: number
+  canComplete: boolean
+}
+
+export interface QueueLineView {
+  scope: QueueScope
+  targetId: string
+  targetTitle: string
+  area: string
+  slotMinutes: number
+  tickets: QueueTicketView[]
+}
+
+export interface QueueView {
+  lines: QueueLineView[]
+  mine: QueueTicketView[]
+}

@@ -12,6 +12,7 @@ import { CameraCapture } from './camera'
 import { Empty } from './floor-view'
 import { PieceFacts } from './item-tag'
 import { AreaOptions } from './area-options'
+import { QueueStrip } from './queue-view'
 
 const TZ = 'America/New_York'
 const whenLabel = (ms: number) =>
@@ -290,6 +291,8 @@ function DropCard({
           </ol>
         </div>
       )}
+      {d.status !== 'closed' && !d.hostIsMe && <QueueStrip scope="drop" targetId={d.id} label="Evenzo Digital Queue · Handoff Line" offerable={false} />}
+      {d.status !== 'closed' && d.hostIsMe && <QueueStrip scope="drop" targetId={d.id} label="Evenzo Digital Queue · Handoff Line" canJoin={false} />}
       {d.reroutes.length > 0 && (
         <ul className="flex flex-col gap-1 rounded-lg border border-value/30 bg-value/5 p-3 text-xs">
           {d.reroutes.map((r, i) => (

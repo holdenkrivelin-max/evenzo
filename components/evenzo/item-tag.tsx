@@ -7,6 +7,7 @@ import type { ItemTag } from '@/lib/types'
 import { LiveDot, Pct, Trend } from './bits'
 import { Avatar, PerkBadge } from './avatar'
 import { useAskExperts } from './ask-context'
+import { QueueStrip } from './queue-view'
 
 export function ItemTagCard({
   item,
@@ -157,6 +158,7 @@ export function ItemTagCard({
         </button>
       </div>
 
+      {!mine && item.status === 'available' && !item.inDrop && <QueueStrip scope="item" targetId={item.id} />}
       {!mine && item.status === 'available' && item.inDrop && (
         <p className="rounded-lg bg-offer/10 p-3 text-center text-sm font-medium text-offer">Entered in a Drop — it trades there</p>
       )}

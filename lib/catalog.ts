@@ -248,8 +248,8 @@ export const CATEGORIES = [
     search: 'kitchen supply store',
     micros: [
       micro('cookware', 'Pots & pans', 'pot pan skillet dutch wok cast-iron'),
-      micro('appliances', 'Small appliances', 'blender mixer toaster kettle airfryer microwave instant'),
-      micro('coffee', 'Coffee & tea gear', 'espresso coffee grinder french-press moka teapot'),
+      micro('appliances', 'Air Fryers & Small Kitchen Appliances (Air Fryers, Blenders, Instant Pots, Toasters, Stand Mixers, Microwaves)', 'blender blenders mixer mixers stand-mixer toaster toasters toaster-oven kettle airfryer air-fryer air-fryers fryer microwave microwaves instant instant-pot instantpot pressure-cooker slow-cooker crockpot rice-cooker waffle-maker juicer food-processor appliance appliances kitchenaid ninja cuisinart'),
+      micro('coffee', 'Coffee Makers, Keurig, Nespresso (Old & New) & Espresso/Cappuccino Machines', 'espresso coffee coffee-maker coffee-makers coffeemaker maker keurig nespresso vertuo original-line cappuccino cappuccino-maker latte espresso-machine milk-frother frother drip-coffee grinder french-press moka teapot pour-over'),
       micro('kitchen-barware', 'Cocktail Bar Sets, Barware & Glassware', 'cocktail cocktails cocktail-set bar-set bar-cart barware shaker cocktail-shaker jigger muddler decanter wine-glass wine-glasses glassware whiskey-glasses tumbler tumblers coupe flute flutes bar-tools corkscrew ice-bucket'),
       micro('tableware', 'Plates, glasses & cutlery', 'plates bowls glasses mugs cutlery knives flatware dishes'),
     ],
@@ -295,7 +295,9 @@ export const CATEGORIES = [
       micro('mov-bluray', 'Blu-ray & 4K UHD', 'blu-ray bluray blu-rays blurays 4k-uhd uhd 4k-blu-ray'),
       micro('mov-vhs', 'VHS Tapes & Rare/Sealed VHS', 'vhs vhs-tape vhs-tapes betamax videotape videotapes'),
       micro('mov-boxsets', 'Box Sets, Steelbooks & Collector Editions', 'box-set boxset steelbook steelbooks collector collectors collectors-edition criterion limited-edition-set'),
-      micro('mov-music', 'Vinyl Records, CDs & Cassettes', 'vinyl record records lp lps cd cds cassette cassettes tape-album'),
+      micro('mov-vinyl', 'Classic Vinyl Records (All Artists & Eras)', 'vinyl record records lp lps 45 45s 12-inch first-pressing album-vinyl classic-vinyl'),
+      micro('mov-cds', 'Music CDs & Box Sets', 'cd cds compact-disc cd-box-set music-cd music-cds album-cd'),
+      micro('mov-music', 'Cassettes & Other Music Media', 'cassette cassettes tape-album 8-track minidisc mixtape'),
     ],
   },
   {
@@ -324,7 +326,9 @@ export const CATEGORIES = [
       micro('vg-gameboy', 'Game Boy / GBC / Game Boy Advance (GBA)', 'game-boy gameboy gba gbc gb game-boy-color game-boy-advance gameboy-advance gameboy-color'),
       micro('vg-n64', 'Nintendo 64 (N64)', 'n64 nintendo-64 nintendo64'),
       micro('vg-dreamcast', 'Sega Dreamcast', 'dreamcast'),
-      micro('vg-retro', 'Retro Classics (NES, SNES, GameCube, PS1–PS4, Sega Genesis)', 'nes snes super-nintendo gamecube ps1 ps2 ps3 ps4 psx playstation genesis saturn atari master-system retro'),
+      micro('vg-ps', 'PlayStation 1 (PS1), PS2, PS3 & PS4 (Games, Consoles & Controllers)', 'ps1 ps2 ps3 ps4 psx psone playstation playstation-1 playstation-2 playstation-3 playstation-4 playstation1 playstation2 playstation3 playstation4 dualshock dualshock-4 dualshock-3 dualshock-2 psp vita'),
+      micro('vg-wii', 'Nintendo Wii & Wii U (Games, Consoles & Controllers)', 'wii wii-u wiiu nintendo-wii nintendo-wii-u wiimote wii-remote nunchuk wii-fit wii-sports gamepad'),
+      micro('vg-retro', 'Retro Classics (NES, SNES, GameCube, Sega Genesis, Saturn, Atari)', 'nes snes super-nintendo gamecube genesis saturn atari master-system retro'),
       micro('vg-controllers', 'Controllers', 'controller controllers joystick gamepad'),
       micro('vg-cases', 'Console & Handheld Cases (Nintendo Switch, Game Boy, DS/3DS, Carrying Cases) & Gaming Headsets', 'switch-case nintendo-switch-case game-boy-case gameboy-case ds-case 3ds-case console-case handheld-case carrying-case travel-case game-case game-cases controller-case console-bag xbox-headset ps5-headset playstation-headset nintendo-headset console-headset case'),
       micro('vg-oldcarts', 'Old & Rare Video Game Cartridges', 'cartridge cartridges cart carts rare loose-cart retro-game sealed-game'),
@@ -355,6 +359,7 @@ export const CATEGORIES = [
       micro('dog-clothes', 'Dog Clothes & Coats', 'dog dogs puppy clothes clothing coat coats sweater jacket raincoat hoodie costume'),
       micro('dog-leashes', 'Leashes, Collars & Harnesses', 'dog dogs puppy leash leashes collar collars harness harnesses lead'),
       micro('dog-beds', 'Dog Beds, Crates & Carriers', 'dog dogs puppy bed beds crate crates carrier carriers kennel cushion'),
+      micro('dog-bags', 'Dog Bags, Poop Bags (Unused) & Travel/Carrier Bags', 'dog dogs puppy poop-bag poop-bags waste-bag waste-bags dog-bag dog-bags bag bags travel-bag carrier-bag pet-carrier-bag treat-pouch sling-carrier backpack-carrier'),
       micro('dog-grooming', 'Dog Grooming & Training Gear', 'dog dogs puppy grooming brush shampoo clippers training clicker deshedding'),
     ],
   },
@@ -379,7 +384,7 @@ export const CATEGORIES = [
     micros: [
       micro('snacks', 'Snacks & Chips', 'snack snacks chips chip crackers pretzels popcorn cookies candy chocolate granola bar bars doritos cheetos oreo nuts jerky'),
       micro('drinks', 'Drinks', 'soda water juice seltzer sparkling energy drink drinks gatorade lemonade kombucha'),
-      micro('coffee-tea', 'Coffee, Tea & Beverages', 'coffee coffee-beans tea teas matcha k-cups kcups pods roast beverage beverages'),
+      micro('coffee-tea', 'Unused/Sealed Coffee Pods (K-Cups, Nespresso Pods), Coffee Beans & Tea', 'coffee-pods coffee-pod k-cup k-cups kcup kcups nespresso-pods nespresso-pod pods pod coffee-beans ground-coffee tea teas tea-bags matcha roast beverage beverages'),
       micro('pantry', 'Pantry & Dry Goods', 'pasta rice flour sugar cereal oats beans canned soup noodles pantry grains'),
       micro('sauces', 'Sauces, Condiments & Baking', 'sauce sauces ketchup mustard mayo dressing hot-sauce syrup honey baking vanilla spice spices seasoning condiment condiments vinegar'),
       micro('multipacks', 'Multipacks & Unreturnable Grocery Finds', 'multipack multipacks bulk variety-pack grocery groceries unreturnable costco'),
@@ -470,10 +475,12 @@ export const CATEGORIES = [
     name: 'Musical Instruments & Studio/DJ Gear',
     search: 'music store',
     micros: [
-      micro('music-strings', 'Guitars, Basses & Strings', 'guitar guitars bass ukulele violin banjo mandolin cello'),
-      micro('music-keys', 'Keyboards, Pianos & Synths', 'piano keyboard keyboards synthesizer synth organ midi yamaha casio roland korg'),
-      micro('music-drums', 'Drums, Brass & Winds', 'drum drums drumset trumpet saxophone clarinet flute trombone harmonica'),
-      micro('music-studio', 'Studio, DJ & Recording Gear', 'dj dj-controller mixer microphone audio-interface studio-monitors turntables amp amplifier pedal pedals'),
+      micro('music-strings', 'Guitars & Basses (Acoustic, Electric, Old & New)', 'guitar guitars bass basses acoustic electric ukulele banjo mandolin fender gibson ibanez epiphone martin taylor'),
+      micro('music-drums', 'Drums, Percussion & Drum Kits', 'drum drums drumset drum-kit drumkit percussion snare cymbal cymbals bongo bongos conga congas cajon tambourine xylophone marimba'),
+      micro('music-amps', 'Amps, Pedals & Audio Effects', 'guitar-amp guitar-amps bass-amp bass-amps marshall amp amps amplifier amplifiers pedal pedals effects effect distortion overdrive reverb delay looper multi-effects pedalboard'),
+      micro('music-keys', 'Keyboards, Pianos & Synths', 'piano pianos keyboard keyboards synthesizer synth synths organ midi yamaha casio roland korg'),
+      micro('music-studio', 'DJ, Studio & Recording Gear', 'dj dj-controller mixer microphone microphones audio-interface studio-monitors turntables turntable recording studio interface'),
+      micro('music-band', 'Band, Strings, Brass & Woodwind Instruments', 'violin viola cello trumpet saxophone sax clarinet flute trombone harmonica oboe bassoon tuba horn recorder orchestra band brass woodwind'),
     ],
   },
   {
@@ -729,6 +736,16 @@ const G: Record<string, Omit<Guideline, 'key' | 'expiry' | 'expiryLabel'>> = {
     summary: 'Seaworthy, usable condition; intact stitching, straps & buckles on PFDs and sails; marine electronics working, with an honest condition note.',
     rules: ['Seaworthy and usable — no rot, cracks or failing hardware', 'PFDs & sails: stitching, straps & buckles intact', 'Marine electronics powered-on tested — honest condition note'],
   },
+  music: {
+    title: 'Instrument condition & safety',
+    summary: 'Cleaned and wiped down, playable, with strings / skins / cables intact; electric gear tested working; no cracks or damage undisclosed.',
+    rules: ['Wiped down and clean — instrument, case and mouthpieces sanitized', 'Plays and sounds as described; electric gear powers on and has its cable / adapter', 'Say what is worn, cracked, missing or needs new strings / skins / reeds'],
+  },
+  'kitchen-appliance': {
+    title: 'Clean & working appliances',
+    summary: 'Cleaned (and descaled for coffee / espresso machines), powers on and works, with its cord, carafe, pot or tray; nothing cracked or burnt-in.',
+    rules: ['Cleaned inside and out — coffee, espresso and cappuccino machines descaled and flushed', 'Powers on and works, cord and key parts included (carafe, pod holder, frother, lid)', 'Say if it is Keurig / Nespresso Original or Vertuo and what is worn or missing'],
+  },
   movies: {
     title: 'Playable & authentic media',
     summary: 'Playable and tested (no skipping or unreadable scratches), authentic — no bootlegs or burned copies; sealed, rare, slipcover and edition noted.',
@@ -864,6 +881,8 @@ export function guidelineFor(category: string, micro: string, title = ''): Guide
     case 'car-auto': key = 'car-auto'; break
     case 'video-games': key = 'video-games'; break
     case 'movies': key = 'movies'; break
+    case 'music': key = 'music'; break
+    case 'kitchen': key = micro === 'appliances' || micro === 'coffee' ? 'kitchen-appliance' : null; break
     case 'marine': key = 'marine'; break
     case 'medical': key = micro === 'med-supplies' ? 'med-sealed' : 'med-durable'; break
     case 'bags-luggage': key = 'bags'; break

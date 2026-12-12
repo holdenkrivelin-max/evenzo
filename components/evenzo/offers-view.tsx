@@ -15,6 +15,7 @@ import { startAuthentication } from '@simplewebauthn/browser'
 import { LotCard } from './clearout-view'
 import { TradeReadCard } from './trade-read'
 import { UpForTrade } from './up-for-trade'
+import { MyQueueCard } from './queue-view'
 import { bandLabel, bandOf, gapPctOf, sideOf, tradeRead } from '@/lib/traderead'
 import type { ItemTag } from '@/lib/types'
 
@@ -38,6 +39,7 @@ export function OffersView({ floor, onChange, onMessage }: { floor: FloorPayload
       <div className="px-4">
         <UpForTrade floor={floor} onMessage={onMessage} />
       </div>
+      <MyQueueCard />
       <section className="flex flex-col gap-3">
         <SectionTitle>Open · {open.length + openLots.length}</SectionTitle>
         {openLots.length > 0 && (

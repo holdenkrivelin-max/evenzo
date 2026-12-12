@@ -50,7 +50,12 @@ import type {
   ValueBaselines,
   VoteTally,
   TradeUpRead,
+  QueueTicket,
+  QueueTicketView,
+  QueueLineView,
+  QueueView,
 } from './types'
+import { SLOT_MINUTES, advanceQueues, isActiveTicket, lineOf, nextCode, queueKey, waitMinutes } from './queue'
 import { bandOf, gapPctOf, tradeUpPaths } from './traderead'
 import * as db from './db'
 import { similarity, MATCH_THRESHOLD, type Fingerprint, type PhotoPurpose } from './photos'
@@ -156,6 +161,7 @@ interface FloorState {
   drops: Map<string, Drop>
   stamps: Map<string, TradeStamp>
   votes: Map<string, TradeVote>
+  queue: Map<string, QueueTicket>
   meta: { stampSeq: number; stampsBackfilled: boolean }
 }
 
@@ -176,9 +182,11 @@ const state: FloorState = (globalForFloor.__evenzoFloor ??= {
   drops: new Map(),
   stamps: new Map(),
   votes: new Map(),
+  queue: new Map(),
   meta: { stampSeq: 0, stampsBackfilled: false },
 })
 state.votes ??= new Map()
+state.queue ??= new Map()
 state.drops ??= new Map()
 state.stamps ??= new Map()
 state.meta ??= { stampSeq: 0, stampsBackfilled: false }
@@ -842,6 +850,7 @@ function serialize() {
     drops: [...state.drops.values()],
     stamps: [...state.stamps.values()],
     votes: [...state.votes.values()],
+    queue: [...state.queue.values()],
     meta: state.meta,
   }
 }
@@ -863,6 +872,7 @@ export function ready() {
     const ext = data as { stamps?: TradeStamp[]; meta?: FloorState['meta'] }
     state.stamps = new Map((ext.stamps ?? []).map((t) => [t.id, t]))
     state.votes = new Map(((data as { votes?: TradeVote[] }).votes ?? []).map((v) => [v.pairKey + '#' + v.traderId, v]))
+    state.queue = new Map(((data as { queue?: QueueTicket[] }).queue ?? []).map((t) => [t.id, t]))
     state.meta = ext.meta ?? { stampSeq: 0, stampsBackfilled: false }
     rebuildStampIndex()
     backfillStamps()
@@ -1862,6 +1872,7 @@ function coachingFor(item: Item, stat: CategoryStat, offersReceived: number) {
 export function getFloor(viewerId: string | null): FloorPayload {
   reopenExpiredStoops()
   tickDrops()
+  tickQueues()
   const now = Date.now()
   const viewer = viewerId ? state.traders.get(viewerId) ?? null : null
   const categories = computeCategoryStats(now)
@@ -1993,6 +2004,7 @@ export function getFloor(viewerId: string | null): FloorPayload {
     ...wantedBoard(viewerId, now, tagFor),
     ...clearOutBoard(viewerId, now, tagFor),
     ...dropBoard(viewerId, now, tagFor),
+    queue: queueBoard(viewerId, now),
     valueRead: { bands: computeTradeBands(), baselines: computeBaselines(now) },
     serverTime: now,
   }
@@ -2639,3 +2651,143 @@ function dropBoard(viewerId: string | null, now: number, tagFor: (i: Item, c?: b
   }
 }
 
+
+// ---------- Evenzo Digital Queue ----------
+/** Closes tickets whose item or Drop is gone, then auto-advances every line (expired turns pass to the next trader). */
+export function tickQueues() {
+  const now = Date.now()
+  let changed = false
+  for (const t of state.queue.values()) {
+    if (!isActiveTicket(t)) continue
+    let gone = false
+    if (t.scope === 'item') {
+      const it = state.items.get(t.targetId)
+      gone = !it || it.status !== 'available' || !!it.heldDropId
+    } else {
+      const d = state.drops.get(t.targetId)
+      gone = !d || d.status === 'closed'
+    }
+    if (gone) {
+      t.status = 'expired'
+      changed = true
+    }
+  }
+  if (advanceQueues(state, now)) changed = true
+  for (const t of state.queue.values()) {
+    if (!isActiveTicket(t) && !t.endedAt) { t.endedAt = now; changed = true }
+  }
+  if (changed) save()
+}
+
+function ownerOfTarget(t: QueueTicket) {
+  return t.scope === 'item' ? state.items.get(t.targetId)?.ownerId : state.drops.get(t.targetId)?.hostId
+}
+
+export function joinQueue(traderId: string, input: Record<string, unknown>) {
+  requireVerified(state.traders.get(traderId))
+  tickQueues()
+  const scope = input.scope === 'drop' ? 'drop' : input.scope === 'item' ? 'item' : null
+  if (!scope) throw new FloorError('Pick an item or a Drop to queue for')
+  const targetId = typeof input.targetId === 'string' ? input.targetId : ''
+  let targetTitle = ''
+  let area = ''
+  if (scope === 'item') {
+    const it = state.items.get(targetId)
+    if (!it || it.status !== 'available') throw new FloorError('That item is not available any more', 404)
+    if (it.heldDropId) throw new FloorError('That item is entered in a Drop — join the Drop’s queue instead')
+    if (it.ownerId === traderId) throw new FloorError('That is your own item')
+    const owner = state.traders.get(it.ownerId)
+    targetTitle = it.title
+    area = (owner && getNeighborhood(owner.neighborhood)?.name) || 'Evenzo floor'
+  } else {
+    const d = state.drops.get(targetId)
+    if (!d || d.status === 'closed') throw new FloorError('That Drop is closed', 404)
+    if (d.hostId === traderId) throw new FloorError('You are hosting this Drop')
+    targetTitle = d.title
+    area = d.neighborhood === 'floor' ? 'Evenzo floor' : getNeighborhood(d.neighborhood)?.name ?? 'Evenzo floor'
+  }
+  if ([...state.queue.values()].some((t) => t.traderId === traderId && t.scope === scope && t.targetId === targetId && isActiveTicket(t))) {
+    throw new FloorError('You already have a spot in this queue')
+  }
+  let offeredItemId: string | undefined
+  if (input.offeredItemId !== undefined && input.offeredItemId !== null && input.offeredItemId !== '') {
+    const mine = typeof input.offeredItemId === 'string' ? state.items.get(input.offeredItemId) : undefined
+    if (!mine || mine.ownerId !== traderId || mine.status !== 'available') throw new FloorError('Pick one of your available items to offer')
+    offeredItemId = mine.id
+  }
+  const now = Date.now()
+  const ticket: QueueTicket = {
+    id: randomUUID(),
+    code: nextCode(state.queue.values(), scope, targetId),
+    scope, targetId, targetTitle, area, traderId, offeredItemId,
+    position: 0, status: 'waiting', slotMinutes: SLOT_MINUTES, joinedAt: now,
+  }
+  state.queue.set(ticket.id, ticket)
+  advanceQueues(state, now)
+  save()
+  return { id: ticket.id, code: ticket.code }
+}
+
+export function actOnQueue(traderId: string, action: string, input: Record<string, unknown>) {
+  requireVerified(state.traders.get(traderId))
+  tickQueues()
+  const t = typeof input.ticketId === 'string' ? state.queue.get(input.ticketId) : undefined
+  if (!t) throw new FloorError('That queue spot was not found', 404)
+  if (!isActiveTicket(t)) throw new FloorError('That turn is already over')
+  const now = Date.now()
+  const mineTicket = t.traderId === traderId
+  if (action === 'check_in') {
+    if (!mineTicket) throw new FloorError('Only the trader in line can check in', 403)
+    if (t.status !== 'up_now') throw new FloorError('Check in opens when you are Up Now')
+    t.status = 'checked_in'
+    t.checkedInAt = now
+    t.expiresAt = now + t.slotMinutes * 60_000
+  } else if (action === 'complete') {
+    if (!mineTicket && ownerOfTarget(t) !== traderId) throw new FloorError('Only the trader, the item owner or the Drop host can complete this turn', 403)
+    if (t.status !== 'up_now' && t.status !== 'checked_in') throw new FloorError('Only the Up Now turn can be completed')
+    t.status = 'completed'
+    t.endedAt = now
+  } else if (action === 'leave' || action === 'pass') {
+    if (!mineTicket) throw new FloorError('You can only leave your own spot', 403)
+    t.status = 'passed'
+    t.endedAt = now
+  } else {
+    throw new FloorError('Unknown queue action')
+  }
+  advanceQueues(state, now)
+  save()
+  return { ok: true }
+}
+
+function queueBoard(viewerId: string | null, now: number): QueueView {
+  const view = (t: QueueTicket, position: number): QueueTicketView => {
+    const trader = state.traders.get(t.traderId)!
+    const mineTicket = t.traderId === viewerId
+    return {
+      id: t.id, code: t.code, scope: t.scope, targetId: t.targetId, targetTitle: t.targetTitle, area: t.area,
+      trader: summarize(trader, now),
+      offeredItemTitle: t.offeredItemId ? state.items.get(t.offeredItemId)?.title ?? null : null,
+      position, status: t.status, slotMinutes: t.slotMinutes, joinedAt: t.joinedAt,
+      calledAt: t.calledAt ?? null, expiresAt: t.expiresAt ?? null, checkedInAt: t.checkedInAt ?? null,
+      mine: mineTicket, waitMinutes: waitMinutes(position, t.slotMinutes),
+      canComplete: (t.status === 'up_now' || t.status === 'checked_in') && (mineTicket || (!!viewerId && ownerOfTarget(t) === viewerId)),
+    }
+  }
+  const keys = new Map<string, QueueTicket>()
+  for (const t of state.queue.values()) if (isActiveTicket(t) && state.traders.has(t.traderId)) keys.set(queueKey(t.scope, t.targetId), t)
+  const lines: QueueLineView[] = []
+  for (const first of keys.values()) {
+    const line = lineOf(state.queue.values(), first.scope, first.targetId).filter((t) => state.traders.has(t.traderId))
+    lines.push({
+      scope: first.scope, targetId: first.targetId, targetTitle: first.targetTitle, area: first.area, slotMinutes: first.slotMinutes,
+      tickets: line.map((t, i) => view(t, i + 1)),
+    })
+  }
+  const mine = lines.flatMap((l) => l.tickets.filter((t) => t.mine))
+  return { lines, mine }
+}
+
+export function readQueue(viewerId: string | null) {
+  tickQueues()
+  return queueBoard(viewerId, Date.now())
+}
