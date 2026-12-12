@@ -12,7 +12,7 @@ import { Field, inputClass } from './bits'
 import { Avatar } from './avatar'
 import { CameraCapture } from './camera'
 import { StoryField } from './story-field'
-import { STORY_MESSAGE, storyProblem } from '@/lib/validation'
+import { descriptionProblem } from '@/lib/item-description'
 
 interface TossRead {
   title: string
@@ -65,7 +65,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
   async function post() {
     if (!read) return
     setError(null)
-    if (storyProblem(story)) { setStoryShown(true); return setError(STORY_MESSAGE) }
+    if (descriptionProblem(story, { title: read.title, category: read.category })) { setStoryShown(true); return setError((descriptionProblem(story, { title: read.title, category: read.category }) ?? '')) }
     if (read.guideline) {
       if (!confirmed) return setError('Confirm the ' + read.guideline.categoryName + ' guidelines first.')
       if (read.guideline.expiry === 'required' && !expiresOn) return setError('Enter the Expiration / Best-By date — it must be today or later.')
@@ -189,7 +189,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
             )}
           </div>
           {read.guideline && <GuidelineBox guideline={read.guideline} categoryId={read.category} confirmed={confirmed} onConfirm={setConfirmed} expiresOn={expiresOn} onExpires={setExpiresOn} />}
-          <StoryField value={story} onChange={setStory} showError={storyShown} />
+          <StoryField value={story} onChange={setStory} showError={storyShown} title={read.title} category={read.category} />
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2"><ConditionField value={condition} onChange={setCondition} newOnly={requiresNewUntouchedCondition(read.category, read.title, read.micro)} /></div>
             <Field label="Value ref" hint="For tallying only">

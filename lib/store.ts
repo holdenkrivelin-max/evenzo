@@ -72,7 +72,7 @@ import type {
 import { SLOT_MINUTES, advanceQueues, isActiveTicket, lineOf, nextCode, queueKey, waitMinutes } from './queue'
 import { bandOf, gapPctOf, platformCounts, tradeUpPaths } from './traderead'
 import * as db from './db'
-import { storyProblem } from './validation'
+import { descriptionProblem } from './item-description'
 import { areaNameOf, getSafeSpot, suggestSafeSpots, validateCustomSpot, SAFE_SPOT_TYPE_LABEL, SAFE_SPOT_WHY, SAFE_SPOTS } from './safe-spots'
 import { LISTING_PHOTO_MESSAGE, similarity, MATCH_THRESHOLD, type Fingerprint, type PhotoPurpose } from './photos'
 
@@ -1382,7 +1382,7 @@ export function addItem(traderId: string, input: Record<string, unknown>) {
   const isPlaces = placesListing(input, owner.kind)
   if (isPlaces && input.placesLegalAccepted !== true) throw new FloorError(PLACES_LEGAL_ERROR)
   requireListingPhoto(traderId, input.photoId)
-  const storyErr = storyProblem(input.story)
+  const storyErr = descriptionProblem(input.story, { title: typeof input.title === 'string' ? input.title : '', category: typeof input.category === 'string' ? input.category : '' })
   if (storyErr) throw new FloorError(storyErr)
   const title = cleanText(input.title, 'Item name', 60, true)
   if (BANNED_TITLE.test(title)) throw new FloorError('Evenzo never takes prescription medications, controlled substances, or opened sterile / biohazard items')

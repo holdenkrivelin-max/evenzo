@@ -14,7 +14,7 @@ import { StoryField } from './story-field'
 import { GuidelineBox } from './guideline-box'
 import { useTitleGuideline } from './title-guideline'
 import { ConditionField } from './condition-field'
-import { STORY_MESSAGE, storyProblem } from '@/lib/validation'
+import { descriptionProblem } from '@/lib/item-description'
 import { startAuthentication } from '@simplewebauthn/browser'
 
 const deadlineLabel = (iso: string) =>
@@ -224,10 +224,10 @@ function AddPiece({ clearOutId, onChange }: { clearOutId: string; onChange: () =
   const [added, setAdded] = useState<string | null>(null)
   async function add(form: HTMLFormElement) {
     setError(null)
-    if (!photoId || storyProblem(story)) {
+    if (!photoId || descriptionProblem(story, { title: pieceTitle, category: categoryId })) {
       if (!photoId) setPhotoMissing(true)
-      if (storyProblem(story)) setStoryShown(true)
-      return setError(!photoId ? 'Add a photo of your item before posting.' : STORY_MESSAGE)
+      if (descriptionProblem(story, { title: pieceTitle, category: categoryId })) setStoryShown(true)
+      return setError(!photoId ? 'Add a photo of your item before posting.' : (descriptionProblem(story, { title: pieceTitle, category: categoryId }) ?? ''))
     }
     if (guideline) {
       if (!confirmed) return setError('Confirm the guidelines first.')
@@ -272,7 +272,7 @@ function AddPiece({ clearOutId, onChange }: { clearOutId: string; onChange: () =
         <input name="valueRef" type="number" inputMode="numeric" required min={1} max={100000} step={1} placeholder="Value ref" aria-label="Value ref" className={inputClass} />
       </div>
       {guideline && <GuidelineBox guideline={guideline} categoryId={categoryId} confirmed={confirmed} onConfirm={setConfirmed} expiresOn={expiresOn} onExpires={setExpiresOn} />}
-      <StoryField value={story} onChange={setStory} showError={storyShown} />
+      <StoryField value={story} onChange={setStory} showError={storyShown} title={pieceTitle} category={categoryId} />
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {added && <p role="status" className="text-sm text-live">{added}</p>}
       <button type="submit" disabled={pending} className="min-h-11 rounded-lg bg-offer text-sm font-semibold text-offer-foreground disabled:opacity-50">{pending ? 'Adding…' : 'Add piece'}</button>

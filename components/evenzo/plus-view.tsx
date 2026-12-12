@@ -14,7 +14,7 @@ import { ItemTagCard } from './item-tag'
 import { CameraCapture } from './camera'
 import { StoryField } from './story-field'
 import { TradingPlacesGuide, PlacesLegalCheckbox } from './trading-places-guide'
-import { STORY_MESSAGE, storyProblem } from '@/lib/validation'
+import { descriptionProblem } from '@/lib/item-description'
 
 type Placement = { category: CategoryId; micro: MicroId; matched: boolean } | null
 
@@ -59,10 +59,10 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
       const money = placesMoneyProblem(title, story, new FormData(form).get('stayWindow'), new FormData(form).get('swapDetails'))
       if (money) return setError(money)
     }
-    if (!photoId || storyProblem(story)) {
+    if (!photoId || descriptionProblem(story, { title: title, category: effCat })) {
       if (!photoId) setPhotoMissing(true)
-      if (storyProblem(story)) setStoryShown(true)
-      return setError(!photoId ? 'Add a photo of your item before posting.' : STORY_MESSAGE)
+      if (descriptionProblem(story, { title: title, category: effCat })) setStoryShown(true)
+      return setError(!photoId ? 'Add a photo of your item before posting.' : (descriptionProblem(story, { title: title, category: effCat }) ?? ''))
     }
     setPending(true)
     const data = Object.fromEntries(new FormData(form))
@@ -221,7 +221,7 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
         <Field label="Store it came from">
           <input name="store" maxLength={60} placeholder="West Elm" className={inputClass} />
         </Field>
-        <StoryField value={story} onChange={setStory} showError={storyShown} />
+        <StoryField value={story} onChange={setStory} showError={storyShown} title={title} category={effCat} />
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {notice && <p role="status" className="text-sm text-live">{notice}</p>}
         <button type="submit" disabled={pending} className="min-h-12 rounded-lg bg-offer font-semibold text-offer-foreground disabled:opacity-50">

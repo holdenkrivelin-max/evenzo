@@ -15,7 +15,7 @@ import { GuidelineBox } from './guideline-box'
 import { useTitleGuideline } from './title-guideline'
 import { ConditionField } from './condition-field'
 import { expiryProblem } from '@/lib/catalog'
-import { STORY_MESSAGE, storyProblem } from '@/lib/validation'
+import { descriptionProblem } from '@/lib/item-description'
 import { Empty } from './floor-view'
 import { PieceFacts } from './item-tag'
 import { AreaOptions } from './area-options'
@@ -401,10 +401,10 @@ function EnterPanel({
 
   function submitNew(form: HTMLFormElement) {
     setError(null)
-    if (!photoId || storyProblem(story)) {
+    if (!photoId || descriptionProblem(story, { title: newTitle, category: (categoryId || (d.category !== 'any' ? d.category : '')) })) {
       if (!photoId) setPhotoMissing(true)
-      if (storyProblem(story)) setStoryShown(true)
-      return setError(!photoId ? 'Add a photo of your item before posting.' : STORY_MESSAGE)
+      if (descriptionProblem(story, { title: newTitle, category: (categoryId || (d.category !== 'any' ? d.category : '')) })) setStoryShown(true)
+      return setError(!photoId ? 'Add a photo of your item before posting.' : (descriptionProblem(story, { title: newTitle, category: (categoryId || (d.category !== 'any' ? d.category : '')) }) ?? ''))
     }
     const fd = Object.fromEntries(new FormData(form)) as Record<string, string>
     if (guideline) {
@@ -470,7 +470,7 @@ function EnterPanel({
           </div>
           <Field label="Fit notes"><input name="fitNotes" maxLength={160} placeholder="Runs small, roomy shoulders" className={inputClass} /></Field>
           <Field label="Value ref" hint="For tallying only — nothing is sold."><input name="valueRef" type="number" inputMode="numeric" required min={1} max={100000} step={1} placeholder="40" className={inputClass} /></Field>
-          <StoryField value={story} onChange={setStory} showError={storyShown} />
+          <StoryField value={story} onChange={setStory} showError={storyShown} title={newTitle} category={(categoryId || (d.category !== 'any' ? d.category : ''))} />
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <button type="submit" disabled={busy} className="min-h-12 rounded-lg bg-offer font-semibold text-offer-foreground disabled:opacity-50">{busy ? 'Entering…' : 'List it and enter the drop'}</button>
         </form>
