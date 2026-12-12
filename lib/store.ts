@@ -42,7 +42,7 @@ const MONTH_MS = 30 * DAY_MS
 const MIN_RESOLVED_FOR_LIKELIHOOD = 3
 const FEED_LIMIT = 100
 
-interface Trader {
+export interface Trader {
   id: string
   name: string
   kind: TraderKind
@@ -65,7 +65,7 @@ interface PhotoMeta {
 
 export interface SwapSide { photoId: string; score: number; at: number; confirmed: boolean; confirmedAt?: number }
 
-interface Item {
+export interface Item {
   id: string
   ownerId: string
   title: string
@@ -76,6 +76,9 @@ interface Item {
   acquiredFrom: string
   store: string
   story: string
+  brand?: string
+  size?: string
+  weight?: string
   createdAt: number
   status: 'available' | 'traded'
   photoId?: string
@@ -83,7 +86,7 @@ interface Item {
   clearOutId?: string
 }
 
-interface Offer {
+export interface Offer {
   id: string
   fromId: string
   toId: string
@@ -773,6 +776,23 @@ export function touch(traderId: string) {
   if (trader) trader.lastSeen = Date.now()
 }
 
+/** Optional brand / size / weight (older listings simply do not have them). */
+function optionalSpecs(input: Record<string, unknown>) {
+  const out: { brand?: string; size?: string; weight?: string } = {}
+  const brand = cleanText(input.brand, 'Brand', 40)
+  const size = cleanText(input.size, 'Size', 40)
+  const weight = cleanText(input.weight, 'Weight', 30)
+  if (brand) out.brand = brand
+  if (size) out.size = size
+  if (weight) out.weight = weight
+  return out
+}
+
+/** Read-only view of the floor for Beck & Becka's trade intelligence. */
+export function rawFloor() {
+  return { items: [...state.items.values()], offers: [...state.offers.values()], traders: state.traders }
+}
+
 export function addItem(traderId: string, input: Record<string, unknown>) {
   const owner = requireVerified(state.traders.get(traderId))
   const title = cleanText(input.title, 'Item name', 60, true)
@@ -801,6 +821,7 @@ export function addItem(traderId: string, input: Record<string, unknown>) {
     acquiredFrom: cleanText(input.acquiredFrom, 'Where you got it', 80),
     store: cleanText(input.store, 'Store', 60),
     story: cleanText(input.story, 'Story', 280),
+    ...optionalSpecs(input),
     createdAt: Date.now(),
     status: 'available',
   }
@@ -1298,6 +1319,9 @@ export function getFloor(viewerId: string | null): FloorPayload {
       acquiredFrom: item.acquiredFrom,
       store: item.store,
       story: item.story,
+      brand: item.brand ?? null,
+      size: item.size ?? null,
+      weight: item.weight ?? null,
       createdAt: item.createdAt,
       status: item.status,
       photoId: item.photoId ?? null,

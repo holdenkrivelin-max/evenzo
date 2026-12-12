@@ -1,10 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowUpRight, BadgeCheck, MapPin, Store } from 'lucide-react'
+import { ArrowUpRight, BadgeCheck, MapPin, MessageCircle, Store } from 'lucide-react'
 import { getCategory, getMicro, getNeighborhood, getTraderKind } from '@/lib/catalog'
 import type { ItemTag } from '@/lib/types'
 import { LiveDot, Pct, Trend } from './bits'
+import { useAskExperts } from './ask-context'
 
 export function ItemTagCard({
   item,
@@ -23,6 +24,8 @@ export function ItemTagCard({
   const hood = getNeighborhood(item.owner.neighborhood)
   const kind = getTraderKind(item.owner.kind)
   const mine = !onOffer
+  const askExperts = useAskExperts()
+  const specs = [item.brand, item.size, item.weight].filter(Boolean).join(' · ')
 
   return (
     <article className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
@@ -44,6 +47,7 @@ export function ItemTagCard({
           <p className="text-xs text-muted-foreground">
             {item.condition} · value ref <span className="font-mono text-value">{item.valueRef}</span>
           </p>
+          {specs && <p className="text-xs text-foreground/80">{specs}</p>}
         </div>
         {item.status === 'traded' ? (
           <span className="shrink-0 rounded-full bg-live/15 px-2 py-1 text-xs font-medium text-live">Traded</span>
@@ -111,6 +115,15 @@ export function ItemTagCard({
         >
           <MapPin className="size-4" aria-hidden="true" /> Nearby places <ArrowUpRight className="size-3" aria-hidden="true" />
         </a>
+        {askExperts && (
+          <button
+            type="button"
+            onClick={() => askExperts({ item: item.title, category: item.category, micro: item.micro, brand: item.brand ?? '', size: item.size ?? '', weight: item.weight ?? '' })}
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-value/40 px-3 text-sm font-medium text-value"
+          >
+            <MessageCircle className="size-4" aria-hidden="true" /> Ask Beck &amp; Becka
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}

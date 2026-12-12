@@ -3,6 +3,7 @@ import { CATEGORIES, classifyItem, getCategory, getMicro, getNeighborhood, type 
 import { getFloor, pairsFor } from '@/lib/store'
 import type { FloorPayload, ItemTag } from '@/lib/types'
 import { currentTraderId, errorResponse, readJson } from '@/lib/session'
+import { tradeExperts } from '@/lib/experts'
 
 // Beck & Becka read the live floor directly: every number below is computed from real listings and completed swaps.
 // Where the floor has nothing yet they say so. Nothing is generated or guessed.
@@ -100,10 +101,22 @@ export async function POST(req: Request) {
   try {
     const viewerId = await currentTraderId()
     const body = await readJson(req)
+    // Trade Experts: structured search (item, category, micro, brand, size, weight, description, area).
+    if (body.search && typeof body.search === 'object') {
+      return NextResponse.json({ result: tradeExperts(viewerId, body.search) })
+    }
     const question = typeof body.question === 'string' ? body.question.trim() : ''
     if (!question) return NextResponse.json({ error: 'Ask a question' }, { status: 400 })
     if (question.length > 500) return NextResponse.json({ error: 'Keep it under 500 characters' }, { status: 400 })
-    return NextResponse.json({ answer: answer(getFloor(viewerId), question) })
+    const text = answer(getFloor(viewerId), question)
+    let result = null
+    try {
+      const r = tradeExperts(viewerId, { text: question })
+      if (r.fit || r.beck.totalMatches) result = r
+    } catch {
+      result = null
+    }
+    return NextResponse.json({ answer: text, result })
   } catch (error) {
     return errorResponse(error)
   }

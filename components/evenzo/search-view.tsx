@@ -7,6 +7,7 @@ import type { FloorPayload, ItemTag } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { Pct, SectionTitle, Trend, inputClass } from './bits'
 import { Empty } from './floor-view'
+import { useAskExperts } from './ask-context'
 import { ItemTagCard } from './item-tag'
 
 export interface Filter {
@@ -16,7 +17,7 @@ export interface Filter {
 
 function score(item: ItemTag, words: string[]) {
   if (words.length === 0) return 1
-  const hay = `${item.title} ${getMicro(item.micro)?.name} ${getCategory(item.category)?.name} ${item.store}`.toLowerCase()
+  const hay = `${item.title} ${item.brand ?? ''} ${item.size ?? ''} ${item.weight ?? ''} ${getMicro(item.micro)?.name} ${getCategory(item.category)?.name} ${item.store}`.toLowerCase()
   return words.reduce((s, w) => s + (hay.includes(w) ? 1 : 0), 0) / words.length
 }
 
@@ -37,6 +38,7 @@ export function SearchView({
   onOffer: (item: ItemTag) => void
   busyId: string | null
 }) {
+  const askExperts = useAskExperts()
   const words = query.toLowerCase().split(/\s+/).filter((w) => w.length > 1)
   const canOffer = floor.myItems.some((i) => i.status === 'available')
 
@@ -115,6 +117,17 @@ export function SearchView({
             {(microStat?.weekShare ?? catStat?.weekShare) === null && ' Nothing in it has traded yet, so there is no read — honestly.'}
           </p>
         </section>
+      )}
+
+      {askExperts && (query.trim() || filter.category || filter.micro) && (
+        <button
+          type="button"
+          onClick={() => askExperts({ item: query.trim(), category: readCategory ?? filter.category ?? '', micro: readMicro ?? filter.micro ?? '' })}
+          className="mx-4 flex min-h-12 items-center justify-between rounded-xl border border-value/40 bg-value/10 px-4 text-left text-sm font-semibold text-value"
+        >
+          <span>Ask Beck &amp; Becka for a deep read</span>
+          <span aria-hidden="true">→</span>
+        </button>
       )}
 
       <SectionTitle>Becka&apos;s matches · {results.length}</SectionTitle>

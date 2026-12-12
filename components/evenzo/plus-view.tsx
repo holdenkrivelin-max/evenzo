@@ -115,6 +115,17 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
             <input name="valueRef" type="number" inputMode="numeric" required min={1} max={100000} step={1} placeholder="40" className={inputClass} />
           </Field>
         </div>
+        <div className="grid grid-cols-3 gap-3">
+          <Field label="Brand" hint="Optional">
+            <input name="brand" maxLength={40} placeholder="IKEA" className={inputClass} />
+          </Field>
+          <Field label="Size" hint="Optional">
+            <input name="size" maxLength={40} placeholder="Queen" className={inputClass} />
+          </Field>
+          <Field label="Weight" hint="Optional">
+            <input name="weight" maxLength={30} placeholder="12 lb" className={inputClass} />
+          </Field>
+        </div>
         <Field label="Where you got it">
           <input name="acquiredFrom" maxLength={80} placeholder="Estate sale on 2nd Ave" className={inputClass} />
         </Field>

@@ -9,6 +9,7 @@ import { send, useFloor } from '@/lib/floor-client'
 import type { ItemTag } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { AskView } from './ask-view'
+import { AskProvider, type AskSeed } from './ask-context'
 import { CategoryMenu } from './category-menu'
 import { FloorView } from './floor-view'
 import { JoinSheet } from './join-sheet'
@@ -31,6 +32,8 @@ export function AppShell() {
   const [verifyOpen, setVerifyOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>({ category: null, micro: null })
+  const [askSeed, setAskSeed] = useState<AskSeed | null>(null)
+  const [askNonce, setAskNonce] = useState(0)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [toast, setToast] = useState<{ text: string; tone: 'live' | 'error' } | null>(null)
 
@@ -49,6 +52,19 @@ export function AppShell() {
     setTab(next)
     window.scrollTo({ top: 0 })
   }
+
+  const askExperts = useCallback((seed: AskSeed) => {
+    setAskSeed(seed)
+    setAskNonce((n) => n + 1)
+    setTab('ask')
+    window.scrollTo({ top: 0 })
+  }, [])
+  const openSearch = useCallback((category: CategoryId | null, micro: MicroId | null) => {
+    setFilter({ category, micro })
+    setQuery('')
+    setTab('search')
+    window.scrollTo({ top: 0 })
+  }, [])
 
   async function offer(item: ItemTag, _wantId?: string) {
     if (!me) return setJoinOpen(true)
@@ -73,6 +89,7 @@ export function AppShell() {
   }
 
   return (
+    <AskProvider value={askExperts}>
     <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col overflow-x-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur">
         <button
@@ -169,7 +186,9 @@ export function AppShell() {
           </>
         )}
         {floor && tab === 'offers' && <OffersView floor={floor} onChange={refresh} />}
-        {tab === 'ask' && <AskView />}
+        {tab === 'ask' && (
+          <AskView key={askNonce} floor={floor} seed={askSeed} onSeedUsed={() => setAskSeed(null)} onOffer={offer} busyId={busyId} onOpenSearch={openSearch} />
+        )}
         {floor && tab === 'clearout' && (
           <ClearOutView floor={floor} onChange={refresh} onOffer={offer} onNeedJoin={() => setJoinOpen(true)} onNeedVerify={() => setVerifyOpen(true)} busyId={busyId} />
         )}
@@ -226,6 +245,7 @@ export function AppShell() {
       <JoinSheet open={joinOpen} onClose={closeJoin} onJoined={() => { refresh(); setVerifyOpen(true) }} />
       <VerifySheet open={verifyOpen} onClose={() => setVerifyOpen(false)} me={me} onVerified={refresh} />
     </div>
+    </AskProvider>
   )
 }
 

@@ -51,6 +51,9 @@ export interface ItemTag {
   acquiredFrom: string
   store: string
   story: string
+  brand?: string | null
+  size?: string | null
+  weight?: string | null
   createdAt: number
   status: 'available' | 'traded'
   photoId: string | null
@@ -190,4 +193,81 @@ export interface LotView {
   theirPhoto: { photoId: string; at: number; confirmed: boolean } | null
   createdAt: number
   updatedAt: number
+}
+
+// ---------- Trade experts: Beck (search & matching) and Becka (deep trade intelligence) ----------
+export interface TradeQuery {
+  text: string
+  item: string
+  category: string
+  micro: string
+  brand: string
+  size: string
+  weight: string
+  description: string
+  area: string
+}
+
+export interface ValueRange { n: number; avg: number; min: number; max: number }
+
+export interface BeckMatch { item: ItemTag; score: number; reasons: string[]; inArea: boolean }
+
+export interface SwapSideRead { title: string; brand: string | null; neighborhood: NeighborhoodId; valueRef: number; matched: boolean }
+export interface SwapRead { at: number; a: SwapSideRead; b: SwapSideRead }
+
+export interface AreaRead {
+  neighborhood: NeighborhoodId
+  yours: boolean
+  liveAll: number
+  liveMatching: number
+  swapsWeekAll: number
+  swapsWeekMatching: number
+  value: ValueRange | null
+  pairs: SwapRead[]
+}
+
+export interface BrandRead {
+  name: string
+  live: number
+  traders: number
+  value: ValueRange | null
+  swapsWeek: number
+  swapsMonth: number
+  tradedFor: { gave: string; got: string; at: number }[]
+  areas: NeighborhoodId[]
+}
+
+export interface TradeExpertsResult {
+  query: TradeQuery
+  searched: string[]
+  fit: { category: CategoryId; micro: MicroId; matched: boolean } | null
+  beck: {
+    headline: string
+    matches: BeckMatch[]
+    totalMatches: number
+    liveMatching: number
+    pairsWith: { micro: MicroId; n: number }[]
+  }
+  becka: {
+    brand: BrandRead | null
+    brandNote: string | null
+    value: { live: ValueRange | null; week: ValueRange | null; month: ValueRange | null }
+    thisWeek: SwapRead[]
+    thisWeekCount: number
+    community: {
+      onFloor: number
+      matchingLive: number
+      openOffers: number
+      openOffersMatching: number
+      swapsToday: number
+      swapsWeek: number
+      swapsWeekMatching: number
+      tradersOnline: number
+      likelihood: number | null
+      likelihoodScope: string
+      resolvedOffers: number
+    }
+    areas: AreaRead[]
+    notes: string[]
+  }
 }
