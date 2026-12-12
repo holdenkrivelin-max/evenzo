@@ -71,17 +71,17 @@ export function Sheet({
   }, [open, onClose])
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="fixed inset-0 z-50 flex overflow-hidden" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label="Close" className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={onClose} />
       <div
         className={cn(
           'relative flex flex-col overflow-hidden border-border bg-card text-card-foreground shadow-2xl',
           side === 'bottom'
-            ? 'mt-auto max-h-[92dvh] w-full animate-in slide-in-from-bottom rounded-t-2xl border-t'
-            : 'h-full w-[88%] max-w-sm animate-in slide-in-from-left border-r',
+            ? 'mx-auto mt-auto max-h-[92dvh] w-full max-w-lg animate-in slide-in-from-bottom rounded-t-2xl border-t'
+            : 'h-full w-[88%] max-w-sm animate-in slide-in-from-left border-r pl-[env(safe-area-inset-left)]',
         )}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2">
+        <div className="flex items-center justify-between gap-2 border-b border-border py-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
           <h2 className="text-base font-semibold">{title}</h2>
           <button
             type="button"
@@ -92,7 +92,7 @@ export function Sheet({
             <X className="size-5" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">{children}</div>
       </div>
     </div>
   )
