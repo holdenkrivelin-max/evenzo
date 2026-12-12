@@ -201,7 +201,7 @@ export function ItemSpecs({ item, showBrand = true }: { item: ItemTag; showBrand
     ['Swap dates', item.stayWindow],
   ]
   const shown = rows.filter(([, v]) => !!v)
-  if (!shown.length && !item.guidelineConfirmed && !item.expiresOn && !item.placesLegalAccepted) return null
+  if (!shown.length && !item.guidelineConfirmed && !item.expiresOn && !item.placesLegalAccepted && !item.legalGuidelinesAccepted) return null
   const expired = isExpired(item.expiresOn)
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-surface p-3" aria-label="Item specs" data-testid="item-specs">
@@ -222,6 +222,12 @@ export function ItemSpecs({ item, showBrand = true }: { item: ItemTag; showBrand
         <p className="flex items-start gap-1 text-xs font-medium text-live" data-testid="places-legal-badge">
           <BadgeCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
           <span className="min-w-0 break-words">Trading Places · reciprocal swap only, legal confirmation on file</span>
+        </p>
+      )}
+      {item.legalGuidelinesAccepted && (
+        <p className="flex items-start gap-1 text-xs font-medium text-live" data-testid="legal-badge">
+          <BadgeCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 break-words">Legal &amp; Trade Guidelines confirmed by the trader</span>
         </p>
       )}
       {item.guidelineConfirmed && (

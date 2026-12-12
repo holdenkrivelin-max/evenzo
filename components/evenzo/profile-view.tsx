@@ -1,5 +1,6 @@
 'use client'
 
+import { LegalHubCard } from './legal-hub'
 import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useState } from 'react'
 import { Award, BadgeCheck, LogOut, Stamp } from 'lucide-react'
@@ -195,6 +196,8 @@ export function ProfileView({ floor, onChange, onNeedVerify, onLeave, onReplayTo
           </ul>
         )}
       </section>
+
+      <LegalHubCard />
 
       {onReplayTour && (
         <button type="button" onClick={onReplayTour} className="mx-4 flex min-h-11 items-center justify-center gap-2 self-start rounded-lg border border-value/50 px-4 text-sm font-semibold text-value">

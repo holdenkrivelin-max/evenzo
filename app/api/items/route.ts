@@ -39,6 +39,7 @@ export async function POST(req: Request) {
       fitNotes: body.fitNotes,
       photoId: body.photoId,
       placesLegalAccepted: body.placesLegalAccepted,
+      legalGuidelinesAccepted: body.legalGuidelinesAccepted,
       stayWindow: body.stayWindow,
       swapDetails: body.swapDetails,
     })

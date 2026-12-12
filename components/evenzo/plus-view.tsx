@@ -15,6 +15,8 @@ import { CameraCapture } from './camera'
 import { StoryField } from './story-field'
 import { TradingPlacesGuide, PlacesLegalCheckbox } from './trading-places-guide'
 import { descriptionProblem } from '@/lib/item-description'
+import { LEGAL_ERROR } from '@/lib/legal-guidelines'
+import { LegalComplianceField } from './legal-compliance-field'
 
 type Placement = { category: CategoryId; micro: MicroId; matched: boolean } | null
 
@@ -39,6 +41,8 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
   const [confirmed, setConfirmed] = useState(false)
   const [placesOk, setPlacesOk] = useState(false)
   const [placesMissing, setPlacesMissing] = useState(false)
+  const [legalOk, setLegalOk] = useState(false)
+  const [legalMissing, setLegalMissing] = useState(false)
   const [expiresOn, setExpiresOn] = useState('')
   const [condition, setCondition] = useState('Lightly Used')
   const deferred = useDeferredValue(title.trim())
@@ -64,6 +68,7 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
       if (descriptionProblem(story, { title: title, category: effCat })) setStoryShown(true)
       return setError(!photoId ? 'Add a photo of your item before posting.' : (descriptionProblem(story, { title: title, category: effCat }) ?? ''))
     }
+    if (!legalOk) { setLegalMissing(true); return setError(LEGAL_ERROR) }
     setPending(true)
     const data = Object.fromEntries(new FormData(form))
     if (guideline) {
@@ -80,6 +85,7 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
         guidelineConfirmed: !!guideline && confirmed,
         expiresOn: guideline && expiresOn ? expiresOn : undefined,
         placesLegalAccepted: isPlaces ? placesOk : undefined,
+        legalGuidelinesAccepted: true,
         photoId,
       })
       form.reset()
@@ -89,6 +95,8 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
       setConfirmed(false)
       setPlacesOk(false)
       setPlacesMissing(false)
+      setLegalOk(false)
+      setLegalMissing(false)
       setExpiresOn('')
       setPhotoId(null)
       setPhotoMissing(false)
@@ -222,6 +230,7 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
           <input name="store" maxLength={60} placeholder="West Elm" className={inputClass} />
         </Field>
         <StoryField value={story} onChange={setStory} showError={storyShown} title={title} category={effCat} />
+        <LegalComplianceField categoryId={effCat} checked={legalOk} onChange={(v) => { setLegalOk(v); if (v) setLegalMissing(false) }} missing={legalMissing} />
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {notice && <p role="status" className="text-sm text-live">{notice}</p>}
         <button type="submit" disabled={pending} className="min-h-12 rounded-lg bg-offer font-semibold text-offer-foreground disabled:opacity-50">

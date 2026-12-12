@@ -135,6 +135,7 @@ export interface ItemTag {
   guidelineSummary?: string | null
   expiresOn?: string | null
   placesLegalAccepted?: boolean | null
+  legalGuidelinesAccepted?: boolean | null
   stayWindow?: string | null
   swapDetails?: string | null
   tradeHistory: TradeHistoryEntry[]

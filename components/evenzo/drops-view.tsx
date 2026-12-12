@@ -16,6 +16,8 @@ import { useTitleGuideline } from './title-guideline'
 import { ConditionField } from './condition-field'
 import { expiryProblem } from '@/lib/catalog'
 import { descriptionProblem } from '@/lib/item-description'
+import { LEGAL_ERROR } from '@/lib/legal-guidelines'
+import { LegalComplianceField } from './legal-compliance-field'
 import { Empty } from './floor-view'
 import { PieceFacts } from './item-tag'
 import { AreaOptions } from './area-options'
@@ -394,6 +396,8 @@ function EnterPanel({
   const [newTitle, setNewTitle] = useState('')
   const [confirmed, setConfirmed] = useState(false)
   const [expiresOn, setExpiresOn] = useState('')
+  const [legalOk, setLegalOk] = useState(false)
+  const [legalMissing, setLegalMissing] = useState(false)
   const { guideline, categoryId, newOnly } = useTitleGuideline(newTitle, d.category)
   const [condition, setCondition] = useState('Lightly Used')
   const [error, setError] = useState<string | null>(null)
@@ -407,13 +411,14 @@ function EnterPanel({
       return setError(!photoId ? 'Add a photo of your item before posting.' : (descriptionProblem(story, { title: newTitle, category: (categoryId || (d.category !== 'any' ? d.category : '')) }) ?? ''))
     }
     const fd = Object.fromEntries(new FormData(form)) as Record<string, string>
+    if (!legalOk) { setLegalMissing(true); return setError(LEGAL_ERROR) }
     if (guideline) {
       if (!confirmed) return setError('Confirm the guidelines first.')
       if (guideline.expiry === 'required' && !expiresOn) return setError('Enter the Expiration / Best-By date — it must be today or later.')
       const bad = expiresOn ? expiryProblem(expiresOn) : null
       if (bad) return setError(bad)
     }
-    void act({ action: 'enter', mySize, piece: { ...fd, guidelineConfirmed: !!guideline && confirmed, expiresOn: guideline && expiresOn ? expiresOn : undefined, story, valueRef: Number(fd.valueRef), photoId } })
+    void act({ action: 'enter', mySize, piece: { ...fd, guidelineConfirmed: !!guideline && confirmed, expiresOn: guideline && expiresOn ? expiresOn : undefined, story, valueRef: Number(fd.valueRef), photoId, legalGuidelinesAccepted: true } })
   }
 
   return (
@@ -471,6 +476,7 @@ function EnterPanel({
           <Field label="Fit notes"><input name="fitNotes" maxLength={160} placeholder="Runs small, roomy shoulders" className={inputClass} /></Field>
           <Field label="Value ref" hint="For tallying only — nothing is sold."><input name="valueRef" type="number" inputMode="numeric" required min={1} max={100000} step={1} placeholder="40" className={inputClass} /></Field>
           <StoryField value={story} onChange={setStory} showError={storyShown} title={newTitle} category={(categoryId || (d.category !== 'any' ? d.category : ''))} />
+          <LegalComplianceField categoryId={categoryId || (d.category !== 'any' ? d.category : '')} checked={legalOk} onChange={(v) => { setLegalOk(v); if (v) setLegalMissing(false) }} missing={legalMissing} />
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <button type="submit" disabled={busy} className="min-h-12 rounded-lg bg-offer font-semibold text-offer-foreground disabled:opacity-50">{busy ? 'Entering…' : 'List it and enter the drop'}</button>
         </form>

@@ -26,6 +26,7 @@ import { TradeSheet, UpForTrade } from './up-for-trade'
 import { Avatar, AvatarAccessProvider } from './avatar'
 import { TraderItemsProvider } from './trader-items-dropdown'
 import { ProfileView } from './profile-view'
+import { LegalHubProvider } from './legal-hub'
 import { OnboardingView, ONBOARDING_DISMISSED_KEY, type OnboardingMode } from './onboarding-view'
 
 type Tab = 'floor' | 'search' | 'plus' | 'offers' | 'ask' | 'wanted' | 'toss' | 'clearout' | 'drops' | 'profile'
@@ -124,6 +125,7 @@ export function AppShell() {
   }
 
   return (
+    <LegalHubProvider>
     <AskProvider value={askExperts}>
     <AvatarAccessProvider value={!!me}>
     <TraderItemsProvider floor={floor} onMessage={offer}>
@@ -317,6 +319,7 @@ export function AppShell() {
     </TraderItemsProvider>
     </AvatarAccessProvider>
     </AskProvider>
+    </LegalHubProvider>
   )
 }
 

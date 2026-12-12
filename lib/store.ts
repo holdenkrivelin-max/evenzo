@@ -73,6 +73,7 @@ import { SLOT_MINUTES, advanceQueues, isActiveTicket, lineOf, nextCode, queueKey
 import { bandOf, gapPctOf, platformCounts, tradeUpPaths } from './traderead'
 import * as db from './db'
 import { descriptionProblem } from './item-description'
+import { LEGAL_ERROR } from './legal-guidelines'
 import { areaNameOf, getSafeSpot, suggestSafeSpots, validateCustomSpot, SAFE_SPOT_TYPE_LABEL, SAFE_SPOT_WHY, SAFE_SPOTS } from './safe-spots'
 import { LISTING_PHOTO_MESSAGE, similarity, MATCH_THRESHOLD, type Fingerprint, type PhotoPurpose } from './photos'
 
@@ -134,6 +135,8 @@ export interface Item {
   expiresOn?: string
   /** Trading Places only (stored in the item JSON, no migration). */
   placesLegalAccepted?: boolean
+  /** Legal & Trade Guidelines acknowledgement (stored in item JSON, no migration). */
+  legalGuidelinesAccepted?: boolean
   stayWindow?: string
   swapDetails?: string
   tradeHistory?: TradeHistoryEntry[]
@@ -1342,6 +1345,7 @@ function guidelineFields(input: Record<string, unknown>, category: CategoryId, m
 
 const specTag = (item: Item) => ({
   placesLegalAccepted: item.placesLegalAccepted ?? null,
+  legalGuidelinesAccepted: item.legalGuidelinesAccepted ?? null,
   stayWindow: item.stayWindow ?? null,
   swapDetails: item.swapDetails ?? null,
   model: item.model ?? null,
@@ -1381,6 +1385,7 @@ export function addItem(traderId: string, input: Record<string, unknown>) {
   const owner = requireVerified(state.traders.get(traderId))
   const isPlaces = placesListing(input, owner.kind)
   if (isPlaces && input.placesLegalAccepted !== true) throw new FloorError(PLACES_LEGAL_ERROR)
+  if (input.legalGuidelinesAccepted !== true) throw new FloorError(LEGAL_ERROR)
   requireListingPhoto(traderId, input.photoId)
   const storyErr = descriptionProblem(input.story, { title: typeof input.title === 'string' ? input.title : '', category: typeof input.category === 'string' ? input.category : '' })
   if (storyErr) throw new FloorError(storyErr)
@@ -1424,6 +1429,7 @@ export function addItem(traderId: string, input: Record<string, unknown>) {
     ...optionalSpecs(input),
     ...guidelineFields(input, placement.category, placement.micro, title),
     ...(isPlaces ? placesFields(input) : {}),
+    legalGuidelinesAccepted: true,
     createdAt: Date.now(),
     status: 'available',
   }

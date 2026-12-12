@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { AreaOptions } from './area-options'
 import { Field, inputClass } from './bits'
 import { AccountFields } from './account-fields'
+import { useLegalHub } from './legal-hub'
 
 const EVERYONE_WELCOME = 'Individuals, local shops, brands, studios & showrooms—everyone who trades is welcome on the Evenzo Showroom Floor.'
 
@@ -268,6 +269,7 @@ function SignUp({ onAuthed, go }: { onAuthed: () => void; go: (m: OnboardingMode
         <p className="mt-1 text-sm text-soft">Get your Digital ID Tag, then verify it with a live selfie and a device passkey.</p>
         <p data-testid="onb-signup-everyone" className="mt-2 rounded-lg border border-live/40 bg-live/10 px-3 py-2 text-sm font-semibold text-foreground">{EVERYONE_WELCOME}</p>
         <p data-testid="onb-signup-story-rule" className="mt-2 rounded-lg border border-value/40 bg-value/10 px-3 py-2 text-sm font-medium text-foreground">Every trader — individuals and businesses alike — attaches a real photo and the story and significance behind every item they list, so nothing is ever a blank listing.</p>
+        <LegalLink />
       </div>
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <Field label="Your name or handle">
@@ -386,5 +388,14 @@ function SignIn({ onAuthed, go }: { onAuthed: () => void; go: (m: OnboardingMode
         <button type="button" onClick={() => go('signup')} className="inline-flex min-h-11 items-center px-2 font-semibold text-offer underline">Sign Up</button>
       </p>
     </div>
+  )
+}
+
+function LegalLink() {
+  const hub = useLegalHub()
+  return (
+    <button type="button" onClick={() => hub.open()} data-testid="onb-legal-link" className="mt-2 inline-flex min-h-11 items-center justify-center rounded-lg border border-live/60 px-4 text-sm font-semibold text-live">
+      Read the Legal &amp; Trade Guidelines
+    </button>
   )
 }

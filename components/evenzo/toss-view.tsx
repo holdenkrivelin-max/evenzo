@@ -13,6 +13,8 @@ import { Avatar } from './avatar'
 import { CameraCapture } from './camera'
 import { StoryField } from './story-field'
 import { descriptionProblem } from '@/lib/item-description'
+import { LEGAL_ERROR } from '@/lib/legal-guidelines'
+import { LegalComplianceField } from './legal-compliance-field'
 
 interface TossRead {
   title: string
@@ -34,6 +36,8 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
   const [photoId, setPhotoId] = useState<string | null>(null)
   const [photoMissing, setPhotoMissing] = useState(false)
   const [story, setStory] = useState('')
+  const [legalOk, setLegalOk] = useState(false)
+  const [legalMissing, setLegalMissing] = useState(false)
   const [storyShown, setStoryShown] = useState(false)
   const [title, setTitle] = useState('')
   const [read, setRead] = useState<TossRead | null>(null)
@@ -66,6 +70,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
     if (!read) return
     setError(null)
     if (descriptionProblem(story, { title: read.title, category: read.category })) { setStoryShown(true); return setError((descriptionProblem(story, { title: read.title, category: read.category }) ?? '')) }
+    if (!legalOk) { setLegalMissing(true); return setError(LEGAL_ERROR) }
     if (read.guideline) {
       if (!confirmed) return setError('Confirm the ' + read.guideline.categoryName + ' guidelines first.')
       if (read.guideline.expiry === 'required' && !expiresOn) return setError('Enter the Expiration / Best-By date — it must be today or later.')
@@ -84,6 +89,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
         valueRef: Number(valueRef),
         photoId: read.photoId,
         story,
+        legalGuidelinesAccepted: true,
       })
       setPosted(`Posted. Beck built its Digital Product Tag from your photo and placed it in ${getCategory(placed.category)?.name} › ${getMicro(placed.micro)?.name}. It is on the floor now.`)
       onPosted()
@@ -200,6 +206,8 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
           <button type="button" disabled={pending || !valueRef} onClick={() => void getRead(true)} className="min-h-11 rounded-lg border border-offer/50 text-sm font-semibold text-offer disabled:opacity-50">
             Show what I could trade up for at my ref
           </button>
+          <LegalComplianceField categoryId={read.category} checked={legalOk} onChange={(v) => { setLegalOk(v); if (v) setLegalMissing(false) }} missing={legalMissing} />
+          {error && <p role="alert" data-testid="legal-error" className="text-sm text-destructive">{error}</p>}
           <button type="button" disabled={pending || !valueRef} onClick={post} className="min-h-12 rounded-lg bg-offer font-semibold text-offer-foreground disabled:opacity-50">
             {pending ? 'Posting…' : 'Post it for trade — one tap'}
           </button>

@@ -15,6 +15,8 @@ import { GuidelineBox } from './guideline-box'
 import { useTitleGuideline } from './title-guideline'
 import { ConditionField } from './condition-field'
 import { descriptionProblem } from '@/lib/item-description'
+import { LEGAL_ERROR } from '@/lib/legal-guidelines'
+import { LegalComplianceField } from './legal-compliance-field'
 import { startAuthentication } from '@simplewebauthn/browser'
 
 const deadlineLabel = (iso: string) =>
@@ -214,6 +216,8 @@ function AddPiece({ clearOutId, onChange }: { clearOutId: string; onChange: () =
   const [story, setStory] = useState('')
   const [storyShown, setStoryShown] = useState(false)
   const [pieceTitle, setPieceTitle] = useState('')
+  const [legalOk, setLegalOk] = useState(false)
+  const [legalMissing, setLegalMissing] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
   const [expiresOn, setExpiresOn] = useState('')
   const { guideline, categoryId, newOnly } = useTitleGuideline(pieceTitle)
@@ -229,6 +233,7 @@ function AddPiece({ clearOutId, onChange }: { clearOutId: string; onChange: () =
       if (descriptionProblem(story, { title: pieceTitle, category: categoryId })) setStoryShown(true)
       return setError(!photoId ? 'Add a photo of your item before posting.' : (descriptionProblem(story, { title: pieceTitle, category: categoryId }) ?? ''))
     }
+    if (!legalOk) { setLegalMissing(true); return setError(LEGAL_ERROR) }
     if (guideline) {
       if (!confirmed) return setError('Confirm the guidelines first.')
       if (guideline.expiry === 'required' && !expiresOn) return setError('Enter the Expiration / Best-By date — it must be today or later.')
@@ -238,7 +243,7 @@ function AddPiece({ clearOutId, onChange }: { clearOutId: string; onChange: () =
     setPending(true)
     try {
       const data = Object.fromEntries(new FormData(form))
-      const r = await send<{ category: CategoryId; micro: MicroId }>(`/api/clearouts/${clearOutId}/pieces`, 'POST', { ...data, guidelineConfirmed: !!guideline && confirmed, expiresOn: guideline && expiresOn ? expiresOn : undefined, story, valueRef: Number(data.valueRef), photoId })
+      const r = await send<{ category: CategoryId; micro: MicroId }>(`/api/clearouts/${clearOutId}/pieces`, 'POST', { ...data, guidelineConfirmed: !!guideline && confirmed, expiresOn: guideline && expiresOn ? expiresOn : undefined, story, valueRef: Number(data.valueRef), photoId, legalGuidelinesAccepted: true })
       setAdded(`Added. Beck placed it in ${getCategory(r.category)?.name} › ${getMicro(r.micro)?.name} and built its Product Tag.`)
       form.reset()
       setPhotoId(null)
@@ -247,6 +252,8 @@ function AddPiece({ clearOutId, onChange }: { clearOutId: string; onChange: () =
       setStoryShown(false)
       setPieceTitle('')
       setConfirmed(false)
+      setLegalOk(false)
+      setLegalMissing(false)
       setExpiresOn('')
       setCamKey((k) => k + 1)
       onChange()
@@ -273,6 +280,7 @@ function AddPiece({ clearOutId, onChange }: { clearOutId: string; onChange: () =
       </div>
       {guideline && <GuidelineBox guideline={guideline} categoryId={categoryId} confirmed={confirmed} onConfirm={setConfirmed} expiresOn={expiresOn} onExpires={setExpiresOn} />}
       <StoryField value={story} onChange={setStory} showError={storyShown} title={pieceTitle} category={categoryId} />
+      <LegalComplianceField categoryId={categoryId} checked={legalOk} onChange={(v) => { setLegalOk(v); if (v) setLegalMissing(false) }} missing={legalMissing} />
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {added && <p role="status" className="text-sm text-live">{added}</p>}
       <button type="submit" disabled={pending} className="min-h-11 rounded-lg bg-offer text-sm font-semibold text-offer-foreground disabled:opacity-50">{pending ? 'Adding…' : 'Add piece'}</button>
