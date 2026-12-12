@@ -1,5 +1,6 @@
 'use client'
 
+import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useState } from 'react'
 import { getCategory, getNeighborhood, getTraderKind } from '@/lib/catalog'
 import { meetLabel, timeAgo } from '@/lib/floor-client'
@@ -70,6 +71,7 @@ export function FloorView({ floor }: { floor: FloorPayload }) {
                     )}
                     {e.counterpart && <span className="text-muted-foreground"> with {e.counterpart.name}</span>}
                   </p>
+                  {e.actor.id && <TraderItemsDropdown trader={e.actor} className="self-start" />}
                   <p className="text-xs text-muted-foreground">
                     {getNeighborhood(e.actor.neighborhood)?.name} · {getTraderKind(e.actor.kind)?.name} ·{' '}
                     {getCategory(e.item.category)?.name} · {timeAgo(e.at, floor.serverTime)}

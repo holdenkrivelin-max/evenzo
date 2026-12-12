@@ -1048,7 +1048,7 @@ function shiftMeetAt(current: string, shift: unknown, now: number) {
 }
 
 function party(t: Trader): FeedParty {
-  return { name: t.name, neighborhood: t.neighborhood, kind: t.kind }
+  return { id: t.id, name: t.name, neighborhood: t.neighborhood, kind: t.kind }
 }
 
 function pushFeed(event: Omit<FeedEvent, 'id' | 'at'>) {

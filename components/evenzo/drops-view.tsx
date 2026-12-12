@@ -1,5 +1,6 @@
 'use client'
 
+import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useState } from 'react'
 import { startAuthentication } from '@simplewebauthn/browser'
 import { CATEGORIES, CONDITIONS, getCategory, getNeighborhood } from '@/lib/catalog'
@@ -263,7 +264,7 @@ function DropCard({
           <p className="text-xs text-muted-foreground">
             {hoodName(d.neighborhood)} · {catName(d.category)}
           </p>
-          <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground"><Avatar trader={d.host} size={22} /> <span className="min-w-0 break-words">host {d.host.name}</span> <PerkBadge tier={d.host.consistencyTier} /></p>
+          <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground"><Avatar trader={d.host} size={22} /> <span className="min-w-0 break-words">host {d.host.name}</span> <PerkBadge tier={d.host.consistencyTier} /> <TraderItemsDropdown trader={d.host} /></p>
         </div>
         <span className={cn('shrink-0 rounded-full px-2 py-1 text-xs font-medium', d.status === 'open' ? 'bg-live/15 text-live' : d.status === 'upcoming' ? 'bg-offer/15 text-offer' : 'bg-secondary text-muted-foreground')}>
           {d.status === 'open' ? (d.phase === 'handoff' ? 'Handoff' : 'Chain running') : d.status === 'upcoming' ? (d.due ? 'Waiting for a 2nd trader' : 'Upcoming') : 'Closed'}
@@ -285,7 +286,7 @@ function DropCard({
           <ol className="flex flex-col gap-1">
             {d.chain.map((c) => (
               <li key={c.trader.id} className="break-words text-xs">
-                <Avatar trader={c.trader} size={18} className="mr-1 align-middle" /><span className="font-medium">{c.trader.name}</span> gives <span className="text-offer">{c.give}</span>, gets <span className="text-live">{c.get}</span>{' '}
+                <Avatar trader={c.trader} size={18} className="mr-1 align-middle" /><span className="font-medium">{c.trader.name}</span> <TraderItemsDropdown trader={c.trader} /> gives <span className="text-offer">{c.give}</span>, gets <span className="text-live">{c.get}</span>{' '}
                 <span className={c.handoffDone ? 'text-live' : c.accepted ? 'text-live' : 'text-muted-foreground'}>{c.handoffDone ? '· traded ✓' : c.accepted ? '· accepted ✓' : '· waiting'}</span>
               </li>
             ))}
@@ -349,7 +350,7 @@ function EntryRow({ e, sample }: { e: DropEntryView; sample: boolean }) {
     <li className={cn('flex flex-col gap-2 rounded-lg border bg-surface p-3', e.mine ? 'border-offer/50' : 'border-border', e.status !== 'in' && 'opacity-60')}>
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="font-mono text-value">Entry #{e.place} · {clock(e.enteredAt)}</span>
-        <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"><Avatar trader={e.trader} size={24} /><span className="truncate">{e.mine ? 'You' : e.trader.name}{e.trader.tagVerified ? ' ✓' : ''}</span><PerkBadge tier={e.trader.consistencyTier} /></span>
+        <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"><Avatar trader={e.trader} size={24} /><span className="truncate">{e.mine ? 'You' : e.trader.name}{e.trader.tagVerified ? ' ✓' : ''}</span><PerkBadge tier={e.trader.consistencyTier} />{!e.mine && <TraderItemsDropdown trader={e.trader} />}</span>
       </div>
       <div className="flex gap-3">
         {e.item.photoId && (

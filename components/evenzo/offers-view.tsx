@@ -1,5 +1,6 @@
 'use client'
 
+import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { getNeighborhood } from '@/lib/catalog'
@@ -145,6 +146,7 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
           <span className="font-medium">{offer.counterpart.name}</span>
           <PerkBadge tier={offer.counterpart.consistencyTier} />
           <span className="text-xs text-muted-foreground">{getNeighborhood(offer.counterpart.neighborhood)?.name}</span>
+          <TraderItemsDropdown trader={offer.counterpart} />
         </span>
         <span
           className={cn(

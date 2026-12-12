@@ -1,5 +1,6 @@
 'use client'
 
+import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useState } from 'react'
 import { Award, BadgeCheck, LogOut, Stamp } from 'lucide-react'
 import { getNeighborhood } from '@/lib/catalog'
@@ -188,6 +189,7 @@ function StampRow({ s }: { s: TradeStampView }) {
       <p className="break-words text-sm">Gave <span className="text-offer">{s.gave.join(', ')}</span> · got <span className="text-live">{s.got.join(', ')}</span></p>
       <p className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
         {s.counterpart && <Avatar trader={s.counterpart} size={22} />}
+        {s.counterpart && <TraderItemsDropdown trader={s.counterpart} />}
         <span className="min-w-0 break-words">with {s.counterpart?.name ?? s.counterpartName} · {hoodName(s.neighborhood)} · {dateLabel(s.stampedAt)}, {timeLabel(s.stampedAt)} ET</span>
       </p>
       {s.durationMs !== null && <p data-testid="stamp-duration" className="text-xs font-medium text-live">Completed in {fmtDuration(s.durationMs)}</p>}

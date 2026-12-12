@@ -1,5 +1,6 @@
 'use client'
 
+import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useDeferredValue, useState } from 'react'
 import useSWR from 'swr'
 import { getCategory, getMicro, getNeighborhood, type CategoryId, type MicroId } from '@/lib/catalog'
@@ -139,7 +140,7 @@ export function WantedView({
                           )}
                           <div className="flex min-w-0 flex-1 flex-col">
                             <span className="truncate text-sm font-medium">{item.title}</span>
-                            <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Avatar trader={item.owner} size={20} /><span className="truncate">{item.owner.name} · {getNeighborhood(item.owner.neighborhood)?.name}</span><PerkBadge tier={item.owner.consistencyTier} /></span>
+                            <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Avatar trader={item.owner} size={20} /><span className="truncate">{item.owner.name} · {getNeighborhood(item.owner.neighborhood)?.name}</span><PerkBadge tier={item.owner.consistencyTier} /><TraderItemsDropdown trader={item.owner} /></span>
                           </div>
                           {offered ? (
                             <span className="text-xs text-live">Offer sent</span>
@@ -168,7 +169,7 @@ export function WantedView({
               <li key={item.id} className="rounded-lg border border-value/30 bg-value/5 p-3 text-sm">
                 <span className="font-medium">{item.title}</span> is wanted by{' '}
                 {wants.map((w, i) => (
-                  <span key={w.id}>{i > 0 && ', '}<Avatar trader={w.trader} size={18} className="mr-1 align-middle" /><span className="text-value">{w.trader.name}</span> ({getNeighborhood(w.neighborhood)?.name})</span>
+                  <span key={w.id}>{i > 0 && ', '}<Avatar trader={w.trader} size={18} className="mr-1 align-middle" /><span className="text-value">{w.trader.name}</span> <TraderItemsDropdown trader={w.trader} /> ({getNeighborhood(w.neighborhood)?.name})</span>
                 ))}
                 . — before you think of tossing it. They get the first read on it and can send you a one-tap offer.
               </li>
@@ -210,7 +211,7 @@ function WantCard({ w, now, children }: { w: WantView; now: number; children?: R
       </div>
       <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
         <Avatar trader={w.trader} size={24} />
-        <span className="font-medium text-foreground">{w.trader.name}</span> <PerkBadge tier={w.trader.consistencyTier} /> · {w.trader.tagVerified ? 'verified' : 'unverified'} · {getNeighborhood(w.neighborhood)?.name}
+        <span className="font-medium text-foreground">{w.trader.name}</span> <PerkBadge tier={w.trader.consistencyTier} /> <TraderItemsDropdown trader={w.trader} /> · {w.trader.tagVerified ? 'verified' : 'unverified'} · {getNeighborhood(w.neighborhood)?.name}
         {w.distanceMi > 0 && ` · ${w.distanceMi} mi`}
         {' · '}{timeAgo(w.createdAt, now)}
       </p>

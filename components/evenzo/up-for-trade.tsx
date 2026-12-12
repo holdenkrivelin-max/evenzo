@@ -1,5 +1,6 @@
 'use client'
 
+import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useMemo, useState } from 'react'
 import { ChevronDown, MessageCircle } from 'lucide-react'
 import { getBorough, getNeighborhood, getTraderKind } from '@/lib/catalog'
@@ -99,6 +100,7 @@ export function UpForTrade({ floor, onMessage, defaultOpen = false }: { floor: F
                     <LiveDot on={g.owner.online} />
                     <span className="truncate font-semibold">{g.owner.name}</span>
                     <PerkBadge tier={g.owner.consistencyTier} />
+                    <TraderItemsDropdown trader={g.owner} />
                     <span className="truncate text-xs text-muted-foreground">
                       {getTraderKind(g.owner.kind)?.name} · {getNeighborhood(g.owner.neighborhood)?.name}
                     </span>
@@ -199,7 +201,7 @@ export function TradeSheet({
       {theirs && (
         <div className="flex min-w-0 flex-col gap-4">
           <div className="min-w-0 rounded-lg bg-live/10 p-3">
-            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-live"><Avatar trader={theirs.owner} size={20} /> You get · {theirs.owner.name}</p>
+            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-live"><Avatar trader={theirs.owner} size={20} /> You get · {theirs.owner.name} <TraderItemsDropdown trader={theirs.owner} /></p>
             <p className="break-words text-sm font-semibold">{theirs.title}</p>
             <p className="font-mono text-xs text-value">ref {theirs.valueRef}</p>
           </div>

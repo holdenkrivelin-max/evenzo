@@ -217,6 +217,7 @@ export interface OfferView {
 }
 
 export interface FeedParty {
+  id: string
   name: string
   neighborhood: NeighborhoodId
   kind: TraderKind

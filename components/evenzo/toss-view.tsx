@@ -1,5 +1,6 @@
 'use client'
 
+import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useState } from 'react'
 import { CONDITIONS, CURB_FINDS, expiryProblem, getCategory, getMicro, getNeighborhood, type CategoryId, type Guideline, type MicroId, type NeighborhoodId } from '@/lib/catalog'
 import { GuidelineBox } from './guideline-box'
@@ -158,7 +159,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
               <ul className="flex flex-col gap-1 text-sm">
                 {read.looking.map((l) => (
                   <li key={l.wantId}>
-                    <Avatar trader={l.trader} size={20} className="mr-1 align-middle" /><span className="font-medium">{l.trader.name}</span> <span className="text-muted-foreground">wants “{l.title}” · {getNeighborhood(l.neighborhood)?.name}{l.distanceMi > 0 ? ` · ${l.distanceMi} mi` : ''}</span>
+                    <Avatar trader={l.trader} size={20} className="mr-1 align-middle" /><span className="font-medium">{l.trader.name}</span> <TraderItemsDropdown trader={l.trader} /> <span className="text-muted-foreground">wants “{l.title}” · {getNeighborhood(l.neighborhood)?.name}{l.distanceMi > 0 ? ` · ${l.distanceMi} mi` : ''}</span>
                   </li>
                 ))}
               </ul>

@@ -1,5 +1,6 @@
 'use client'
 
+import { TraderItemsDropdown } from './trader-items-dropdown'
 import { getCategory, getNeighborhood } from '@/lib/catalog'
 import type { ItemTag, TradeUpRead } from '@/lib/types'
 import { Avatar } from './avatar'
@@ -20,7 +21,7 @@ export function TradeUpCard({ read, basis, onOffer, canOffer, busyId }: { read: 
             <li key={r.item.id} className="flex min-w-0 flex-col gap-1 rounded-lg bg-card p-3 text-sm">
               <span className="break-words font-medium">{r.item.title}</span>
               <span className="break-words text-xs text-muted-foreground">
-                {getCategory(r.item.category)?.name} · <Avatar trader={r.item.owner} size={16} className="mr-1 align-middle" />{r.item.owner.name} · {getNeighborhood(r.item.owner.neighborhood)?.name}
+                {getCategory(r.item.category)?.name} · <Avatar trader={r.item.owner} size={16} className="mr-1 align-middle" />{r.item.owner.name} <TraderItemsDropdown trader={r.item.owner} /> · {getNeighborhood(r.item.owner.neighborhood)?.name}
                 {r.drop ? ' · in Drop: ' + r.drop.title : ''}
               </span>
               <span className="text-xs">

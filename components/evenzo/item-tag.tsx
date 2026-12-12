@@ -1,5 +1,6 @@
 'use client'
 
+import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useState } from 'react'
 import { ArrowUpRight, BadgeCheck, MapPin, MessageCircle, Store } from 'lucide-react'
 import { brandLabel, getCategory, getMicro, getNeighborhood, getTraderKind, isExpired, stoopFriendly } from '@/lib/catalog'
@@ -97,6 +98,7 @@ export function ItemTagCard({
         <span className="font-medium">{item.owner.name}</span>
         {item.owner.tagVerified && <BadgeCheck className="size-4 shrink-0 text-live" aria-label="Verified tag" />}
         <PerkBadge tier={item.owner.consistencyTier} spotlight />
+        <TraderItemsDropdown trader={item.owner} />
         <span className="truncate text-xs text-muted-foreground">
           {kind?.name} · {hood?.name}
         </span>
