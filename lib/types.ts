@@ -78,6 +78,10 @@ export interface OfferView {
   counterpart: TraderSummary
   completedAt: number | null
   swap: Record<string, { photoId: string; score: number; at: number; confirmed: boolean }> | null
+  mode: 'meet' | 'stoop'
+  stoopWindowEnd: number | null
+  stoopChosenByMe: boolean
+  stoopReopenedAt: number | null
   createdAt: number
   updatedAt: number
   history: { byMe: boolean; action: OfferAction; at: number; meetAt?: string; itemTitle?: string }[]

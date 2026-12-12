@@ -176,9 +176,23 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
           )}
         </div>
       )}
+      {isOpen && offer.stoopReopenedAt && (
+        <p role="status" className="rounded-lg border border-offer/40 bg-offer/10 p-3 text-sm">
+          The Stoop Drop pickup did not happen inside the agreed window (by {meetLabel(new Date(offer.stoopWindowEnd ?? offer.stoopReopenedAt).toISOString())}). The trade reopened — both items are back on the floor and this offer is open again.
+        </p>
+      )}
+      {offer.status === 'accepted' && !offer.completedAt && offer.mode !== 'stoop' && (
+        <button type="button" disabled={busy} onClick={() => act({ action: 'stoop_choose' })} className="min-h-12 rounded-lg border border-live/50 text-sm font-semibold text-live disabled:opacity-50">
+          Stoop Drop instead — no meetup (small items)
+        </button>
+      )}
       {offer.status === 'accepted' && !offer.completedAt && <SwapPanel offer={offer} busy={busy} act={act} />}
       {offer.completedAt && (
-        <p className="text-sm text-live">Swap complete — both handoff photos checked against the listings and confirmed.</p>
+        <p className="text-sm text-live">
+          {offer.mode === 'stoop'
+            ? 'Completed stoop trade — both stoop photos checked against the listings and both pickups confirmed. No meetup needed.'
+            : 'Swap complete — both handoff photos checked against the listings and confirmed.'}
+        </p>
       )}
       {isOpen && !offer.myTurn && (
         <button type="button" disabled={busy} onClick={() => act({ action: 'decline' })} className="min-h-11 rounded-lg border border-border text-sm text-muted-foreground disabled:opacity-50">
@@ -193,24 +207,31 @@ function SwapPanel({ offer, busy, act }: { offer: OfferView; busy: boolean; act:
   const mine = offer.swap?.[offer.myItem.id]
   const theirs = offer.swap?.[offer.theirItem.id]
   const low = theirs && theirs.score < 60
+  const stoop = offer.mode === 'stoop'
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-live/30 bg-live/5 p-3">
-      <p className="text-xs uppercase tracking-wider text-live">The swap · Product Tag check</p>
+      <p className="text-xs uppercase tracking-wider text-live">{stoop ? 'Stoop Drop · Product Tag check' : 'The swap · Product Tag check'}</p>
+      {stoop && (
+        <p className="text-sm text-muted-foreground">
+          No meetup. Leave your item on your stoop and confirm with a fresh photo; pick up theirs from their stoop and confirm it matches. Pickup window closes{' '}
+          <span className="text-foreground">{offer.stoopWindowEnd ? meetLabel(new Date(offer.stoopWindowEnd).toISOString()) : ''}</span> — after that the trade reopens.
+        </p>
+      )}
       <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium">1 · Your item: {offer.myItem.title}</p>
+        <p className="text-sm font-medium">1 · {stoop ? 'Leave on your stoop' : 'Your item'}: {offer.myItem.title}</p>
         {mine ? (
           <p className="text-sm text-muted-foreground">
             Handoff photo sent · matches your listing photo <span className="font-mono text-value">{mine.score}%</span> ·{' '}
             {mine.confirmed ? <span className="text-live">{offer.counterpart.name} confirmed it</span> : `waiting on ${offer.counterpart.name} to confirm`}
           </p>
         ) : (
-          <CameraCapture purpose="swap" label="Take the handoff photo of your item" onCaptured={(photoId) => void act({ action: 'swap_photo', itemId: offer.myItem.id, photoId })} />
+          <CameraCapture purpose="swap" label={stoop ? 'Photo your item on your stoop' : 'Take the handoff photo of your item'} onCaptured={(photoId) => void act({ action: 'swap_photo', itemId: offer.myItem.id, photoId })} />
         )}
       </div>
       <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium">2 · You receive: {offer.theirItem.title}</p>
+        <p className="text-sm font-medium">2 · {stoop ? 'Pick up from their stoop' : 'You receive'}: {offer.theirItem.title}</p>
         {!theirs ? (
-          <p className="text-sm text-muted-foreground">Waiting on {offer.counterpart.name}’s fresh handoff photo.</p>
+          <p className="text-sm text-muted-foreground">Waiting on {offer.counterpart.name}’s fresh {stoop ? 'stoop' : 'handoff'} photo.</p>
         ) : theirs.confirmed ? (
           <p className="text-sm text-live">You confirmed it matches.</p>
         ) : (
@@ -232,7 +253,7 @@ function SwapPanel({ offer, busy, act }: { offer: OfferView; busy: boolean; act:
               {low ? ' — low. Look at the piece in front of you before confirming.' : ' — looks like the same piece.'}
             </p>
             <button type="button" disabled={busy} onClick={() => void act({ action: 'swap_confirm', itemId: offer.theirItem.id, override: !!low })} className="min-h-12 rounded-lg bg-live font-semibold text-live-foreground disabled:opacity-50">
-              {low ? 'I checked — it is the same item' : 'It matches — complete my side'}
+              {low ? 'I checked — it is the same item' : stoop ? 'Picked up — it matches' : 'It matches — complete my side'}
             </button>
           </>
         )}
@@ -240,6 +261,11 @@ function SwapPanel({ offer, busy, act }: { offer: OfferView; busy: boolean; act:
       <button type="button" disabled={busy} onClick={() => void act({ action: 'cancel_swap' })} className="min-h-11 rounded-lg border border-border text-sm text-muted-foreground disabled:opacity-50">
         Not the item — call off the swap
       </button>
+      {stoop && !mine && !theirs && (
+        <button type="button" disabled={busy} onClick={() => void act({ action: 'stoop_meet' })} className="min-h-11 rounded-lg border border-border text-sm text-muted-foreground disabled:opacity-50">
+          Switch back to meeting up
+        </button>
+      )}
     </div>
   )
 }

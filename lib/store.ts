@@ -97,6 +97,11 @@ interface Offer {
   acceptedAt: number | null
   completedAt?: number | null
   swap?: Record<string, SwapSide>
+  mode?: 'meet' | 'stoop'
+  stoopBy?: string
+  stoopAt?: number
+  stoopWindowEnd?: number
+  stoopReopenedAt?: number | null
   history: { by: string; action: OfferAction; at: number; meetAt?: string; itemId?: string }[]
 }
 
@@ -566,7 +571,8 @@ export function actOnOffer(traderId: string, offerId: string, input: Record<stri
   }
   requireVerified(state.traders.get(traderId))
   const action = input.action
-  if (action === 'swap_photo' || action === 'swap_confirm' || action === 'cancel_swap') {
+  reopenExpiredStoops()
+  if (action === 'swap_photo' || action === 'swap_confirm' || action === 'cancel_swap' || action === 'stoop_choose' || action === 'stoop_meet') {
     swapStep(offer, traderId, action, input)
     save()
     return
@@ -671,6 +677,29 @@ export function actOnOffer(traderId: string, offerId: string, input: Record<stri
   save()
 }
 
+const STOOP_GRACE_MS = 2 * 60 * 60_000
+
+// Stoop Drop: if the pickup is not confirmed by both sides inside the agreed window (meet time + 2 hours), the trade
+// reopens — items go back on the floor and both sides see it plainly.
+function reopenExpiredStoops() {
+  const now = Date.now()
+  let changed = false
+  for (const o of state.offers.values()) {
+    if (o.mode !== 'stoop' || o.status !== 'accepted' || o.completedAt || !o.stoopWindowEnd || now <= o.stoopWindowEnd) continue
+    o.status = 'open'
+    o.turn = o.toId
+    o.lastAction = 'offered'
+    o.acceptedAt = null
+    o.swap = {}
+    o.mode = 'meet'
+    o.stoopReopenedAt = now
+    o.updatedAt = now
+    for (const id of [o.fromItemId, o.toItemId]) { const it = state.items.get(id); if (it) it.status = 'available' }
+    changed = true
+  }
+  if (changed) save()
+}
+
 // The swap: each giver takes a fresh in-app photo of the item at the handoff; it is compared with the listing photo, and
 // the receiver confirms what they got matches the listing. The trade completes only when both items are confirmed.
 function swapStep(offer: Offer, traderId: string, action: string, input: Record<string, unknown>) {
@@ -678,6 +707,23 @@ function swapStep(offer: Offer, traderId: string, action: string, input: Record<
   const now = Date.now()
   offer.swap ??= {}
   const itemIds = [offer.fromItemId, offer.toItemId]
+  if (action === 'stoop_choose') {
+    if (offer.mode === 'stoop') throw new FloorError('Stoop Drop is already on for this trade', 409)
+    offer.mode = 'stoop'
+    offer.stoopBy = traderId
+    offer.stoopAt = now
+    offer.stoopWindowEnd = Math.max(new Date(offer.meetAt).getTime(), now) + STOOP_GRACE_MS
+    offer.stoopReopenedAt = null
+    offer.updatedAt = now
+    return
+  }
+  if (action === 'stoop_meet') {
+    if (offer.mode !== 'stoop') throw new FloorError('This trade is not a Stoop Drop', 409)
+    if (Object.keys(offer.swap).length) throw new FloorError('A stoop photo is already in — finish the Stoop Drop or call it off', 409)
+    offer.mode = 'meet'
+    offer.updatedAt = now
+    return
+  }
   if (action === 'cancel_swap') {
     offer.status = 'declined'
     offer.lastAction = 'declined'
@@ -715,6 +761,7 @@ function swapStep(offer: Offer, traderId: string, action: string, input: Record<
     const b = state.traders.get(offer.toId)!
     const fi = state.items.get(offer.fromItemId)!
     const ti = state.items.get(offer.toItemId)!
+    offer.updatedAt = now
     pushFeed({ kind: 'completed', actor: party(a), counterpart: party(b), item: { title: fi.title, category: fi.category }, otherItem: { title: ti.title, category: ti.category } })
   }
 }
@@ -898,6 +945,7 @@ function coachingFor(item: Item, stat: CategoryStat, offersReceived: number) {
 }
 
 export function getFloor(viewerId: string | null): FloorPayload {
+  reopenExpiredStoops()
   const now = Date.now()
   const viewer = viewerId ? state.traders.get(viewerId) ?? null : null
   const categories = computeCategoryStats(now)
@@ -981,6 +1029,10 @@ export function getFloor(viewerId: string | null): FloorPayload {
             counterpart: summarize(counterpart, now),
             completedAt: o.completedAt ?? null,
             swap: o.swap ?? null,
+            mode: o.mode ?? 'meet',
+            stoopWindowEnd: o.stoopWindowEnd ?? null,
+            stoopChosenByMe: o.stoopBy === viewer.id,
+            stoopReopenedAt: o.stoopReopenedAt ?? null,
             createdAt: o.createdAt,
             updatedAt: o.updatedAt,
             history: o.history.map((h) => ({
