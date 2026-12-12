@@ -18,8 +18,9 @@ import { PlusView } from './plus-view'
 import { SearchView, type Filter } from './search-view'
 import { LiveDot } from './bits'
 import { WantedView } from './wanted-view'
+import { TossView } from './toss-view'
 
-type Tab = 'floor' | 'search' | 'plus' | 'offers' | 'ask' | 'wanted'
+type Tab = 'floor' | 'search' | 'plus' | 'offers' | 'ask' | 'wanted' | 'toss'
 
 export function AppShell() {
   const { data: floor, error, mutate } = useFloor()
@@ -40,7 +41,7 @@ export function AppShell() {
   const myTurnCount = floor?.offers.filter((o) => o.status === 'open' && o.myTurn).length ?? 0
 
   function go(next: Tab) {
-    if ((next === 'plus' || next === 'offers') && !me) {
+    if ((next === 'plus' || next === 'offers' || next === 'toss') && !me) {
       setJoinOpen(true)
       return
     }
@@ -131,6 +132,10 @@ export function AppShell() {
         {floor && tab === 'floor' && (
           <>
             <div className="flex flex-col gap-2 px-4 pt-4">
+              <button type="button" onClick={() => go('toss')} className="flex min-h-14 items-center justify-between rounded-xl bg-value px-4 text-left font-semibold text-value-foreground">
+                <span>Before you toss it</span>
+                <span className="text-xs font-medium">One photo · Beck&apos;s read →</span>
+              </button>
               {floor.myWants.some((w) => w.matches.some((m) => !m.offered)) && (
                 <button type="button" onClick={() => go('wanted')} className="min-h-12 rounded-xl border border-live/50 bg-live/10 px-4 text-left text-sm font-semibold text-live">
                   Beck found a match for your want — first read, one-tap offer →
@@ -147,9 +152,20 @@ export function AppShell() {
         {floor && tab === 'search' && (
           <SearchView floor={floor} query={query} setQuery={setQuery} filter={filter} setFilter={setFilter} onOffer={offer} busyId={busyId} />
         )}
-        {floor && tab === 'plus' && <PlusView floor={floor} onPosted={refresh} onNeedVerify={() => setVerifyOpen(true)} />}
+        {floor && tab === 'plus' && (
+          <>
+            <div className="px-4 pt-4">
+              <button type="button" onClick={() => go('toss')} className="flex min-h-12 w-full items-center justify-between rounded-xl border border-value/50 bg-value/10 px-4 text-sm font-semibold text-value">
+                <span>Before you toss it</span>
+                <span className="text-xs font-medium">Check it before it goes →</span>
+              </button>
+            </div>
+            <PlusView floor={floor} onPosted={refresh} onNeedVerify={() => setVerifyOpen(true)} />
+          </>
+        )}
         {floor && tab === 'offers' && <OffersView floor={floor} onChange={refresh} />}
         {tab === 'ask' && <AskView />}
+        {floor && tab === 'toss' && <TossView floor={floor} onPosted={refresh} onNeedVerify={() => setVerifyOpen(true)} />}
         {floor && tab === 'wanted' && (
           <WantedView floor={floor} onChange={refresh} onOffer={offer} onNeedJoin={() => setJoinOpen(true)} onNeedVerify={() => setVerifyOpen(true)} busyId={busyId} />
         )}

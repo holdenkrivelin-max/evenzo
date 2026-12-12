@@ -210,6 +210,76 @@ export function closeWant(traderId: string, wantId: string) {
   save()
 }
 
+// ---------- Before You Toss It ----------
+function tossedRead(traderId: string | null, title: string) {
+  const now = Date.now()
+  const me = traderId ? state.traders.get(traderId) ?? null : null
+  const placement = classifyItem(title, me?.kind)
+  const floor = getFloor(traderId)
+  const micro = floor.stats.micros.find((m) => m.micro === placement.micro)!
+  const cat = floor.stats.categories.find((c) => c.category === placement.category)!
+  // Trade likelihood from real resolved offers on this micro category (falls back to the category).
+  const resolvedMicro = [...state.offers.values()].filter((o) => {
+    const it = state.items.get(o.toItemId)
+    return it && it.micro === placement.micro && o.status !== 'open' && !o.closedBySystem && now - o.updatedAt <= MONTH_MS
+  })
+  const accMicro = resolvedMicro.filter((o) => o.status === 'accepted').length
+  const likelihood =
+    resolvedMicro.length >= MIN_RESOLVED_FOR_LIKELIHOOD
+      ? { value: Math.round((accMicro / resolvedMicro.length) * 100), basis: `${accMicro} of ${resolvedMicro.length} offers on ${getMicro(placement.micro)?.name} were accepted`, scope: 'micro' as const }
+      : cat.likelihood !== null
+        ? { value: cat.likelihood, basis: `${cat.resolvedOffers} resolved offers in ${getCategory(placement.category)?.name}`, scope: 'category' as const }
+        : null
+  // Who near you is looking for one — open wants that match this item.
+  const probe = { title, micro: placement.micro } as unknown as Item
+  const looking = [...state.wants.values()]
+    .filter((w) => w.status === 'open' && w.traderId !== traderId && wantMatchesItem(w, probe))
+    .map((w) => {
+      const t = state.traders.get(w.traderId)!
+      return {
+        wantId: w.id,
+        title: w.title,
+        trader: summarize(t, now),
+        neighborhood: w.neighborhood,
+        distanceMi: me ? Math.round(milesBetween(me.neighborhood, w.neighborhood) * 10) / 10 : 0,
+      }
+    })
+    .sort((a, b) => a.distanceMi - b.distanceMi)
+  // Similar pieces traded this week in your area (your neighborhood first, then the floor).
+  const similar: { title: string; neighborhood: NeighborhoodId; valueRef: number; completedAt: number; sameArea: boolean; micro: MicroId }[] = []
+  for (const o of state.offers.values()) {
+    if (o.status !== 'accepted' || !o.completedAt || now - o.completedAt > WEEK_MS) continue
+    for (const id of [o.fromItemId, o.toItemId]) {
+      const it = state.items.get(id)
+      if (!it || (it.micro !== placement.micro && it.category !== placement.category)) continue
+      const owner = state.traders.get(it.ownerId)
+      if (!owner) continue
+      similar.push({ title: it.title, neighborhood: owner.neighborhood, valueRef: it.valueRef, completedAt: o.completedAt, sameArea: !!me && owner.neighborhood === me.neighborhood, micro: it.micro })
+    }
+  }
+  similar.sort((a, b) => Number(b.micro === placement.micro) - Number(a.micro === placement.micro) || Number(b.sameArea) - Number(a.sameArea) || b.completedAt - a.completedAt)
+  return {
+    title,
+    category: placement.category,
+    micro: placement.micro,
+    matched: placement.matched,
+    likelihood,
+    microListed: micro.listed,
+    looking,
+    similar: similar.slice(0, 6),
+    suggestedValueRef: cat.weekAvgValue,
+  }
+}
+
+export function tossRead(traderId: string, input: Record<string, unknown>) {
+  const me = requireVerified(state.traders.get(traderId))
+  void me
+  const ph = typeof input.photoId === 'string' ? state.photos.get(input.photoId) : undefined
+  if (!ph || ph.ownerId !== traderId || ph.purpose !== 'toss' || ph.used) throw new FloorError('Take one fresh photo with the in-app camera first')
+  const title = cleanText(input.title, 'What is it', 60, true)
+  return { ...tossedRead(traderId, title), photoId: ph.id }
+}
+
 // ---------- persistence: one JSON snapshot in Postgres, loaded once, saved shortly after every change ----------
 const persistG = globalThis as unknown as { __evzLoaded?: Promise<void>; __evzSaveTimer?: ReturnType<typeof setTimeout> | null }
 function serialize() {
@@ -266,9 +336,10 @@ export function recordPhoto(traderId: string, id: string, purpose: PhotoPurpose,
   state.photos.set(id, { id, ownerId: traderId, purpose, fp, at: Date.now(), used: false })
   save()
 }
-function takeFreshPhoto(traderId: string, photoId: unknown, purpose: PhotoPurpose) {
+function takeFreshPhoto(traderId: string, photoId: unknown, purpose: PhotoPurpose | PhotoPurpose[]) {
   const ph = typeof photoId === 'string' ? state.photos.get(photoId) : undefined
-  if (!ph || ph.ownerId !== traderId || ph.purpose !== purpose) throw new FloorError('Take a fresh photo with the in-app camera first')
+  const okPurpose = Array.isArray(purpose) ? purpose.includes(ph?.purpose as PhotoPurpose) : ph?.purpose === purpose
+  if (!ph || ph.ownerId !== traderId || !okPurpose) throw new FloorError('Take a fresh photo with the in-app camera first')
   if (ph.used) throw new FloorError('That photo was already used — take a fresh one')
   if (Date.now() - ph.at > 15 * 60_000) throw new FloorError('That photo is too old — take a fresh one')
   ph.used = true
@@ -485,7 +556,7 @@ export function addItem(traderId: string, input: Record<string, unknown>) {
   }
   const owned = [...state.items.values()].filter((i) => i.ownerId === traderId && i.status === 'available')
   if (owned.length >= 50) throw new FloorError('You can have up to 50 items on the floor')
-  const ph = takeFreshPhoto(traderId, input.photoId, 'listing')
+  const ph = takeFreshPhoto(traderId, input.photoId, ['listing', 'toss'])
   item.photoId = ph.id
   item.photoAt = ph.at
   state.items.set(item.id, item)
