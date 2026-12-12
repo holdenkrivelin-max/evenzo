@@ -118,7 +118,7 @@ export const CATEGORIES = [
       micro('hero-figures', 'DC & Marvel Action Figures & Figurines', 'dc marvel batman superman spider-man spiderman avengers action-figure action-figures figurine figurines marvel-legends statue'),
       micro('dolls', 'Barbie & American Girl Dolls', 'barbie american-girl doll dolls dollhouse cabbage-patch bratz monster-high'),
       micro('lego', 'LEGO & Building Sets', 'lego legos building-set building-blocks mega-bloks k-nex duplo lincoln-logs'),
-      micro('collectibles', 'Collectibles & Memorabilia', 'trading-cards collectible collectibles memorabilia autograph autographed pin pins coin coins stamp stamps souvenir keepsake'),
+      micro('collectibles', 'Collectibles & Memorabilia', 'trading-cards collectible collectibles memorabilia autograph autographed pin pins stamp stamps souvenir keepsake'),
       micro('toys-figures', 'Vintage Toys & Action Figures', 'action-figure figure figures vintage-toy hot-wheels diecast lego-minifigure transformers transformer gi-joe'),
       micro('sports-cards', 'Sports Cards & Full Card Collections (Binders, Lots, Graded Slabs — PSA/BGS/CGC, Baseball, Basketball, Football, Hockey, Soccer)', 'baseball basketball football hockey soccer topps panini prizm rookie sports-card sports-cards baseball-card baseball-cards basketball-card basketball-cards football-card football-cards hockey-card hockey-cards soccer-card soccer-cards rookie-card rookie-cards card-collection card-collections card-binder card-binders card-lot card-lots card-bundle card-bundles card-set card-sets full-set collection-lot graded-card graded-cards graded-slab graded-slabs psa bgs cgc sgc'),
       micro('tcg', 'One Piece, Lorcana & All Other TCGs (Single Cards, Decks, Lots & Sealed Packs/Boxes)', 'lorcana disney-lorcana one-piece one-piece-card one-piece-cards digimon flesh-and-blood dragon-ball-super star-wars-unlimited tcg ccg collectible-card-game tcg-collection tcg-lot tcg-binder booster'),
@@ -182,9 +182,20 @@ export const CATEGORIES = [
     name: 'Shoes & Sneakers',
     search: 'shoe store',
     micros: [
-      micro('shoe-sneakers', 'Sneakers & Limited Kicks', 'sneaker sneakers kicks jordan jordans dunks yeezy nike adidas new-balance air-force converse vans puma reebok asics trainers'),
-      micro('shoe-boots', 'Boots', 'boot boots timberland uggs ugg chelsea-boots work-boots hiking-boots combat-boots doc-martens'),
-      micro('shoe-dress', 'Dress Shoes & Heels', 'heels heel pumps stilettos oxford oxfords dress-shoes wedges flats'),
+      micro('shoe-sneakers', 'Sneakers & Limited Kicks', 'sneaker sneakers kicks trainers'),
+      micro('sn-jordan', 'Jordans (Air Jordan & Retros — Old & New)', 'jordan jordans air-jordan air-jordans jordan-retro jordan-retros retro-jordans retro-jordan jordan-1 jordan-3 jordan-4 jordan-5 jordan-11 aj1 aj4'),
+      micro('sn-af1', 'Air Force 1s (AF1 — Old & New)', 'air-force-1 air-force-1s air-force-ones air-force-one air-force air-forces af1 af1s nike-air-force'),
+      micro('sn-nike', 'Nike Dunks, Air Max & Other Nike Sneakers', 'nike nikes dunk dunks sb-dunks air-max airmax air-max-90 air-max-95 air-max-97 vapormax cortez nike-blazer nike-sb'),
+      micro('sn-adidas', 'Adidas Sneakers (Old & New — Samba, Superstar, Stan Smith, Gazelle, Yeezy, Ultraboost)', 'adidas samba sambas superstar superstars stan-smith gazelle gazelles yeezy yeezys ultraboost ultra-boost nmd three-stripes adidas-originals'),
+      micro('sn-other-brands', 'Puma, New Balance, Vans, Converse, ASICS, Reebok & More', 'puma pumas new-balance nb-550 vans converse chuck-taylor chuck-taylors all-star asics gel-kayano reebok club-c saucony hoka skechers'),
+      micro('sn-infant', 'Infant & Baby Sneakers (Crib Shoes, Newborn & Toddler Sneakers, Mini Jordans & AF1s)', 'infant-sneakers infant-sneaker baby-sneakers baby-sneaker crib-shoes crib-shoe newborn-shoes newborn-sneakers baby-shoes baby-shoe infant-shoes toddler-sneakers toddler-sneaker toddler-shoes mini-jordans mini-jordan toddler-jordans toddler-jordan baby-jordans infant-jordans toddler-air-force baby-booties'),
+      micro('sn-kids', 'Children\'s & Youth Sneakers (Kids\', Grade-School / GS, Cleats & Everyday Kids\' Shoes)', 'kids-sneakers kids-sneaker childrens-sneakers childrens-sneaker youth-sneakers boys-sneakers girls-sneakers grade-school-sneakers grade-school gs-sneakers kids-shoes childrens-shoes youth-shoes boys-shoes girls-shoes school-shoes kids-cleats youth-cleats kids-soccer-cleats kids-jordans kids-air-force'),
+      micro('sn-vintage-designer', 'Vintage, Retro & Designer Sneakers (Men\'s, Women\'s & Kids\')', 'vintage-sneakers retro-sneakers old-school-sneakers deadstock designer-sneakers luxury-sneakers mens-sneakers womens-sneakers vintage-kicks vintage-adidas vintage-nike vintage-jordans'),
+      micro('sh-mens-boots', 'Men\'s Boots (Timberland, Chelsea, Work, Combat, Winter/Snow, Cowboy & Dress)', 'mens-boots mens-boot timberland timberlands timberland-boots work-boots work-boot combat-boots combat-boot cowboy-boots cowboy-boot dress-boots dress-boot mens-chelsea-boots mens-work-boots mens-combat-boots mens-snow-boots mens-winter-boots mens-hiking-boots mens-rain-boots mens-cowboy-boots mens-dress-boots steel-toe-boots'),
+      micro('sh-womens-boots', 'Women\'s Boots (Ankle, Knee-High, Over-the-Knee, UGG & Shearling, Chelsea, Rain, Winter & Heeled)', 'womens-boots womens-boot ankle-boots ankle-boot knee-high-boots knee-high-boot over-the-knee-boots over-the-knee-boot thigh-high-boots ugg uggs shearling-boots womens-chelsea-boots womens-rain-boots womens-winter-boots womens-snow-boots womens-ankle-boots womens-combat-boots heeled-boots heeled-boot booties'),
+      micro('sh-kids-boots', 'Children\'s & Toddler Boots (Rain, Snow, Winter & Everyday)', 'kids-boots kids-boot childrens-boots childrens-boot toddler-boots toddler-boot youth-boots boys-boots girls-boots kids-rain-boots kids-snow-boots kids-winter-boots childrens-rain-boots childrens-snow-boots childrens-winter-boots toddler-rain-boots toddler-snow-boots baby-boots infant-boots'),
+      micro('shoe-boots', 'Boots', 'boot boots chelsea-boots hiking-boots doc-martens'),
+      micro('shoe-dress', 'Dress Shoes & Heels', 'heels heel pumps stilettos oxford oxfords dress-shoes wedges flats womens-heels high-heels platform-heels block-heels kitten-heels dress-shoe mens-dress-shoes monk-strap ballet-flats mary-janes'),
       micro('shoe-sandals', 'Sandals', 'sandal sandals flip-flops slides birkenstock crocs'),
       micro('shoe-loafers', 'Loafers & Everyday Footwear', 'loafer loafers shoes shoe slip-ons slippers mules clogs everyday-shoes'),
     ],
@@ -209,11 +220,18 @@ export const CATEGORIES = [
     micros: [
       micro('cl-blazers', 'Blazers & Suits', 'blazer blazers suit suits tuxedo sport-coat suit-jacket three-piece'),
       micro('cl-dress-pants', 'Dress Pants & Trousers', 'dress-pants dress-pant slacks trousers chinos khakis dress-trousers'),
-      micro('cl-dresses', 'Dresses & Skirts', 'dress dresses gown gowns skirt skirts sundress maxi cocktail-dress prom'),
+      micro('cl-dresses', 'Dresses & Skirts', 'dress dresses gown gowns skirt skirts sundress maxi cocktail-dress prom jumpsuit jumpsuits womens-romper formal-dress evening-dress evening-gown maxi-dress'),
       micro('cl-jeans', 'Jeans & Denim (Vintage, Old & New)', 'jeans jean denim levis wrangler'),
-      micro('outerwear', 'Jackets & Coats (Old & New, Vintage & Designer)', 'jacket jackets coat coats parka puffer vest windbreaker bomber leather-jacket denim-jacket trench peacoat raincoat varsity'),
-      micro('tops', 'Shirts & Tops', 'shirt shirts tee tees t-shirt t-shirts blouse blouses polo polos top tops tank henley jersey button-down dress-shirt'),
-      micro('cl-sweaters', 'Sweaters & Activewear', 'sweater sweaters sweatshirt sweatshirts hoodie hoodies cardigan pullover knit activewear sweatpants tracksuit yoga-pants athleisure workout'),
+      micro('cl-fur', 'Fur Coats & Fur / Faux-Fur Jackets (Real & Faux)', 'fur-coat fur-coats fur-jacket fur-jackets faux-fur faux-fur-coat faux-fur-jacket mink sable fox-fur rabbit-fur fur-vest fur-stole fur-collar real-fur'),
+      micro('cl-peacoats', 'Pea Coats, Wool Overcoats & Trench Coats', 'pea-coat pea-coats peacoat peacoats overcoat overcoats wool-coat wool-coats wool-overcoat topcoat topcoats trench-coat trench-coats trenchcoat camel-coat duffle-coat'),
+      micro('cl-womens-jackets', 'Women\'s Jackets & Coats', 'womens-jacket womens-jackets womens-coat womens-coats women-jacket women-jackets women-coat women-coats ladies-jacket ladies-jackets ladies-coat ladies-coats womens-outerwear'),
+      micro('cl-mens-jackets', 'Men\'s Jackets & Coats', 'mens-jacket mens-jackets mens-coat mens-coats men-jacket men-jackets men-coat men-coats guys-jacket mens-outerwear'),
+      micro('cl-leather-shearling', 'Leather, Shearling & Bomber Jackets', 'leather-jacket leather-jackets leather-coat shearling shearling-jacket shearling-coat suede-jacket moto-jacket biker-jacket bomber bombers bomber-jacket flight-jacket'),
+      micro('cl-puffers', 'Puffer & Down Jackets, Parkas', 'puffer puffers puffer-jacket puffer-coat down-jacket down-jackets down-coat parka parkas quilted-jacket'),
+      micro('cl-accessories', 'Scarves, Ties, Bow Ties, Belts, Hats & Gloves (Men\'s & Women\'s)', 'scarf scarves tie neckties necktie bow-tie bow-ties silk-tie silk-ties mens-ties pocket-square cufflinks suspenders belts leather-belt mens-belt womens-belt dress-belt hat hats baseball-cap snapback fedora bucket-hat beanie beanies gloves mittens headband bandana shawl'),
+      micro('outerwear', 'Jackets & Coats (Old & New, Vintage & Designer)', 'jacket jackets coat coats vest windbreaker denim-jacket raincoat varsity denim-jackets jean-jacket'),
+      micro('tops', 'Shirts & Tops', 'shirt shirts tee tees t-shirt t-shirts blouse blouses polo polos top tops tank henley jersey button-down dress-shirt button-up tunic camisole'),
+      micro('cl-sweaters', 'Sweaters & Activewear', 'sweater sweaters sweatshirt sweatshirts hoodie hoodies cardigan pullover knit activewear sweatpants tracksuit yoga-pants athleisure workout cashmere turtleneck turtlenecks knitwear wool-sweater cashmere-sweater sweater-vest'),
       micro('bottoms', 'Shorts, Pants & Other Bottoms', 'pants shorts joggers cargo cargos leggings'),
       micro('shoes', 'Shoes & sneakers (older listings)', 'shoes sneakers boots jordan jordans dunks heels loafers'),
       micro('bags', 'Bags & accessories (older listings)', 'hat cap belt scarf gloves beanie'),
@@ -264,7 +282,7 @@ export const CATEGORIES = [
     micros: [
       micro('office-seating', 'Office chairs', 'aeron ergonomic task office-chair'),
       micro('office-desks', 'Desks & workstations', 'standing workstation sit-stand'),
-      micro('office-tech', 'Printers & office tech', 'printer scanner projector whiteboard shredder'),
+      micro('office-tech', 'Printers & office tech', 'scanner projector whiteboard shredder'),
       micro('office-supplies', 'Filing & Office Supplies', 'filing file-cabinet supplies'),
     ],
   },
@@ -407,8 +425,10 @@ export const CATEGORIES = [
       micro('baby-strollers', 'Strollers & Wagons', 'stroller strollers wagon wagons pram jogger'),
       micro('baby-cribs', 'Cribs, Bassinets & High Chairs', 'crib cribs bassinet bassinets high-chair highchair playpen changing-table'),
       micro('baby-gear', 'Baby Monitors & Gear', 'baby-monitor baby-carrier swing playmat activity-gym bouncer'),
-      micro('baby-feeding', 'Feeding Gear & Sealed Baby Food', 'bottle bottles breast-pump formula baby-food puree pouch pouches bib sippy feeding'),
-      micro('baby-clothes', 'Baby & Kids Clothes', 'onesie onesies toddler baby-clothes kids-clothes romper bodysuit'),
+      micro('baby-feeding', 'Feeding Gear & Sealed Baby Food', 'bottle bottles breast-pump formula baby-food puree pouch pouches sippy feeding'),
+      micro('baby-clothes', 'Baby Clothes (Newborn, Infant & Toddler)', 'onesie onesies toddler baby-clothes baby-clothing newborn-clothes infant-clothes toddler-clothes romper bodysuit sleeper sleepers baby-sleeper baby-outfit baby-outfits baby-jacket baby-jackets swaddle swaddles baby-socks bib bibs baby-hat baby-bodysuit footie footies layette toddler-outfit toddler-jacket'),
+      micro('baby-kids-clothes', 'Children\'s & Youth Clothes (All Ages)', 'kids-clothes childrens-clothes childrens-clothing kids-clothing youth-clothes boys-clothes girls-clothes boys-shirt boys-shirts girls-shirt girls-shirts girls-dress girls-dresses boys-pants girls-pants boys-jeans girls-jeans kids-sweater kids-sweaters kids-coat kids-coats kids-jacket kids-jackets boys-jacket girls-jacket boys-coat girls-coat school-uniform school-uniforms kids-pajamas childrens-pajamas boys-pajamas girls-pajamas boys-hoodie girls-hoodie kids-hoodie kids-shirt kids-shirts kids-dress kids-pants kids-shorts youth-hoodie boys-shorts girls-skirt kids-tshirt'),
+      micro('baby-essentials', 'Baby Items & Essentials (Diaper Bags, Diapers, Wipes, Pacifiers, Blankets, Gates & More)', 'diaper-bag diaper-bags diaper diapers baby-wipes pacifier pacifiers teether teethers baby-blanket baby-blankets baby-bath baby-bathtub nursery diaper-pail baby-gate baby-gates rattle rattles burp-cloth burp-cloths nursing-pillow baby-essentials baby-items baby-supplies'),
       micro('baby-toys', 'Clean Toys & Books', 'baby-toys kids-toys storybook picture-book picture-books board-books plush stuffed'),
     ],
   },
@@ -446,11 +466,18 @@ export const CATEGORIES = [
     name: 'Jewelry, Watches & Eyewear',
     search: 'jewelry store',
     micros: [
-      micro('jw-jewelry', 'Rings, Necklaces, Bracelets & Earrings (Fine, Sterling, Gold & Everyday)', 'ring rings necklace necklaces bracelet bracelets earring earrings pendant chain chains bangle anklet brooch gold sterling silver diamond jewelry jewellery'),
+      micro('jw-rings', 'Rings (Men\'s, Women\'s, Diamond, Gold, Sterling Silver, Engagement, Wedding & Signet)', 'ring rings mens-ring mens-rings womens-ring womens-rings diamond-ring diamond-rings gold-ring gold-rings silver-ring sterling-silver-ring sterling-silver-rings engagement-ring engagement-rings wedding-ring wedding-rings wedding-band wedding-bands signet-ring signet-rings gemstone-ring promise-ring class-ring pinky-ring'),
+      micro('jw-bracelets', 'Bracelets (Men\'s & Women\'s — Cuban, Tennis, Bangle, Cuff, Charm, Gold & Sterling Silver)', 'bracelet bracelets mens-bracelet mens-bracelets womens-bracelet womens-bracelets cuban-bracelet cuban-link-bracelet tennis-bracelet bangle bangles cuff-bracelet charm-bracelet gold-bracelet silver-bracelet sterling-silver-bracelet beaded-bracelet'),
+      micro('jw-pendants', 'Pendants & Tag Pendants (Dog Tags, Medallions, Charms, Lockets)', 'pendant pendants tag-pendant tag-pendants dog-tag dog-tags dog-tag-pendant medallion medallions charm charms locket lockets gold-pendant silver-pendant diamond-pendant cross-pendant name-pendant'),
+      micro('jw-gold', 'Gold Jewelry (10k, 14k, 18k & 24k)', '10k 14k 18k 22k 24k gold gold-jewelry gold-chain gold-chains gold-necklace gold-earrings solid-gold'),
+      micro('jw-silver', 'Sterling Silver (925) Jewelry & Silverware', '925 sterling sterling-silver silver-jewelry silver-chain silver-necklace silverware silver-flatware sterling-flatware'),
+      micro('jw-bullion', 'Gold & Silver Bars, Rounds & Bullion', 'bullion gold-bar gold-bars silver-bar silver-bars silver-round silver-rounds gold-round gold-rounds ingot ingots troy-ounce troy-oz'),
+      micro('jw-jewelry', 'Rings, Necklaces, Bracelets & Earrings (Fine, Sterling, Gold & Everyday)', 'ring rings necklace necklaces bracelet bracelets earring earrings pendant chain chains bangle anklet brooch gold sterling silver diamond jewelry jewellery fine-jewelry estate-jewelry gemstone gemstones emerald ruby sapphire pearl pearls stud-earrings hoop-earrings'),
       micro('jw-vintage', 'Vintage & Estate Jewelry', 'estate vintage-jewelry antique-jewelry heirloom costume-jewelry'),
-      micro('jw-watches', 'Luxury, Automatic & Quartz Watches', 'watch watches wristwatch rolex omega seiko casio citizen tissot timex hamilton tag-heuer automatic quartz chronograph luxury-watch'),
+      micro('jw-watches', 'Luxury, Automatic & Quartz Watches', 'watch watches wristwatch rolex omega seiko casio citizen tissot timex hamilton tag-heuer automatic quartz chronograph luxury-watch bulova cartier patek-philippe patek audemars-piguet breitling tudor g-shock gshock movado fossil swatch submariner datejust daytona dress-watch vintage-watch mechanical-watch automatic-watch'),
+      micro('jw-digital-watches', 'Digital, Pocket & Retro Watches', 'watch watches digital-watch digital-watches pocket-watch pocket-watches led-watch calculator-watch timex-digital casio-digital'),
       micro('jw-apple', 'Apple Watches (All Series, SE & Ultra)', 'apple apple-watch apple-watches iwatch series ultra'),
-      micro('jw-android', 'Android & Fitness Smartwatches (Samsung, Pixel, Garmin, Fitbit)', 'smartwatch smartwatches samsung galaxy galaxy-watch pixel pixel-watch garmin fitbit wear-os android-watch amazfit huawei'),
+      micro('jw-android', 'Android & Fitness Smartwatches (Samsung, Pixel, Garmin, Fitbit)', 'smartwatch smartwatches samsung galaxy galaxy-watch pixel pixel-watch garmin fitbit wear-os android-watch amazfit huawei smart-watch smart-watches'),
       micro('jw-eyewear', 'Sunglasses & Eyewear', 'reading-glasses reading-glass sunglasses sunglass glasses eyewear eyeglasses spectacles blue-light ray-ban oakley glasses-case designer-sunglasses'),
       micro('jw-bands', 'Watch Bands & Accessories', 'apple-watch-band watch-band watch-bands band bands strap straps watch-strap watch-accessories watch-winder watch-box'),
     ],
@@ -523,12 +550,59 @@ export const CATEGORIES = [
     name: 'Vehicles & Rides',
     search: 'vehicle dealer',
     micros: [
-      micro('veh-cars', 'Cars & SUVs', 'car cars suv suvs sedan coupe hatchback minivan pickup truck vehicle automobile honda toyota ford chevy tesla bmw audi mercedes nissan hyundai kia subaru jeep volkswagen civic corolla camry mustang'),
+      micro('veh-exotic', 'Exotic & Luxury Cars (Ferrari, Bentley, Lamborghini, Rolls-Royce, Porsche, Mercedes, BMW, Audi, Range Rover, Tesla & More)', 'ferrari bentley lamborghini rolls-royce porsche aston-martin mclaren maserati bugatti lotus mercedes mercedes-benz amg bmw audi lexus range-rover land-rover jaguar cadillac lincoln genesis alfa-romeo tesla rivian lucid supercar supercars luxury-car luxury-cars exotic-car exotic-cars'),
+      micro('veh-mid', 'Mid-Tier & Everyday Cars (Toyota, Nissan, Honda, Ford, Chevy, Dodge, Jeep, Subaru, Hyundai, Kia, VW & More)', 'toyota nissan honda acura infiniti mazda subaru mitsubishi hyundai kia ford chevrolet chevy gmc dodge ram-1500 ram-2500 dodge-ram jeep chrysler buick volkswagen vw volvo mini-cooper fiat civic accord corolla camry altima mustang'),
+      micro('veh-classic', 'Classic, Vintage & Project Cars', 'classic-car classic-cars vintage-car vintage-cars project-car project-cars muscle-car muscle-cars hot-rod barn-find antique-car restoration-project'),
+      micro('veh-cars', 'Cars & SUVs', 'car cars suv suvs sedan coupe hatchback minivan pickup truck vehicle automobile'),
       micro('veh-moto', 'Motorcycles & Mopeds', 'motorcycle motorcycles moped mopeds harley vespa yamaha ducati dirt-bike motorbike'),
       micro('veh-ebikes', 'Electric Bikes (E-Bikes)', 'e-bike ebike ebikes e-bikes electric-bike electric-bikes pedal-assist'),
       micro('veh-escooters', 'Electric Scooters (E-Scooters) & Scooters', 'e-scooter escooter scooter scooters electric-scooter xiaomi segway razor'),
       micro('veh-bicycles', 'Bicycles (Road, City, Mountain, Kids)', 'bicycle bicycles bike bikes road-bike mountain-bike trek specialized schwinn cannondale'),
       micro('veh-mobility', 'Skateboards & Personal Mobility', 'skateboard skateboards longboard hoverboard onewheel unicycle rollerblades skates'),
+    ],
+  },
+  {
+    id: 'coins',
+    name: 'Collectible & Minted Coins',
+    search: 'coin shop',
+    micros: [
+      micro('coin-us-mint', 'US Mint Sets, Proof Sets & Minted Coins', 'us-mint mint-set mint-sets proof-set proof-sets uncirculated-set minted-coin minted-coins minted american-eagle silver-eagle commemorative commemoratives'),
+      micro('coin-dollars', 'Dollar Coins (Sacagawea, Morgan, Peace, Eisenhower & Susan B. Anthony)', 'sacagawea sacagawea-dollar sacagawea-dollars morgan-dollar morgan-dollars peace-dollar peace-dollars silver-dollar silver-dollars eisenhower-dollar ike-dollar susan-b-anthony susan-b-anthony-dollar sba-dollar presidential-dollar'),
+      micro('coin-kennedy', 'John F. Kennedy (JFK) Half Dollars', 'jfk jfk-half jfk-half-dollar kennedy kennedy-half kennedy-half-dollar john-f-kennedy half-dollar half-dollars franklin-half walking-liberty'),
+      micro('coin-vintage-us', 'Wheat Pennies, Buffalo Nickels, Mercury Dimes & State Quarters', 'wheat-penny wheat-pennies wheat-cent indian-head-cent buffalo-nickel buffalo-nickels mercury-dime mercury-dimes state-quarter state-quarters commemorative-quarters washington-quarter silver-quarter silver-dime barber-dime large-cent pennies'),
+      micro('coin-world', 'World, Foreign & Ancient Coins', 'world-coins world-coin foreign-coins foreign-coin ancient-coin ancient-coins roman-coin roman-coins greek-coin byzantine-coin british-coin canadian-coin maple-leaf krugerrand medieval-coin'),
+      micro('coin-graded', 'Graded Coins (PCGS, NGC & ANACS Slabs)', 'pcgs ngc anacs icg coin-slab coin-slabs graded-coin graded-coins slabbed-coin ms-65 ms-69 pr-69 ms65 ms70'),
+      micro('coin-collections', 'Coin Collections, Albums & Folders', 'coin-collection coin-collections coin-album coin-albums coin-folder coin-folders coin-lot coin-lots coin-set coin-sets coin-binder coin-roll coin-rolls coin-book coin-display numismatic numismatics'),
+      micro('coin-general', 'Collectible Coins (All Kinds)', 'coin coins collectible-coin collectible-coins rare-coin rare-coins old-coin old-coins silver-coin silver-coins gold-coin gold-coins bullion-coin bullion-coins commemorative-coin commemorative-coins error-coin challenge-coin challenge-coins'),
+    ],
+  },
+  {
+    id: 'printing',
+    name: 'Printers & Printer Supplies (Ink, Toner, Paper, Labels & Print Supplies)',
+    search: 'office supply store',
+    micros: [
+      micro('print-printers', 'Printers (Inkjet, Laser, Thermal, 3D, All-in-One & Photo)', 'printer printers inkjet inkjet-printer laser-printer laser-printers thermal-printer 3d-printer 3d-printers all-in-one all-in-one-printer photo-printer label-printer receipt-printer plotter'),
+      micro('print-ink', 'Ink Cartridges, Toner & Refills', 'hp-ink canon-ink epson-ink brother-ink ink-cartridge ink-cartridges ink-refill ink-bottle ink-tank toner toner-cartridge toner-cartridges printer-ink drum-unit imaging-drum'),
+      micro('print-paper', 'Copy, Printer & Photo Paper, Cardstock', 'copy-paper printer-paper photo-paper glossy-paper cardstock card-stock ream reams paper-ream sublimation-paper transfer-paper letter-paper legal-paper'),
+      micro('print-labels', 'Shipping & Thermal Labels, Label Makers', 'shipping-labels shipping-label thermal-labels thermal-label label-maker label-makers label-tape dymo p-touch labels label-sheets address-labels barcode-labels'),
+      micro('print-accessories', 'Printer Cables, Maintenance Kits & 3D Printer Filament', 'printer-cable printer-cables maintenance-kit maintenance-kits fuser fuser-kit printhead print-head printheads waste-ink 3d-printer-filament printer-filament filament pla petg resin printer-stand'),
+      micro('print-office', 'Print & Office Supplies', 'print-supplies printing-supplies office-supplies laminator laminating-pouches envelopes envelope stapler staplers hole-punch binder-clips paper-clips sticky-notes'),
+    ],
+  },
+  {
+    id: 'digital',
+    name: 'Digital & Virtual Creations',
+    search: 'library',
+    micros: [
+      micro('dg-prints', 'Digital Prints & First-Edition Digital Prints', 'digital-print digital-prints first-edition-digital-print first-edition-digital-prints first-edition-print first-edition-prints 1st-edition-print 1st-edition-prints limited-edition-digital-print printable-art printable-prints print-file print-files downloadable-print giclee-file'),
+      micro('dg-art', 'First-Edition Digital Artwork & Original Digital Art (Illustrations, 3D Renders & Models, Animations, Pixel Art, Posters, Digital Paintings)', 'digital-art digital-artwork digital-artworks first-edition-artwork first-edition-art first-edition-digital-art 1st-edition-artwork 1st-edition-art digital-image digital-images digital-photo digital-photos digital-photography digital-illustration digital-illustrations original-digital-art digital-painting digital-paintings art-pack photo-pack image-pack wallpaper-pack wallpapers illustration-pack 3d-render 3d-renders 3d-model 3d-models 3d-art digital-animation animated-art motion-graphics pixel-art graphic-poster graphic-posters digital-poster poster-design concept-art vector-art generative-art'),
+      micro('dg-cards', 'First-Edition Digital & Collectible Cards (All Kinds)', 'first-edition-card first-edition-cards 1st-edition-card 1st-edition-cards first-edition-trading-card first-edition-trading-cards digital-card digital-cards digital-trading-card digital-trading-cards digital-collectible-card digital-collectible-cards card-art-pack custom-cards'),
+      micro('dg-catalogs', 'Digital Catalogs, Lookbooks, Zines & eBooks', 'digital-catalog digital-catalogs digital-lookbook digital-lookbooks lookbook lookbooks digital-zine zine zines ebook ebooks e-book digital-book digital-magazine pdf-catalog digital-brochure digital-guide'),
+      micro('dg-templates', 'Creative Templates, Presets & Fonts', 'template templates digital-template canva-template notion-template presets lightroom-presets lightroom-preset preset font fonts digital-font brush-pack procreate-brushes mockup mockups svg-bundle'),
+      micro('dg-audio', 'Original Music, Beats & Audio Packs', 'digital-music original-music beat-pack beat-packs original-beats trap-beats instrumental-beats beat-tape sample-pack sample-packs audio-pack audio-packs stems loops sound-pack sound-effects'),
+      micro('dg-tickets', 'Transferable Digital Event Tickets & Passes', 'digital-ticket digital-tickets transferable-ticket transferable-tickets event-ticket event-tickets concert-ticket concert-tickets mobile-ticket ticket-transfer digital-pass digital-passes season-pass day-pass festival-pass transferable-pass'),
+      micro('dg-domains', 'Domains & Transferable Online Assets', 'domain domains domain-name domain-names website-domain website websites'),
+      micro('dg-files', 'Other Owned Digital Files & Downloads', 'digital-file digital-files digital-download digital-downloads digital-asset digital-assets digital-goods digital-item digital-items digital-product digital-products digital-collectible digital-collectibles'),
     ],
   },
   {
@@ -579,6 +653,7 @@ export function classifyItem(title: string, kind?: string, hint?: string, microH
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/['’]/g, '')
     .replace(/[^a-z0-9\s-]/g, ' ')
     .split(/\s+/)
     .filter(Boolean)
@@ -593,7 +668,9 @@ export function classifyItem(title: string, kind?: string, hint?: string, microH
       for (const w of m.words) {
         if (!w) continue
         if (w.includes('-')) {
-          if (joined.includes(w.replace(/-/g, ' ')) || words.includes(w)) score += 3
+          const phrase = ' ' + w.replace(/-/g, ' ')
+          const padded = ' ' + joined + ' '
+          if (padded.includes(phrase + ' ') || padded.includes(phrase + 's ') || words.includes(w)) score += 3
           continue
         }
         const exact = words.findIndex((x, i) => !used.has(i) && x === w)
@@ -660,8 +737,65 @@ export function isTraderKind(id: unknown): id is TraderKind {
   return typeof id === 'string' && TRADER_KINDS.some((k) => k.id === id)
 }
 
-export const CONDITIONS = ['New', 'Like new', 'Good', 'Well loved'] as const
-export type Condition = (typeof CONDITIONS)[number]
+/** Universal condition tiers offered on every listing form. */
+export const CONDITIONS = ['New', 'Like New', 'Lightly Used', 'Used'] as const
+/** Older condition values still found on existing listings; they map onto the universal tiers. */
+export const LEGACY_CONDITIONS = ['Like new', 'Good', 'Well loved'] as const
+export type Condition = (typeof CONDITIONS)[number] | (typeof LEGACY_CONDITIONS)[number]
+
+const LEGACY_CONDITION_MAP: Record<string, (typeof CONDITIONS)[number]> = { 'Like new': 'Like New', Good: 'Lightly Used', 'Well loved': 'Used' }
+
+/** Maps any stored or submitted condition (old or new) onto the four universal tiers; null when it is not a condition. */
+export function normalizeCondition(value: unknown): (typeof CONDITIONS)[number] | null {
+  if (typeof value !== 'string') return null
+  const v = value.trim()
+  const direct = CONDITIONS.find((c) => c === v)
+  if (direct) return direct
+  return LEGACY_CONDITION_MAP[v] ?? null
+}
+
+export const CONDITION_HELP: Record<(typeof CONDITIONS)[number], string> = {
+  New: 'Unused, with tags or sealed',
+  'Like New': 'Barely touched, no signs of wear',
+  'Lightly Used': 'Used a little, in great shape',
+  Used: 'Used and honest about it',
+}
+
+export const BRAND_TIERS_NOTE = 'Every brand tier—luxury, mid-tier, small, or unbranded—physical or digital. We have a category for you.'
+
+export const NEW_ONLY_MESSAGE = 'Medical equipment, food, drinks, hygiene, and safety-sensitive items must be New & untouched (factory-sealed).'
+export const NEW_ONLY_NOTE = 'Medical equipment, food, drinks, hygiene and safety-sensitive items must be New & untouched (factory-sealed), so New is the only choice here.'
+
+const NEW_ONLY_CATEGORIES = new Set<string>(['medical', 'food-snacks'])
+const NEW_ONLY_MICROS = new Set<string>(['hair-products', 'skincare', 'hb-makeup', 'hb-fragrance', 'hb-hygiene', 'dog-food', 'cat-food', 'baby-car-seats'])
+const FOOD_TITLE = /\b(food|formula|puree|purée|pouch|pouches|cereal|snack|snacks|juice|soda|drink|drinks|beverage|beverages|water bottle|yogurt|biscuits?|candy|chocolate)\b/i
+const BABY_CONSUMABLE = /\b(diapers?|wipes|pacifiers?|teethers?|nipples?|diaper cream|baby powder|baby lotion|ointment|formula)\b/i
+const HYGIENE_TITLE = /\b(makeup|cosmetics?|lipstick|mascara|foundation|concealer|eyeshadow|perfume|cologne|fragrance|deodorant|antiperspirant|body wash|shampoo|conditioner|lotion|sunscreen|toothpaste|razor blades?|tampons?|pads|diapers?|wipes)\b/i
+const HAZARD_TITLE = /\b(biohazard|bio-hazard|hazmat|hazardous|flammable|propane|butane|gasoline|kerosene|lighter fluid|pesticide|herbicide|insecticide|bleach|solvent|aerosol|ammunition|fireworks|fire extinguisher|smoke (alarm|detector)|carbon monoxide|motor oil|brake fluid|antifreeze|coolant|paint thinner|drain cleaner|e-liquid|vape juice|syringes?|sterile)\b/i
+
+/**
+ * Shared server + client rule: true when a listing must be New & untouched (factory-sealed) only.
+ * Medical equipment & hospital supplies, food, snacks & drinks, makeup / fragrance / deodorant / hygiene consumables,
+ * and safety / technical-hazard / bio-hazard consumables.
+ */
+export function requiresNewUntouchedCondition(categoryId: string | null | undefined, title = '', microId?: string | null): boolean {
+  if (categoryId && NEW_ONLY_CATEGORIES.has(categoryId)) return true
+  if (microId && NEW_ONLY_MICROS.has(microId)) return true
+  const t = title.toLowerCase().replace(/['’]/g, '')
+  if (HAZARD_TITLE.test(t)) return true
+  if (microId === 'baby-feeding' && FOOD_TITLE.test(t)) return true
+  if ((microId === 'baby-essentials' || microId === 'baby-feeding') && BABY_CONSUMABLE.test(t) && !/\b(bags?|pail|backpack|caddy|changing|organizer)\b/.test(t)) return true
+  if (microId === 'hi-paint' && /\b(paint|primer|stain|caulk)\b/.test(t) && !/\b(rollers?|brush(es)?|trays?|tape|cloth)\b/.test(t)) return true
+  if (categoryId === 'hair-beauty' && HYGIENE_TITLE.test(t) && !/\b(dryer|iron|wand|clipper|trimmer|brush)\b/.test(t)) return true
+  return false
+}
+
+/** null when the condition is allowed for this listing; otherwise the safety message. */
+export function conditionSafetyProblem(condition: unknown, categoryId: string | null | undefined, title = '', microId?: string | null): string | null {
+  const c = normalizeCondition(condition)
+  if (c && c !== 'New' && requiresNewUntouchedCondition(categoryId, title, microId)) return NEW_ONLY_MESSAGE
+  return null
+}
 
 export function getNeighborhood(id: string) {
   return NEIGHBORHOODS.find((n) => n.id === id)
@@ -877,6 +1011,21 @@ const G: Record<string, Omit<Guideline, 'key' | 'expiry' | 'expiryLabel'>> = {
     summary: 'Authentic, non-counterfeit cards only; condition (NM / LP / MP / HP / damaged) or grade stated honestly; unopened packs, boxes & ETBs must be factory-sealed.',
     rules: ['Authentic — no counterfeit, proxy or reprinted-as-real cards', 'Condition (Near Mint, Lightly Played, Played, Damaged) or grade stated honestly, with edge / surface wear noted', 'Sealed packs, boxes & ETBs are factory-sealed — never resealed or searched', 'Decks complete as described; sleeved or graded cards noted', 'Collections, binders & lots: list what is in them (count, sets, best cards) — single-for-single, multi-card lot, sealed pack/box and trade-up swaps all welcome'],
   },
+  coins: {
+    title: 'Coin authenticity',
+    summary: 'Authentic coins only (no replicas sold as real), with date, mint mark and grade noted; graded slabs keep their original holder; handled by the edges.',
+    rules: ['Authentic — no replicas, fantasy pieces or altered dates', 'Date, mint mark and condition or grade noted honestly', 'Graded slabs (PCGS / NGC / ANACS) stay in their original sealed holder', 'Sets, albums & collections: list what is in them'],
+  },
+  printing: {
+    title: 'Printer & supplies honesty',
+    summary: 'Printers power on and print (or an honest condition note); ink, toner and paper are the genuine item described, with any opened packaging noted.',
+    rules: ['Printers power on and print — or an honest condition note', 'Ink & toner: model it fits noted, unexpired where a date is printed', 'Paper & labels: size, count and weight noted', '3D filament: material, diameter and spool condition noted'],
+  },
+  digital: {
+    title: 'Digital & Virtual Creations: 100% legal, owned & transferable',
+    summary: 'Every digital item must be 100% legal, genuinely owned by you and legally transferable from your phone: no pirated media, no unauthorized copies of copyrighted work, no illegal content and no shared account logins or passwords. Digital currencies and securities are not traded here; they belong to the Future Blueprint, pending licensing.',
+    rules: ['100% legal: no pirated media, no unauthorized copies of copyrighted work, no illegal content', 'Genuinely owned by you, and you have the legal right to transfer it', 'It moves by phone: send, share or transfer it in the app it lives in', 'Never shared account logins, passwords or access codes', 'Tickets & passes must be genuinely transferable and still valid; original work: say so', 'Digital currencies and securities are NOT traded here; they are part of the Future Blueprint, pending licensing', 'Digital ↔ Digital and Digital ↔ Physical swaps are both welcome'],
+  },
   electronics: {
     title: 'Electronics honesty',
     summary: 'Powers on or honest condition note; phones, tablets & computers account-unlocked and factory-reset.',
@@ -908,11 +1057,11 @@ export function guidelineFor(category: string, micro: string, title = ''): Guide
     case 'baby-kids':
       key = micro === 'baby-car-seats' ? 'baby-seat'
         : micro === 'baby-feeding' ? (FOODISH.test(title) ? 'sealed-food' : 'baby-clean')
-        : micro === 'baby-clothes' || micro === 'baby-toys' ? 'baby-clean'
+        : micro === 'baby-clothes' || micro === 'baby-kids-clothes' || micro === 'baby-toys' ? 'baby-clean'
         : 'baby-gear'
       break
     case 'vehicles':
-      key = micro === 'veh-cars' || micro === 'veh-moto' ? 'vehicle-titled' : 'vehicle-light'
+      key = ['veh-cars', 'veh-moto', 'veh-exotic', 'veh-mid', 'veh-classic'].includes(micro) ? 'vehicle-titled' : 'vehicle-light'
       break
     case 'car-auto': key = 'car-auto'; break
     case 'video-games': key = 'video-games'; break
@@ -932,7 +1081,10 @@ export function guidelineFor(category: string, micro: string, title = ''): Guide
     case 'bedding': key = micro === 'bed-candles' ? 'candles' : 'bedding'; break
     case 'hair-beauty': key = ['hair-products', 'skincare', 'hb-makeup', 'hb-fragrance', 'hb-hygiene'].includes(micro) ? 'hair-products' : 'hair-tools'; break
     case 'electronics': key = micro === 'headphones' ? 'earphones' : 'electronics'; break
-    case 'jewelry': key = micro === 'jw-eyewear' ? 'eyewear' : micro === 'jw-apple' || micro === 'jw-android' ? 'smartwatch' : micro === 'jw-watches' || micro === 'jw-bands' ? 'watch' : 'jewelry'; break
+    case 'coins': key = 'coins'; break
+    case 'printing': key = 'printing'; break
+    case 'digital': key = 'digital'; break
+    case 'jewelry': key = micro === 'jw-eyewear' ? 'eyewear' : micro === 'jw-apple' || micro === 'jw-android' ? 'smartwatch' : micro === 'jw-watches' || micro === 'jw-digital-watches' || micro === 'jw-bands' ? 'watch' : 'jewelry'; break
   }
   if (!key) return null
   const ex = EXPIRY[key]
@@ -968,7 +1120,7 @@ export function brandLabel(category: string | null | undefined) {
 /** Small pieces that can change hands on a stoop (no meetup). Vehicles never can. */
 const STOOP_NO = new Set(['dog-beds', 'cat-scratchers', 'cat-beds', 'baby-car-seats', 'baby-strollers', 'baby-cribs', 'auto-tires', 'auto-racks', 'auto-tools', 'tvs', 'computers', 'hi-ladders', 'hi-garden', 'med-mobility', 'hol-christmas', 'marine-sails', 'marine-paddle', 'paintings', 'statues', 'prints', 'art-signed', 'art-local', 'decor'])
 export function stoopFriendly(category: string, micro: string) {
-  return category !== 'vehicles' && !STOOP_NO.has(micro) && ['dog-supplies', 'cat-supplies', 'food-snacks', 'video-games', 'electronics', 'art', 'hair-beauty', 'bedding', 'baby-kids', 'car-auto', 'movies', 'home-improvement', 'marine', 'cards', 'media', 'jewelry', 'bags-luggage', 'footwear', 'holiday', 'medical'].includes(category)
+  return category !== 'vehicles' && !STOOP_NO.has(micro) && ['dog-supplies', 'cat-supplies', 'food-snacks', 'video-games', 'electronics', 'art', 'hair-beauty', 'bedding', 'baby-kids', 'car-auto', 'movies', 'home-improvement', 'marine', 'cards', 'media', 'jewelry', 'bags-luggage', 'footwear', 'holiday', 'medical', 'coins', 'printing', 'digital'].includes(category)
 }
 
 /** Flagship "don't leave value on the curb" categories for Before You Toss It. */

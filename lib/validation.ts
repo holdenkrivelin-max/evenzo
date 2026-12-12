@@ -9,3 +9,6 @@ export function storyProblem(story: unknown): string | null {
   const text = typeof story === 'string' ? story.replace(/\s+/g, ' ').trim() : ''
   return text.length >= STORY_MIN ? null : STORY_MESSAGE
 }
+
+// Condition tiers & the New-only safety rule live in catalog.ts (shared by server and client); re-exported here.
+export { CONDITIONS, NEW_ONLY_MESSAGE, NEW_ONLY_NOTE, conditionSafetyProblem, normalizeCondition, requiresNewUntouchedCondition } from './catalog'

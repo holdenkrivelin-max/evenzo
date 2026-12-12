@@ -1,7 +1,8 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import {
   CATEGORIES,
-  CONDITIONS,
+  normalizeCondition,
+  conditionSafetyProblem,
   classifyItem,
   getMicro,
   getCategory,
@@ -438,7 +439,7 @@ function ownClearOut(traderId: string, id: unknown) {
 /** Add one piece under the clear-out: same rules as any listing (fresh in-app photo, Beck places it). */
 export function addClearOutPiece(traderId: string, clearOutId: string, input: Record<string, unknown>) {
   const c = ownClearOut(traderId, clearOutId)
-  const placed = addItem(traderId, { condition: 'Good', ...input })
+  const placed = addItem(traderId, { condition: 'Lightly Used', ...input })
   const item = state.items.get(placed.id)!
   item.clearOutId = c.id
   save()
@@ -1230,7 +1231,7 @@ export function expertDropTags(viewerId: string | null): ItemTag[] {
     out.push({
       id: item.id, title: item.title, category: item.category, micro: item.micro,
       microStat: micros.find((s) => s.micro === item.micro)!,
-      condition: item.condition, valueRef: item.valueRef, acquiredFrom: item.acquiredFrom, store: item.store, story: item.story,
+      condition: normalizeCondition(item.condition) ?? item.condition, valueRef: item.valueRef, acquiredFrom: item.acquiredFrom, store: item.store, story: item.story,
       brand: item.brand ?? null, size: item.size ?? null, weight: item.weight ?? null, fitNotes: item.fitNotes ?? null, ...specTag(item),
       tradeHistory: item.tradeHistory ?? [],
       inDrop: { id: d.id, title: d.title },
@@ -1248,6 +1249,8 @@ export function expertDropTags(viewerId: string | null): ItemTag[] {
 
 /** Category guidelines: the trader must confirm them, and Best-By dates are checked here (never trusted from the client). */
 const BANNED_TITLE = /\b(oxycodone|adderall|xanax|fentanyl|opioids?|controlled substances?|prescription (drugs?|medications?|meds)|medications?|pills|syringes?|biohazard)\b/i
+
+const FUTURE_BLUEPRINT_TITLE = /\b(bitcoin|ethereum|dogecoin|litecoin|cryptocurrency|cryptocurrencies|crypto tokens?|altcoins?|stablecoins?|nfts?|securities|shares of stock|stock shares|stock certificates?)\b/i
 
 function guidelineFields(input: Record<string, unknown>, category: CategoryId, micro: MicroId, title: string) {
   const g = guidelineFor(category, micro, title)
@@ -1295,6 +1298,7 @@ export function addItem(traderId: string, input: Record<string, unknown>) {
   if (storyErr) throw new FloorError(storyErr)
   const title = cleanText(input.title, 'Item name', 60, true)
   if (BANNED_TITLE.test(title)) throw new FloorError('Evenzo never takes prescription medications, controlled substances, or opened sterile / biohazard items')
+  if (FUTURE_BLUEPRINT_TITLE.test(title)) throw new FloorError('Digital currencies and securities are part of the Evenzo Future Blueprint, pending licensing, and are not traded yet.')
   if (input.category !== undefined && input.category !== '' && !isCategoryId(input.category)) {
     throw new FloorError('Unknown category')
   }
@@ -1310,8 +1314,10 @@ export function addItem(traderId: string, input: Record<string, unknown>) {
     typeof input.category === 'string' ? input.category : undefined,
     microIn,
   )
-  const condition = CONDITIONS.find((c) => c === input.condition)
-  if (!condition) throw new FloorError('Pick a condition')
+  const condition = normalizeCondition(input.condition)
+  if (!condition) throw new FloorError('Pick a condition: New, Like New, Lightly Used or Used')
+  const safety = conditionSafetyProblem(condition, placement.category, title, placement.micro)
+  if (safety) throw new FloorError(safety)
   const valueRef = Number(input.valueRef)
   if (!Number.isInteger(valueRef) || valueRef < 1 || valueRef > 100_000) {
     throw new FloorError('Value reference must be a whole number from 1 to 100,000')
@@ -2066,7 +2072,7 @@ export function getFloor(viewerId: string | null): FloorPayload {
       category: item.category,
       micro: item.micro,
       microStat: microFor(item.micro),
-      condition: item.condition,
+      condition: normalizeCondition(item.condition) ?? item.condition,
       valueRef: item.valueRef,
       acquiredFrom: item.acquiredFrom,
       store: item.store,
@@ -2633,7 +2639,7 @@ export function actOnDrop(traderId: string, dropId: string, input: Record<string
       if (!item.photoId) throw new FloorError('That piece has no fresh-photo Product Tag yet')
     } else if (input.piece && typeof input.piece === 'object' && !Array.isArray(input.piece)) {
       const p = input.piece as Record<string, unknown>
-      const placed = addItem(traderId, { condition: 'Good', ...p, category: d.category === 'any' ? undefined : d.category })
+      const placed = addItem(traderId, { condition: 'Lightly Used', ...p, category: d.category === 'any' ? undefined : d.category })
       item = state.items.get(placed.id)!
     } else {
       throw new FloorError('No piece, no entry — enter with one of your own items, with its fresh-photo Digital Product Tag')

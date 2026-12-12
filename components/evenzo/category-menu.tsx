@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { CATEGORIES, type CategoryId, type MicroId } from '@/lib/catalog'
+import { BRAND_TIERS_NOTE, CATEGORIES, type CategoryId, type MicroId } from '@/lib/catalog'
 import type { FloorPayload } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { Pct, Sheet } from './bits'
@@ -33,6 +33,7 @@ export function CategoryMenu({
           <span className="font-mono text-xs">{floor?.drops.filter((d) => d.status !== 'closed').length ?? 0} live</span>
         </button>
       )}
+      <p className="mb-2 text-xs leading-relaxed text-muted-foreground" data-testid="brand-tiers-note">{BRAND_TIERS_NOTE}</p>
       <button type="button" onClick={() => onPick(null, null)} className="mb-2 min-h-11 w-full rounded-lg bg-secondary px-3 text-left text-sm font-medium">
         Walk the whole floor
       </button>

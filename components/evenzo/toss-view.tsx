@@ -2,7 +2,8 @@
 
 import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useState } from 'react'
-import { CONDITIONS, CURB_FINDS, expiryProblem, getCategory, getMicro, getNeighborhood, type CategoryId, type Guideline, type MicroId, type NeighborhoodId } from '@/lib/catalog'
+import { CURB_FINDS, expiryProblem, requiresNewUntouchedCondition, getCategory, getMicro, getNeighborhood, type CategoryId, type Guideline, type MicroId, type NeighborhoodId } from '@/lib/catalog'
+import { ConditionField } from './condition-field'
 import { GuidelineBox } from './guideline-box'
 import { TradeUpCard } from './trade-up-card'
 import { send } from '@/lib/floor-client'
@@ -36,7 +37,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
   const [storyShown, setStoryShown] = useState(false)
   const [title, setTitle] = useState('')
   const [read, setRead] = useState<TossRead | null>(null)
-  const [condition, setCondition] = useState<string>('Good')
+  const [condition, setCondition] = useState<string>('Lightly Used')
   const [valueRef, setValueRef] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
@@ -79,7 +80,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
         micro: read.micro,
         guidelineConfirmed: !!read.guideline && confirmed,
         expiresOn: read.guideline && expiresOn ? expiresOn : undefined,
-        condition,
+        condition: read && requiresNewUntouchedCondition(read.category, read.title, read.micro) ? 'New' : condition,
         valueRef: Number(valueRef),
         photoId: read.photoId,
         story,
@@ -190,11 +191,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
           {read.guideline && <GuidelineBox guideline={read.guideline} categoryId={read.category} confirmed={confirmed} onConfirm={setConfirmed} expiresOn={expiresOn} onExpires={setExpiresOn} />}
           <StoryField value={story} onChange={setStory} showError={storyShown} />
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Condition">
-              <select value={condition} onChange={(e) => setCondition(e.target.value)} className={inputClass}>
-                {CONDITIONS.map((c) => <option key={c}>{c}</option>)}
-              </select>
-            </Field>
+            <div className="col-span-2"><ConditionField value={condition} onChange={setCondition} newOnly={requiresNewUntouchedCondition(read.category, read.title, read.micro)} /></div>
             <Field label="Value ref" hint="For tallying only">
               <input type="number" inputMode="numeric" min={1} max={100000} step={1} value={valueRef} onChange={(e) => setValueRef(e.target.value)} placeholder="40" className={inputClass} />
             </Field>

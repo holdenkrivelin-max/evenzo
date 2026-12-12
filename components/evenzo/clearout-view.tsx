@@ -2,7 +2,7 @@
 
 import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useState } from 'react'
-import { CONDITIONS, expiryProblem, getCategory, getMicro, getNeighborhood, type CategoryId, type MicroId } from '@/lib/catalog'
+import { expiryProblem, getCategory, getMicro, getNeighborhood, type CategoryId, type MicroId } from '@/lib/catalog'
 import { meetLabel, send, timeAgo } from '@/lib/floor-client'
 import type { ClearOutView as CO, FloorPayload, ItemTag, LotView } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -13,6 +13,7 @@ import { CameraCapture } from './camera'
 import { StoryField } from './story-field'
 import { GuidelineBox } from './guideline-box'
 import { useTitleGuideline } from './title-guideline'
+import { ConditionField } from './condition-field'
 import { STORY_MESSAGE, storyProblem } from '@/lib/validation'
 import { startAuthentication } from '@simplewebauthn/browser'
 
@@ -166,7 +167,7 @@ function ClearOutCard({
         )}
       </div>
       <Counter c={c} />
-      <button type="button" onClick={() => setOpen(!open)} className="self-start text-sm text-live underline">
+      <button type="button" onClick={() => setOpen(!open)} className="inline-flex min-h-11 items-center self-start text-sm text-live underline">
         {open ? 'Hide pieces' : `See the ${c.total} piece${c.total === 1 ? '' : 's'}`}
       </button>
       {open && (
@@ -215,7 +216,8 @@ function AddPiece({ clearOutId, onChange }: { clearOutId: string; onChange: () =
   const [pieceTitle, setPieceTitle] = useState('')
   const [confirmed, setConfirmed] = useState(false)
   const [expiresOn, setExpiresOn] = useState('')
-  const { guideline, categoryId } = useTitleGuideline(pieceTitle)
+  const { guideline, categoryId, newOnly } = useTitleGuideline(pieceTitle)
+  const [condition, setCondition] = useState('Lightly Used')
   const [camKey, setCamKey] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
@@ -265,10 +267,8 @@ function AddPiece({ clearOutId, onChange }: { clearOutId: string; onChange: () =
       <p className="text-sm font-medium">Add a piece to this clear-out</p>
       <CameraCapture key={camKey} purpose="listing" required missing={photoMissing} label="Take photo" onCaptured={(id) => { setPhotoId(id); setPhotoMissing(false) }} />
       <input name="title" required maxLength={60} value={pieceTitle} onChange={(e) => setPieceTitle(e.target.value)} placeholder="Piece name — oak bookshelf" aria-label="Piece name" className={inputClass} />
-      <div className="grid grid-cols-2 gap-2">
-        <select name="condition" defaultValue="Good" aria-label="Condition" className={inputClass}>
-          {CONDITIONS.map((x) => <option key={x}>{x}</option>)}
-        </select>
+      <ConditionField value={condition} onChange={setCondition} newOnly={newOnly} compact />
+      <div className="grid grid-cols-1 gap-2">
         <input name="valueRef" type="number" inputMode="numeric" required min={1} max={100000} step={1} placeholder="Value ref" aria-label="Value ref" className={inputClass} />
       </div>
       {guideline && <GuidelineBox guideline={guideline} categoryId={categoryId} confirmed={confirmed} onConfirm={setConfirmed} expiresOn={expiresOn} onExpires={setExpiresOn} />}

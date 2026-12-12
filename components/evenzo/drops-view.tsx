@@ -3,7 +3,7 @@
 import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useState } from 'react'
 import { startAuthentication } from '@simplewebauthn/browser'
-import { CATEGORIES, CONDITIONS, getCategory, getNeighborhood } from '@/lib/catalog'
+import { CATEGORIES, getCategory, getNeighborhood } from '@/lib/catalog'
 import { send, timeAgo } from '@/lib/floor-client'
 import type { DropEntryView, DropLinkView, DropView, FloorPayload, ItemTag } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -13,6 +13,7 @@ import { CameraCapture } from './camera'
 import { StoryField } from './story-field'
 import { GuidelineBox } from './guideline-box'
 import { useTitleGuideline } from './title-guideline'
+import { ConditionField } from './condition-field'
 import { expiryProblem } from '@/lib/catalog'
 import { STORY_MESSAGE, storyProblem } from '@/lib/validation'
 import { Empty } from './floor-view'
@@ -393,7 +394,8 @@ function EnterPanel({
   const [newTitle, setNewTitle] = useState('')
   const [confirmed, setConfirmed] = useState(false)
   const [expiresOn, setExpiresOn] = useState('')
-  const { guideline, categoryId } = useTitleGuideline(newTitle, d.category)
+  const { guideline, categoryId, newOnly } = useTitleGuideline(newTitle, d.category)
+  const [condition, setCondition] = useState('Lightly Used')
   const [error, setError] = useState<string | null>(null)
   const sample = d.type === 'sample-sale'
 
@@ -464,9 +466,7 @@ function EnterPanel({
           <Field label="Brand"><input name="brand" maxLength={40} placeholder="Brand or label" className={inputClass} /></Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Size"><input name="size" maxLength={40} placeholder="M" className={inputClass} /></Field>
-            <Field label="Condition">
-              <select name="condition" defaultValue="Good" className={inputClass}>{CONDITIONS.map((c) => <option key={c}>{c}</option>)}</select>
-            </Field>
+            <div className="col-span-2"><ConditionField value={condition} onChange={setCondition} newOnly={newOnly} compact /></div>
           </div>
           <Field label="Fit notes"><input name="fitNotes" maxLength={160} placeholder="Runs small, roomy shoulders" className={inputClass} /></Field>
           <Field label="Value ref" hint="For tallying only — nothing is sold."><input name="valueRef" type="number" inputMode="numeric" required min={1} max={100000} step={1} placeholder="40" className={inputClass} /></Field>

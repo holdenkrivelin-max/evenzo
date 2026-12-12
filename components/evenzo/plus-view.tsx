@@ -2,8 +2,10 @@
 
 import { useDeferredValue, useState } from 'react'
 import useSWR from 'swr'
-import { CATEGORIES, CONDITIONS, brandLabel, expiryProblem, getCategory, getMicro, guidelineFor, type CategoryId, type MicroId } from '@/lib/catalog'
+import { BRAND_TIERS_NOTE, CATEGORIES, brandLabel, requiresNewUntouchedCondition, expiryProblem, getCategory, getMicro, guidelineFor, type CategoryId, type MicroId } from '@/lib/catalog'
 import { GuidelineBox } from './guideline-box'
+import { ConditionField } from './condition-field'
+import { useTitleGuideline } from './title-guideline'
 import { send } from '@/lib/floor-client'
 import type { FloorPayload } from '@/lib/types'
 import { Field, SectionTitle, inputClass } from './bits'
@@ -35,12 +37,15 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
   const [microSel, setMicroSel] = useState('')
   const [confirmed, setConfirmed] = useState(false)
   const [expiresOn, setExpiresOn] = useState('')
+  const [condition, setCondition] = useState('Lightly Used')
   const deferred = useDeferredValue(title.trim())
   const { data: placement } = useSWR(deferred.length > 1 ? `/api/items?title=${encodeURIComponent(deferred)}&category=${encodeURIComponent(cat)}` : null, previewFetcher)
   const activeCat = CATEGORIES.find((c) => c.id === cat)
   const effCat = (cat || placement?.category || '') as string
   const effMicro = (microSel || (placement && (!cat || placement.category === cat) ? placement.micro : '') || '') as string
   const guideline = effCat && effMicro ? guidelineFor(effCat, effMicro, title) : null
+  const local = useTitleGuideline(title, cat)
+  const newOnly = microSel ? requiresNewUntouchedCondition(cat, title, microSel) : local.newOnly
 
   async function submit(form: HTMLFormElement) {
     setError(null)
@@ -137,6 +142,7 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
             <span className="text-muted-foreground">Beck places it into its category and micro category for you.</span>
           )}
         </p>
+        <p className="-mb-2 text-xs leading-relaxed text-muted-foreground" data-testid="brand-tiers-note">{BRAND_TIERS_NOTE}</p>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Category" hint="Optional">
             <select name="category" value={cat} onChange={(e) => { setCat(e.target.value); setMicroSel(''); setConfirmed(false) }} className={inputClass}>
@@ -151,14 +157,8 @@ export function PlusView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
             </select>
           </Field>
         </div>
+        <ConditionField value={condition} onChange={setCondition} newOnly={newOnly} />
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Condition">
-            <select name="condition" defaultValue="Good" className={inputClass}>
-              {CONDITIONS.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </Field>
           <Field label="Value ref" hint="For tallying only">
             <input name="valueRef" type="number" inputMode="numeric" required min={1} max={100000} step={1} placeholder="40" className={inputClass} />
           </Field>
