@@ -6,6 +6,7 @@ import { currentTraderId, errorResponse, readJson } from '@/lib/session'
 import { tradeExperts } from '@/lib/experts'
 import { bandLabel, fmtMinutes, sideOf, tradeRead } from '@/lib/traderead'
 import type { TradeRead } from '@/lib/types'
+import { knowledgeFor, knowledgeLine, knowledgeStats } from '@/lib/knowledge'
 
 // Beck & Becka read the live floor directly: every number below is computed from real listings and completed swaps.
 // Where the floor has nothing yet they say so. Nothing is generated or guessed.
@@ -90,7 +91,10 @@ function tradeQuestion(floor: FloorPayload, q: string): { text: string; read: Tr
 function findCategory(q: string): CategoryId | null {
   const lq = q.toLowerCase()
   const c = CATEGORIES.find((c) => lq.includes(c.name.toLowerCase()) || lq.includes(c.id))
-  return c ? (c.id as CategoryId) : null
+  if (c) return c.id as CategoryId
+  // Directory knowledge: a brand or product type named in the question points at its category.
+  const k = knowledgeFor(q)
+  return k.products[0]?.category ?? (k.brands[0]?.categories.length === 1 ? k.brands[0].categories[0] : null)
 }
 
 function findMicro(q: string): MicroId | null {
@@ -155,8 +159,11 @@ function answer(floor: FloorPayload, q: string) {
       : `Beck: ${c.name} — ${cs.listed} up now; completed swaps today ${cs.day} (${pct(cs.dayShare)}), this week ${cs.week} (${pct(cs.weekShare)}), this month ${cs.month} (${pct(cs.monthShare)}). Trade likelihood ${pct(cs.likelihood)}.`)
     out.push(`Micro categories: ${c.micros.map((m) => m.name).join(', ')}.`)
   }
+  const known = knowledgeLine(q)
+  if (known) out.push(known)
   if (!out.length) {
-    return `I couldn't place that on the floor. Name an item or a category — ${CATEGORIES.slice(0, 6).map((c) => c.name).join(', ')}… — and I'll read it from the live floor. Right now: ${floor.counts.itemsListed} items up, ${floor.counts.tradersOnline} traders online, ${floor.counts.tradesThisWeek} completed swaps this week.`
+    const ks = knowledgeStats()
+    return `Beck & Becka know all ${ks.categories} categories, ${ks.micros} micro-categories, ${ks.brands.toLocaleString('en-US')} brands and ${ks.products.toLocaleString('en-US')} product types, but couldn't place that one. Name an item, brand or category — ${CATEGORIES.slice(0, 6).map((c) => c.name).join(', ')}… — and I'll read it from the live floor. Right now: ${floor.counts.itemsListed} items up, ${floor.counts.tradersOnline} traders online, ${floor.counts.tradesThisWeek} completed swaps this week.`
   }
   return out.join('\n')
 }
@@ -183,7 +190,7 @@ export async function POST(req: Request) {
     } catch {
       result = null
     }
-    return NextResponse.json({ answer: text, result: tq ? null : result, tradeRead: tq?.read ?? null })
+    return NextResponse.json({ answer: text, result: tq ? null : result, tradeRead: tq?.read ?? null, knowledge: knowledgeLine(question) })
   } catch (error) {
     return errorResponse(error)
   }

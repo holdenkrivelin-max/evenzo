@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Image from 'next/image'
-import { ArrowLeftRight, LayoutGrid, MessageCircle, Plus, Radio, Search } from 'lucide-react'
+import { ArrowLeftRight, ChevronLeft, LayoutGrid, MessageCircle, Plus, Radio, Search } from 'lucide-react'
 import type { CategoryId, MicroId } from '@/lib/catalog'
 import { getNeighborhood } from '@/lib/catalog'
 import { send, useFloor } from '@/lib/floor-client'
@@ -31,6 +31,15 @@ import { LegalHubProvider } from './legal-hub'
 import { OnboardingView, ONBOARDING_DISMISSED_KEY, type OnboardingMode } from './onboarding-view'
 
 type Tab = 'pulse' | 'floor' | 'search' | 'plus' | 'offers' | 'ask' | 'wanted' | 'toss' | 'clearout' | 'drops' | 'profile'
+/** Screens opened from the Floor (or the header): each gets a one-tap way back to the Floor and keeps the Floor tab lit. */
+const SUB_SCREENS: Partial<Record<Tab, string>> = {
+  pulse: 'Live Pulse & Suggestions',
+  drops: 'Drops & Sample-Sale Trades',
+  toss: 'Before You Toss It',
+  clearout: 'Clear-Out Mode',
+  wanted: 'The Wanted Board',
+  profile: 'Your Profile',
+}
 
 export function AppShell() {
   const { data: floor, error, mutate } = useFloor()
@@ -187,6 +196,14 @@ export function AppShell() {
       )}
 
       <main className="flex-1 pb-24">
+        {SUB_SCREENS[tab] && (
+          <div data-testid="sub-screen-bar" className="flex min-w-0 items-center gap-3 px-4 pt-3">
+            <button type="button" data-testid="back-to-floor" onClick={() => go('floor')} className="flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-border px-3 text-sm font-semibold">
+              <ChevronLeft className="size-4" aria-hidden="true" /> Floor
+            </button>
+            <p className="min-w-0 truncate text-sm font-semibold text-muted-foreground" aria-current="page">{SUB_SCREENS[tab]}</p>
+          </div>
+        )}
         {error && !floor && (
           <p role="alert" className="m-4 rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
             The floor is unreachable right now. Retrying…
@@ -271,7 +288,7 @@ export function AppShell() {
 
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <ul className="mx-auto grid max-w-lg grid-cols-5">
-          <NavItem label="Floor" icon={Radio} active={tab === 'floor'} onClick={() => go('floor')} />
+          <NavItem label="Floor" icon={Radio} active={tab === 'floor' || (!!SUB_SCREENS[tab] && tab !== 'profile')} onClick={() => go('floor')} />
           <NavItem label="Search" icon={Search} active={tab === 'search'} onClick={() => go('search')} />
           <li className="flex items-center justify-center">
             <button

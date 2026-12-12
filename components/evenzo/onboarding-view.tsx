@@ -20,14 +20,14 @@ const TOUR = [
   {
     icon: Compass,
     title: 'The Live Trading Floor',
-    body: 'Trade across 31 categories — from video games, PSA graded cards and art to vehicles, sealed pantry finds, pet gear and tech — across all 5 NYC boroughs and Long Island (Nassau & Suffolk).',
+    body: 'Trade across 43 categories — from video games, PSA graded cards and art to vehicles, sealed pantry finds, pet gear and tech — across all 5 NYC boroughs and Long Island (Nassau & Suffolk).',
     points: [EVERYONE_WELCOME, 'Designer and non-designer, vintage, old and new — everything has trade value.', 'Every listing shows Make/Brand, Model, Year, Type and Condition.'],
   },
   {
     icon: ShieldCheck,
     title: 'Verified Digital ID & Product Tags',
     body: 'A live selfie plus a device passkey means real neighbors on the floor. Every item gets a Digital Product Tag with fresh in-app camera photos, checked again at the handoff so every swap is safe and honest.',
-    points: ['Every trader — individuals and businesses alike — attaches a real photo and the story and significance behind every item, so nothing is ever a blank listing.', 'Browsing is open to everyone; trading is for verified Tags.', 'Cleanliness, safety and freshness guidelines are built into every category.'],
+    points: ['Entire trade in minutes — nothing left on the curb. Every swap, luxury or everyday, is a quick in-person handoff at a verified Safe Trade Spot: tap I’m Here, scan the Product Tag, done.', 'Every trader — individuals and businesses alike — attaches a real photo and the story and significance behind every item, so nothing is ever a blank listing.', 'Browsing is open to everyone; trading is for verified Tags.', 'Cleanliness, safety and freshness guidelines are built into every category.'],
   },
   {
     icon: Sparkles,

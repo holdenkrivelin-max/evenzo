@@ -3,7 +3,7 @@
 import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useState } from 'react'
 import { ArrowUpRight, BadgeCheck, MapPin, MessageCircle, Store } from 'lucide-react'
-import { brandLabel, getCategory, getMicro, getNeighborhood, getTraderKind, isExpired, stoopFriendly } from '@/lib/catalog'
+import { brandLabel, getCategory, getMicro, getNeighborhood, getTraderKind, isExpired } from '@/lib/catalog'
 import type { ItemTag } from '@/lib/types'
 import { LiveDot, Pct, Trend } from './bits'
 import { Avatar, PerkBadge } from './avatar'
@@ -56,7 +56,6 @@ export function ItemTagCard({
             {item.condition} · value ref <span className="font-mono text-value">{item.valueRef}</span>
           </p>
           {specs && !showFacts && <p className="text-xs text-foreground/80">{specs}</p>}
-          {stoopFriendly(item.category, item.micro) && <p className="text-xs text-live">Stoop Drop OK · small piece</p>}
           {item.fitNotes && !showFacts && <p className="break-words text-xs text-foreground/80">Fit: {item.fitNotes}</p>}
           {item.inDrop && <p className="text-xs font-semibold text-offer">Entered in a Drop · {item.inDrop.title}</p>}
         </div>

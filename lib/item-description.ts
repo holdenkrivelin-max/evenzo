@@ -81,6 +81,16 @@ export const CATEGORY_PROMPTS: Record<string, string> = {
   bedding: 'Include the size, material, thread count, color and that it is freshly laundered or new.',
   medical: 'Include the brand, model, size, expiration date and that it is new and factory-sealed.',
   'home-improvement': 'Include the brand, model, size, power source, working condition and what is included.',
+  electronics: 'Include the brand, model number, specs / storage, working condition, battery health and cables / accessories included.',
+  'video-games': 'Include the console or platform, title / model, region, working condition, controllers and whether discs / cartridges are complete with case.',
+  'baby-kids': 'Include the brand, model, age / size range, expiration or manufacture date (car seats), wear and that it is clean and recall-free.',
+  'car-auto': 'Include the part or accessory, brand, fitment (year / make / model), size and wear.',
+  marine: 'Include the item, brand, model, size, hours or wear, working condition and what is included.',
+  vehicles: 'Include the year, make, model, mileage, VIN / title status, service history and any flaws.',
+  coins: 'Include the coin or note, year, mint mark, denomination, grade (PCGS / NGC) or raw condition and holder / COA.',
+  printing: 'Include the brand, model, print type (laser, inkjet, 3D), working condition, ink / toner level and cables included.',
+  digital: 'Include the file format, resolution / license rights, edition details and proof of original ownership.',
+  'trading-places': 'Include the neighborhood, rooms, swap dates, guest / pet / smoking rules and access details.',
   other: 'Include what the item is, brand / maker, size or dimensions, exact wear / condition and what is included.',
 }
 

@@ -78,7 +78,7 @@ export interface SuggestionsPayload {
   signedIn: boolean
 }
 
-export const SUGGESTION_TRADE_ONLY = 'Evenzo is trade-only — describe what you want to trade or see, without selling, buying or cash.'
+export const SUGGESTION_TRADE_ONLY = 'Evenzo is trade-only — describe what you want to trade or see, with no money involved.'
 export const SUGGESTION_MONEY = /\b(sell|selling|sold|buy|buying|bought|cash|venmo|zelle|paypal|cashapp|for sale)\b/i
 
 export function etLabel(ms: number) {

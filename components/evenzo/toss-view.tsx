@@ -119,7 +119,7 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
       <div className="flex flex-col gap-1">
         <h2 className="text-xl font-bold">Before you toss it</h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          We find a purpose for what you're trying to repurpose. About to throw it out, donate it, or leave it on the curb? Take one photo. Beck reads its trade likelihood, who near you is looking for one, and what similar pieces traded for this week.
+          We find a purpose for what you're trying to repurpose. About to throw it out or set it on the curb? Every item has value — everyday pieces too. Take one photo and Beck reads its trade likelihood, who near you wants one, and what similar pieces traded for this week. Then swap it in person at a Safe Trade Spot in minutes — never left unattended outside.
         </p>
       </div>
 
@@ -127,9 +127,9 @@ export function TossView({ floor, onPosted, onNeedVerify }: { floor: FloorPayloa
         <p role="status" className="rounded-lg border border-live/40 bg-live/10 p-4 text-sm text-live">{posted}</p>
       ) : (
         <>
-          <section aria-label="Don't leave value on the curb" className="flex flex-col gap-2 rounded-xl border border-offer/40 bg-offer/5 p-3" data-testid="curb-finds">
-            <p className="text-sm font-semibold text-offer">Don&apos;t leave value on the curb</p>
-            <p className="text-xs leading-relaxed text-muted-foreground">Paintings, old games, pet gear, sealed snacks, bikes, linens, tools, hair tools, VHS and boat gear all trade. Tap one to start.</p>
+          <section aria-label="Keep it off the curb" className="flex flex-col gap-2 rounded-xl border border-offer/40 bg-offer/5 p-3" data-testid="curb-finds">
+            <p data-testid="minutes-promise" className="text-sm font-semibold text-offer">Entire trade in minutes — nothing left on the curb</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">Paintings, old games, pet gear, sealed snacks, bikes, linens, tools, hair tools, VHS and boat gear all trade — handed over in person at a verified Safe Trade Spot, never left on a curb or stoop. Tap one to start.</p>
             <div className="flex flex-wrap gap-2">
               {CURB_FINDS.map((c) => (
                 <button key={c.category} type="button" onClick={() => { setTitle(c.example); setRead(null) }} className="min-h-11 rounded-full border border-border px-3 text-left text-xs text-foreground">

@@ -190,6 +190,7 @@ export interface Offer {
   swap?: Record<string, SwapSide>
   /** Safe Trade Spot, check-ins and safety log — stored inside the offer JSON (no schema change). */
   handoff?: Handoff
+  /** Legacy: 'stoop' (unattended Stoop Drop) is retired — old JSON is normalized to an in-person 'meet' handoff on load. */
   mode?: 'meet' | 'stoop'
   stoopBy?: string
   stoopAt?: number
@@ -736,7 +737,6 @@ function stampTrade(refId: string, at: number, startAt: number, type: StampType,
 const stampId = (refId: string, traderId: string) => 'stp_' + refId + '_' + traderId.slice(0, 8)
 
 function offerType(o: Offer, fi: Item | undefined, ti: Item | undefined): StampType {
-  if (o.mode === 'stoop') return 'Stoop Drop'
   if (fi?.clearOutId || ti?.clearOutId) return 'Clear-Out'
   return 'Floor Swap'
 }
@@ -746,7 +746,7 @@ function stampOffer(o: Offer, at: number) {
   if (!fi || !ti || !state.traders.has(o.fromId) || !state.traders.has(o.toId)) return
   const hood = state.traders.get(o.toId)!.neighborhood
   const h = o.handoff
-  const handoff: TradeStamp['handoff'] = h && h.spotName && o.mode !== 'stoop' && h.safetyStatus
+  const handoff: TradeStamp['handoff'] = h && h.spotName && h.safetyStatus
     ? {
         spotId: h.spotId,
         spotName: h.spotName,
@@ -973,6 +973,7 @@ export function ready() {
     state.sessions = new Map(data.sessions)
     state.items = new Map(data.items.map((i) => [i.id, i]))
     state.offers = new Map(data.offers.map((o) => [o.id, o]))
+    retireStoopDrops(false)
     state.photos = new Map((data.photos ?? []).map((ph) => [ph.id, ph]))
     state.wants = new Map((data.wants ?? []).map((w) => [w.id, w]))
     state.wants ??= new Map()
@@ -981,7 +982,8 @@ export function ready() {
     state.drops = new Map(((data as { drops?: Drop[] }).drops ?? []).map((d) => [d.id, d]))
     state.feed = data.feed ?? []
     const ext = data as { stamps?: TradeStamp[]; meta?: FloorState['meta'] }
-    state.stamps = new Map((ext.stamps ?? []).map((t) => [t.id, t]))
+    // Legacy 'Stoop Drop' stamps render as the universal in-person Safe Trade Spot swap.
+    state.stamps = new Map((ext.stamps ?? []).map((t) => [t.id, (t.type as string) === 'Stoop Drop' ? { ...t, type: 'Floor Swap' as const } : t]))
     state.votes = new Map(((data as { votes?: TradeVote[] }).votes ?? []).map((v) => [v.pairKey + '#' + v.traderId, v]))
     state.queue = new Map(((data as { queue?: QueueTicket[] }).queue ?? []).map((t) => [t.id, t]))
     state.suggestions = new Map(((data as { suggestions?: Suggestion[] }).suggestions ?? []).map((x) => [x.id, x]))
@@ -1601,7 +1603,7 @@ export function actOnOffer(traderId: string, offerId: string, input: Record<stri
     if (!note) return
     ;(offer.messages ??= []).push({ id: randomUUID(), by: traderId, text: note, at })
   }
-  reopenExpiredStoops()
+  retireStoopDrops()
   if (action === 'message') {
     if (!note) throw new FloorError('Write a message first')
     if (offer.status === 'declined') throw new FloorError('This offer is closed — start a new offer to talk about another trade', 409)
@@ -1734,7 +1736,6 @@ export function handoffAction(traderId: string, offerId: string, input: Record<s
   if (!offer || (offer.fromId !== traderId && offer.toId !== traderId)) throw new FloorError('Offer not found', 404)
   if (offer.status !== 'accepted') throw new FloorError('Safe Trade Spots open once the trade is accepted', 409)
   if (offer.completedAt) throw new FloorError('This trade is complete', 409)
-  if (offer.mode === 'stoop') throw new FloorError('A Stoop Drop has no meetup, so there is no handoff spot to track', 409)
   const now = Date.now()
   const me = state.traders.get(traderId)!
   const say = (text: string) => { (offer.messages ??= []).push({ id: randomUUID(), by: traderId, text, at: now }) }
@@ -1779,7 +1780,7 @@ export function handoffAction(traderId: string, offerId: string, input: Record<s
 }
 
 function handoffView(o: Offer, viewer: Trader, counterpart: Trader): HandoffView | null {
-  if (o.status !== 'accepted' || o.mode === 'stoop') return null
+  if (o.status !== 'accepted') return null
   const h = o.handoff
   const spot = getSafeSpot(h?.spotId)
   const done = !!o.completedAt
@@ -1830,27 +1831,18 @@ export function safeHandoffCounts(): SafeHandoffCounts {
   return { total, spots }
 }
 
-const STOOP_GRACE_MS = 2 * 60 * 60_000
-
-// Stoop Drop: if the pickup is not confirmed by both sides inside the agreed window (meet time + 2 hours), the trade
-// reopens — items go back on the floor and both sides see it plainly.
-function reopenExpiredStoops() {
-  const now = Date.now()
+// Stoop Drop / curb drop-off is retired: nothing on Evenzo — luxury or everyday — is ever left unattended on a curb or stoop.
+// Any legacy offer still stored with mode 'stoop' becomes a normal in-person Safe Trade Spot handoff (no DB migration).
+export const STOOP_RETIRED = 'Stoop Drop / curb drop-off is retired. Every Evenzo trade is a quick, in-person Safe Trade Spot handoff — entire trade in minutes, nothing ever left unattended on a curb or stoop.'
+function retireStoopDrops(persist = true) {
   let changed = false
   for (const o of state.offers.values()) {
-    if (o.mode !== 'stoop' || o.status !== 'accepted' || o.completedAt || !o.stoopWindowEnd || now <= o.stoopWindowEnd) continue
-    o.status = 'open'
-    o.turn = o.toId
-    o.lastAction = 'offered'
-    o.acceptedAt = null
-    o.swap = {}
+    if (o.mode !== 'stoop') continue
     o.mode = 'meet'
-    o.stoopReopenedAt = now
-    o.updatedAt = now
-    for (const id of [o.fromItemId, o.toItemId]) { const it = state.items.get(id); if (it) it.status = 'available' }
+    delete o.stoopWindowEnd
     changed = true
   }
-  if (changed) save()
+  if (changed && persist) save()
 }
 
 // The swap: each giver takes a fresh in-app photo of the item at the handoff; it is compared with the listing photo, and
@@ -1861,21 +1853,11 @@ function swapStep(offer: Offer, traderId: string, action: string, input: Record<
   offer.swap ??= {}
   const itemIds = [offer.fromItemId, offer.toItemId]
   if (action === 'stoop_choose') {
-    if (offer.mode === 'stoop') throw new FloorError('Stoop Drop is already on for this trade', 409)
-    if (itemIds.some((id) => state.items.get(id)?.category === 'vehicles')) throw new FloorError('Vehicles & rides trade in person with the title and keys — Stoop Drop is for small pieces like pet gear, sealed snacks, games, phone cases, art supplies and hair tools', 409)
-    offer.mode = 'stoop'
-    offer.stoopBy = traderId
-    offer.stoopAt = now
-    offer.stoopWindowEnd = Math.max(new Date(offer.meetAt).getTime(), now) + STOOP_GRACE_MS
-    offer.stoopReopenedAt = null
-    offer.updatedAt = now
-    return
+    throw new FloorError(STOOP_RETIRED, 400)
   }
   if (action === 'stoop_meet') {
-    if (offer.mode !== 'stoop') throw new FloorError('This trade is not a Stoop Drop', 409)
-    if (Object.keys(offer.swap).length) throw new FloorError('A stoop photo is already in — finish the Stoop Drop or call it off', 409)
+    // Legacy client call: every trade already meets in person at a Safe Trade Spot.
     offer.mode = 'meet'
-    offer.updatedAt = now
     return
   }
   if (action === 'cancel_swap') {
@@ -1912,7 +1894,7 @@ function swapStep(offer: Offer, traderId: string, action: string, input: Record<
   offer.lastActorId = traderId
   if (itemIds.every((id) => offer.swap![id]?.confirmed)) {
     offer.completedAt = now
-    if (offer.handoff?.spotName && offer.mode !== 'stoop') {
+    if (offer.handoff?.spotName) {
       offer.handoff.safetyStatus = offer.handoff.checkIns[offer.fromId] && offer.handoff.checkIns[offer.toId] ? 'confirmed_safe' : 'completed_unconfirmed'
     }
     const a = state.traders.get(offer.fromId)!
@@ -2280,7 +2262,7 @@ export function getPlatformCounts(now = Date.now()): PlatformCounts {
 }
 
 export function getFloor(viewerId: string | null): FloorPayload {
-  reopenExpiredStoops()
+  retireStoopDrops()
   tickDrops()
   tickQueues()
   const now = Date.now()
@@ -2376,10 +2358,7 @@ export function getFloor(viewerId: string | null): FloorPayload {
             answeredAt: o.answeredAt ?? o.history[1]?.at ?? null,
             acceptedAt: o.acceptedAt ?? null,
             swap: o.swap ?? null,
-            mode: o.mode ?? 'meet',
-            stoopWindowEnd: o.stoopWindowEnd ?? null,
-            stoopChosenByMe: o.stoopBy === viewer.id,
-            stoopReopenedAt: o.stoopReopenedAt ?? null,
+            mode: 'meet',
             createdAt: o.createdAt,
             updatedAt: o.updatedAt,
             history: o.history.map((h) => ({

@@ -25,7 +25,7 @@ export interface TraderSummary {
 }
 
 // ---------- Trade Stamps & Consistency ----------
-export type StampType = 'Floor Swap' | 'Stoop Drop' | 'Clear-Out' | 'Sample-Sale Drop' | 'Drop'
+export type StampType = 'Floor Swap' | 'Clear-Out' | 'Sample-Sale Drop' | 'Drop'
 export type ConsistencyTier = 'first-stamp' | 'steady' | 'regular' | 'anchor'
 
 /** The Safe Trade Spot handoff record kept permanently on a Trade Stamp. */
@@ -264,10 +264,8 @@ export interface OfferView {
   answeredAt: number | null
   acceptedAt: number | null
   swap: Record<string, { photoId: string; score: number; at: number; confirmed: boolean }> | null
-  mode: 'meet' | 'stoop'
-  stoopWindowEnd: number | null
-  stoopChosenByMe: boolean
-  stoopReopenedAt: number | null
+  /** Always 'meet': every trade is an in-person Safe Trade Spot handoff (Stoop Drop retired). */
+  mode: 'meet'
   createdAt: number
   updatedAt: number
   history: { byMe: boolean; action: OfferAction; at: number; meetAt?: string; itemTitle?: string }[]

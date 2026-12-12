@@ -1316,13 +1316,7 @@ export function brandLabel(category: string | null | undefined) {
   }
 }
 
-/** Small pieces that can change hands on a stoop (no meetup). Vehicles never can. */
-const STOOP_NO = new Set(['dog-beds', 'cat-scratchers', 'cat-beds', 'baby-car-seats', 'baby-strollers', 'baby-cribs', 'auto-tires', 'auto-racks', 'auto-tools', 'tvs', 'computers', 'hi-ladders', 'hi-garden', 'med-mobility', 'hol-christmas', 'marine-sails', 'marine-paddle', 'paintings', 'statues', 'prints', 'art-signed', 'art-local', 'decor'])
-export function stoopFriendly(category: string, micro: string) {
-  return category !== 'vehicles' && !STOOP_NO.has(micro) && ['dog-supplies', 'cat-supplies', 'food-snacks', 'video-games', 'electronics', 'art', 'hair-beauty', 'bedding', 'baby-kids', 'car-auto', 'movies', 'home-improvement', 'marine', 'cards', 'media', 'jewelry', 'bags-luggage', 'footwear', 'holiday', 'medical', 'coins', 'printing', 'digital'].includes(category)
-}
-
-/** Flagship "don't leave value on the curb" categories for Before You Toss It. */
+/** Flagship "keep it off the curb" categories for Before You Toss It — every piece trades in person at a Safe Trade Spot. */
 export const CURB_FINDS = [
   { category: 'art', label: 'Art & Paintings', example: 'Oil painting' },
   { category: 'video-games', label: 'Video games & retro', example: 'Nintendo 64 console' },

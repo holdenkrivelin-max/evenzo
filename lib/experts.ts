@@ -15,6 +15,7 @@ import {
   type MicroId,
   type NeighborhoodId,
 } from './catalog'
+import { brandCategories } from './brand-directory'
 import { FloorError, expertDropTags, getFloor, pairsFor, rawExpertData, type Item } from './store'
 import { bandLabel, bandOf, FAIR_PCT, gapPctOf, MIN_ANSWERED, tradeUpPaths } from './traderead'
 import type { AreaRead, BeckMatch, BeckValueMatch, ExpertId, GapBand, SwapVia, BrandRead, SwapRead, SwapSideRead, TradeExpertsResult, TradeQuery, ValueRange } from './types'
@@ -112,6 +113,8 @@ function buildCtx(q: TradeQuery, knownBrands: string[]): Ctx {
   if (!brandWant) {
     const hay = ' ' + norm(q.item + ' ' + q.text + ' ' + q.description) + ' '
     brandWant = knownBrands.find((b) => hay.includes(' ' + norm(b) + ' ')) ?? ''
+    // Not on the floor yet? Beck & Becka still know every brand in the All-Categories Brand Directory.
+    if (!brandWant) brandWant = brandCategories(q.item + ' ' + q.text + ' ' + q.description)[0]?.brand ?? ''
   }
   return { q, free, placedMicro: placed?.matched ? placed.micro : null, brandWant, wantLb: weightLb(q.weight) }
 }

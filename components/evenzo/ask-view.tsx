@@ -29,7 +29,7 @@ const PROMPTS = [
 ]
 
 type Expert = 'beck' | 'becka'
-type Turn = { q: string; a: string | null; expert: ExpertId; result?: TradeExpertsResult | null; read?: TradeRead | null; error?: boolean }
+type Turn = { q: string; a: string | null; expert: ExpertId; result?: TradeExpertsResult | null; read?: TradeRead | null; error?: boolean; knowledge?: string | null }
 type Form = { item: string; category: string; micro: string; brand: string; model: string; year: string; itemType: string; condition: string; size: string; weight: string; fitNotes: string; description: string; valueRef: string; myItemId: string; area: string }
 const EMPTY: Form = { item: '', category: '', micro: '', brand: '', model: '', year: '', itemType: '', condition: '', size: '', weight: '', fitNotes: '', description: '', valueRef: '', myItemId: '', area: '' }
 
@@ -107,8 +107,8 @@ export function AskView({
     setQuestion('')
     setTurns((t) => [{ q: text, a: null, expert: 'both' }, ...t])
     try {
-      const { answer, result, tradeRead: read } = await send<{ answer: string; result: TradeExpertsResult | null; tradeRead?: TradeRead | null }>('/api/ask', 'POST', { question: text })
-      setTurns((t) => t.map((x, i) => (i === 0 ? { ...x, a: answer, result, read } : x)))
+      const { answer, result, tradeRead: read, knowledge } = await send<{ answer: string; result: TradeExpertsResult | null; tradeRead?: TradeRead | null; knowledge?: string | null }>('/api/ask', 'POST', { question: text })
+      setTurns((t) => t.map((x, i) => (i === 0 ? { ...x, a: answer, result, read, knowledge } : x)))
     } catch (e) {
       setTurns((t) => t.map((x, i) => (i === 0 ? { ...x, a: e instanceof Error ? e.message : 'No answer', error: true } : x)))
     }
@@ -317,7 +317,10 @@ export function AskView({
           <li key={turns.length - i} className="flex flex-col gap-3">
             <p className="px-4 text-sm font-medium">{t.q}</p>
             {t.result ? (
-              <ExpertResult result={t.result} expert={t.expert} onOffer={onOffer} canOffer={canOffer} busyId={busyId} onOpenSearch={onOpenSearch} onOpenDrops={onOpenDrops} />
+              <>
+                {t.knowledge && <p data-testid="beck-knowledge" className="mx-4 rounded-xl border border-value/30 bg-value/5 p-3 text-sm text-foreground">{t.knowledge}</p>}
+                <ExpertResult result={t.result} expert={t.expert} onOffer={onOffer} canOffer={canOffer} busyId={busyId} onOpenSearch={onOpenSearch} onOpenDrops={onOpenDrops} />
+              </>
             ) : (
               <p className={cn('mx-4 whitespace-pre-line rounded-xl bg-card p-4 text-sm leading-relaxed', t.error ? 'text-destructive' : 'text-muted-foreground')}>
                 {t.a ?? 'Reading the floor…'}

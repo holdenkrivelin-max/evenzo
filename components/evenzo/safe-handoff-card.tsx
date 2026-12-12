@@ -53,6 +53,7 @@ export function SafeHandoffCard({ offer, onChange }: { offer: OfferView; onChang
       <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-live">
         <ShieldCheck className="size-4 shrink-0" aria-hidden /> Safe Trade Spot · tracked handoff
       </p>
+      <p data-testid="minutes-promise" className="text-sm font-medium text-foreground">Entire trade in minutes — nothing left on the curb. Meet in person, tap I&apos;m Here, scan the Product Tag, done.</p>
 
       {h.paused && (
         <div data-testid="handoff-paused" role="alert" className="flex flex-col gap-1 rounded-lg border border-value bg-value/15 p-3 text-sm">
