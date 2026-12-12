@@ -5,6 +5,7 @@ import { AreaOptions } from './area-options'
 import { send } from '@/lib/floor-client'
 import { Field, Sheet, inputClass } from './bits'
 import { AccountFields } from './account-fields'
+import { NameInput } from './name-input'
 
 export function JoinSheet({ open, onClose, onJoined }: { open: boolean; onClose: () => void; onJoined: () => void }) {
   const [error, setError] = useState<string | null>(null)
@@ -32,7 +33,7 @@ export function JoinSheet({ open, onClose, onJoined }: { open: boolean; onClose:
         }}
       >
         <Field label="Your trader name">
-          <input name="name" required maxLength={30} autoComplete="nickname" autoCapitalize="words" spellCheck={false} placeholder="Maya" className={inputClass} />
+          <NameInput name="name" required maxLength={30} testid="join-name" placeholder="Maya" />
         </Field>
         <p className="text-xs leading-relaxed text-muted-foreground">Evenzo is live across New York City (all 5 boroughs) and Long Island (Nassau & Suffolk). We started in Kips Bay, and every neighborhood trades together.</p>
         <Field label="Neighborhood">

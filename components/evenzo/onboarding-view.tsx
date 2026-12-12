@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { AreaOptions } from './area-options'
 import { Field, inputClass } from './bits'
 import { AccountFields } from './account-fields'
+import { NameInput } from './name-input'
 import { useLegalHub } from './legal-hub'
 
 const EVERYONE_WELCOME = 'Individuals, local shops, brands, studios & showrooms—everyone who trades is welcome on the Evenzo Showroom Floor.'
@@ -273,7 +274,7 @@ function SignUp({ onAuthed, go }: { onAuthed: () => void; go: (m: OnboardingMode
       </div>
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <Field label="Your name or handle">
-          <input name="name" required minLength={2} maxLength={30} autoComplete="nickname" autoCapitalize="words" spellCheck={false} data-testid="signup-name" placeholder="Maya" className={inputClass} />
+          <NameInput name="name" required minLength={2} maxLength={30} testid="signup-name" placeholder="Maya" />
         </Field>
         <Field label="Neighborhood (NYC or Long Island)">
           <select name="neighborhood" defaultValue="kips-bay" className={inputClass}>
@@ -372,7 +373,7 @@ function SignIn({ onAuthed, go }: { onAuthed: () => void; go: (m: OnboardingMode
           <div className="flex items-center gap-3 text-sm uppercase tracking-widest text-soft"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
           <form className="flex flex-col gap-3" onSubmit={submit}>
             <Field label="Your trader name or Digital Tag">
-              <input name="handle" required maxLength={40} autoComplete="username" placeholder="Maya or EVZ-XXXX-XXXX" className={inputClass} />
+              <NameInput name="handle" required maxLength={40} testid="signin-handle" placeholder="Maya or EVZ-XXXX-XXXX" />
             </Field>
             <button type="submit" disabled={pending !== null} data-testid="signin-submit" className="evz-cta-live min-h-13 rounded-xl text-base font-bold">
               {pending === 'handle' ? 'Looking up your account…' : 'Sign In'}

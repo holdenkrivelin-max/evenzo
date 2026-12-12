@@ -1209,7 +1209,11 @@ function businessFields(kind: TraderKind, nameIn: unknown, focusIn: unknown) {
 }
 
 export function joinFloor(input: { name: unknown; neighborhood: unknown; kind: unknown; businessName?: unknown; businessFocus?: unknown }) {
-  const name = cleanText(input.name, 'Name', 40, true)
+  if (input.name !== undefined && typeof input.name !== 'string') throw new FloorError('Name must be text')
+  // Names are kept exactly as typed: only the ends are trimmed; internal spaces are never stripped or collapsed.
+  const name = String(input.name ?? '').replace(/[\t\r\n]/g, ' ').trim()
+  if (!name) throw new FloorError('Name is required')
+  if (name.length > 40) throw new FloorError('Name must be 40 characters or fewer')
   if (name.length < 2) throw new FloorError('Name must be at least 2 characters')
   if (!isNeighborhoodId(input.neighborhood)) throw new FloorError('Pick your neighborhood')
   if (!isTraderKind(input.kind)) throw new FloorError('Pick who is trading')

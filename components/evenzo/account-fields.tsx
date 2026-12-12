@@ -5,6 +5,7 @@ import { Store, User } from 'lucide-react'
 import { BUSINESS_KIND_IDS, INDIVIDUAL_KIND_IDS, accountTypeOf, getTraderKind, type AccountType } from '@/lib/catalog'
 import { cn } from '@/lib/utils'
 import { Field, inputClass } from './bits'
+import { NameInput } from './name-input'
 
 /** Individual vs Business / Showroom toggle, kind picker, and (for Business) Business Name + What We Trade. Posts kind, businessName, businessFocus via the surrounding form. */
 export function AccountFields({ initialKind, initialBusinessName = '', initialBusinessFocus = '' }: { initialKind?: string; initialBusinessName?: string; initialBusinessFocus?: string }) {
@@ -51,7 +52,7 @@ export function AccountFields({ initialKind, initialBusinessName = '', initialBu
       {type === 'business' && (
         <>
           <Field label="Business Name">
-            <input name="businessName" required minLength={2} maxLength={60} defaultValue={initialBusinessName} placeholder="Astoria Vintage Showroom" data-testid="business-name" className={inputClass} />
+            <NameInput name="businessName" required minLength={2} maxLength={60} defaultValue={initialBusinessName} placeholder="Astoria Vintage Showroom" testid="business-name" />
           </Field>
           <Field label="What We Trade">
             <input name="businessFocus" maxLength={120} defaultValue={initialBusinessFocus} placeholder="Outerwear, sneakers & collectibles" data-testid="business-focus" className={inputClass} />

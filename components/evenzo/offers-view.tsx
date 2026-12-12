@@ -365,7 +365,7 @@ function SwapPanel({ offer, busy, act }: { offer: OfferView; busy: boolean; act:
 }
 
 /** Beck & Becka's value tally — the same read for both traders on every offer and counter. */
-function ValueTally({ offer }: { offer: OfferView }) {
+export function ValueTally({ offer }: { offer: OfferView }) {
   const gap = gapPctOf(offer.myItem.valueRef, offer.theirItem.valueRef)
   const band = bandOf(gap)
   return (
