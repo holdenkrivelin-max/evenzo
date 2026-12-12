@@ -132,7 +132,7 @@ export function AskView({
               if (e.key === 'Enter' && (e.nativeEvent.isComposing || e.keyCode === 229)) e.preventDefault()
             }}
             maxLength={300}
-            placeholder="Quick question — any item or category"
+            placeholder="Quick question — item or category"
             className={inputClass}
           />
         </label>
@@ -180,10 +180,12 @@ export function AskView({
                 </select>
               </Field>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2">
               <Field label="Brand">
                 <input value={form.brand} onChange={(e) => set('brand', e.target.value)} maxLength={40} placeholder="IKEA" className={inputClass} />
               </Field>
+              </div>
               <Field label="Size">
                 <input value={form.size} onChange={(e) => set('size', e.target.value)} maxLength={40} placeholder="Queen" className={inputClass} />
               </Field>
