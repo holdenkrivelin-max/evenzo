@@ -11,6 +11,8 @@ import { Avatar, PerkBadge } from './avatar'
 import { fmtDuration } from '@/lib/traderead'
 import { SectionTitle } from './bits'
 import { CameraCapture } from './camera'
+import { BusinessBadge } from './business-badge'
+import { AccountFields } from './account-fields'
 
 const dateLabel = (at: number) => new Date(at).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' })
 const timeLabel = (at: number) => new Date(at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })
@@ -23,6 +25,7 @@ export function ProfileView({ floor, onChange, onNeedVerify, onLeave, onReplayTo
   const [editing, setEditing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [acctOpen, setAcctOpen] = useState(false)
   if (!me || !profile) return <p className="p-8 text-center text-sm text-muted-foreground">Get your Tag to see your profile.</p>
   const { stamps, consistency: c } = profile
   const first = stamps.find((s) => s.first) ?? null
@@ -61,8 +64,10 @@ export function ProfileView({ floor, onChange, onNeedVerify, onLeave, onReplayTo
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h2 className="flex min-w-0 flex-wrap items-center gap-2 text-lg font-bold leading-tight">
               <span className="break-words">{me.name}</span>
+              <BusinessBadge trader={me} />
               <PerkBadge tier={me.consistencyTier} spotlight />
             </h2>
+            {me.accountType === 'business' && me.businessName && <p data-testid="profile-business" className="break-words text-sm font-semibold text-value">{me.businessName}{me.businessFocus ? ' · ' + me.businessFocus : ''}</p>}
             <p className="font-mono text-xs text-muted-foreground">{me.tag}</p>
             <p className="flex items-center gap-1 text-xs">
               {me.idVerified ? <><BadgeCheck className="size-4 text-live" aria-hidden="true" /> <span className="text-live">Digital ID verified</span></> : <button type="button" onClick={onNeedVerify} className="font-semibold text-offer underline">Verify your Tag</button>}
@@ -85,6 +90,38 @@ export function ProfileView({ floor, onChange, onNeedVerify, onLeave, onReplayTo
           {editing && <CameraCapture purpose="avatar" label="Take a fresh profile photo" onCaptured={(id) => void setPhoto(id)} />}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         </div>
+      </section>
+
+      <section className="mx-4 flex flex-col gap-3 rounded-2xl border border-border bg-card p-4" aria-label="Account type" data-testid="profile-account">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-semibold">{me.accountType === 'business' ? 'Business / Showroom account' : 'Individual account'}</p>
+          <button type="button" onClick={() => setAcctOpen((v) => !v)} aria-expanded={acctOpen} data-testid="profile-account-edit" className="min-h-11 rounded-lg border border-value/60 px-3 text-sm font-semibold text-value">
+            {acctOpen ? 'Cancel' : me.accountType === 'business' ? 'Edit business info' : 'Switch to Business / Showroom'}
+          </button>
+        </div>
+        <p className="text-sm text-soft">Individuals, local shops, brands, studios &amp; showrooms all trade here. Every item still needs a real photo and its story.</p>
+        {acctOpen && (
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              setBusy(true)
+              setError(null)
+              try {
+                await send('/api/profile/account', 'POST', Object.fromEntries(new FormData(e.currentTarget)))
+                setAcctOpen(false)
+                onChange()
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'Could not update your account')
+              } finally {
+                setBusy(false)
+              }
+            }}
+          >
+            <AccountFields initialKind={me.kind} initialBusinessName={me.businessName ?? ''} initialBusinessFocus={me.businessFocus ?? ''} />
+            <button type="submit" disabled={busy} data-testid="profile-account-save" className="min-h-12 rounded-xl bg-value text-base font-bold text-[#0B1226] disabled:opacity-50">Save account</button>
+          </form>
+        )}
       </section>
 
       <section className="mx-4 flex flex-col gap-3 rounded-2xl border border-value/40 bg-value/5 p-4" aria-label="First Trade Deal">

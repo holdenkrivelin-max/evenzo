@@ -623,9 +623,16 @@ export function classifyItem(title: string, kind?: string, hint?: string, microH
 }
 
 export const TRADER_KINDS = [
+  { id: 'individual', name: 'Individual Trader', business: false },
+  { id: 'collector', name: 'Collector', business: false },
+  { id: 'neighbor', name: 'Neighbor', business: false },
   { id: 'person', name: 'Person', business: false },
   { id: 'family', name: 'Family refresh', business: false },
   { id: 'mover', name: 'Moving out', business: false },
+  { id: 'local-business', name: 'Local Business / Shop', business: true },
+  { id: 'showroom', name: 'Showroom / Brand', business: true },
+  { id: 'studio', name: 'Studio / Maker', business: true },
+  { id: 'vintage-shop', name: 'Vintage / Thrift Shop', business: true },
   { id: 'office', name: 'Company / office', business: true },
   { id: 'cafe', name: 'Cafe', business: true },
   { id: 'bar', name: 'Bar', business: true },
@@ -633,6 +640,15 @@ export const TRADER_KINDS = [
   { id: 'hotel', name: 'Hotel', business: true },
   { id: 'shop', name: 'Shop / small business', business: true },
 ] as const
+
+export type AccountType = 'individual' | 'business'
+/** Kinds offered on Sign Up / Profile. Older kinds (person, cafe, shop...) stay valid for accounts that already exist. */
+export const INDIVIDUAL_KIND_IDS = ['individual', 'collector', 'neighbor', 'family', 'mover'] as const
+export const BUSINESS_KIND_IDS = ['local-business', 'showroom', 'studio', 'vintage-shop', 'cafe', 'bar', 'restaurant', 'hotel', 'office', 'shop'] as const
+/** Backward compatible: every kind (old or new) maps to an account type, so existing stored traders need no migration. */
+export function accountTypeOf(kind: string | undefined | null): AccountType {
+  return TRADER_KINDS.find((k) => k.id === kind)?.business ? 'business' : 'individual'
+}
 
 export type TraderKind = (typeof TRADER_KINDS)[number]['id']
 

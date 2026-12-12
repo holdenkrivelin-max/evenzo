@@ -12,6 +12,7 @@ import {
   isCategoryId,
   isNeighborhoodId,
   isTraderKind,
+  accountTypeOf,
   mapsSearchUrl,
   milesBetween,
   type CategoryId,
@@ -78,6 +79,9 @@ export interface Trader {
   id: string
   name: string
   kind: TraderKind
+  /** Optional, only for Business / Showroom accounts. Stored inside the same JSON trader record, so no DB migration is needed. */
+  businessName?: string | null
+  businessFocus?: string | null
   neighborhood: NeighborhoodId
   tag: string
   joinedAt: number
@@ -1050,7 +1054,7 @@ function shiftMeetAt(current: string, shift: unknown, now: number) {
 }
 
 function party(t: Trader): FeedParty {
-  return { id: t.id, name: t.name, neighborhood: t.neighborhood, kind: t.kind }
+  return { id: t.id, name: t.name, neighborhood: t.neighborhood, kind: t.kind, accountType: accountTypeOf(t.kind), businessName: t.businessName ?? null }
 }
 
 function pushFeed(event: Omit<FeedEvent, 'id' | 'at'>) {
@@ -1063,16 +1067,27 @@ function newTag() {
   return `EVZ-${hex.slice(0, 4)}-${hex.slice(4)}`
 }
 
-export function joinFloor(input: { name: unknown; neighborhood: unknown; kind: unknown }) {
+/** Business / Showroom details: a Business needs a Business Name; Individuals never carry business fields. */
+function businessFields(kind: TraderKind, nameIn: unknown, focusIn: unknown) {
+  if (accountTypeOf(kind) !== 'business') return { businessName: null, businessFocus: null }
+  const businessName = cleanText(nameIn, 'Business name', 60, true)
+  if (businessName.length < 2) throw new FloorError('Business name must be at least 2 characters')
+  const businessFocus = cleanText(focusIn, 'What you trade', 120) || null
+  return { businessName, businessFocus }
+}
+
+export function joinFloor(input: { name: unknown; neighborhood: unknown; kind: unknown; businessName?: unknown; businessFocus?: unknown }) {
   const name = cleanText(input.name, 'Name', 40, true)
   if (name.length < 2) throw new FloorError('Name must be at least 2 characters')
   if (!isNeighborhoodId(input.neighborhood)) throw new FloorError('Pick your neighborhood')
   if (!isTraderKind(input.kind)) throw new FloorError('Pick who is trading')
+  const biz = businessFields(input.kind, input.businessName, input.businessFocus)
   const now = Date.now()
   const trader: Trader = {
     id: randomUUID(),
     name,
     kind: input.kind,
+    ...(biz.businessName ? biz : {}),
     neighborhood: input.neighborhood,
     tag: newTag(),
     joinedAt: now,
@@ -1083,6 +1098,18 @@ export function joinFloor(input: { name: unknown; neighborhood: unknown; kind: u
   state.sessions.set(sessionId, trader.id)
   save()
   return { sessionId, traderId: trader.id }
+}
+
+/** Profile: switch between Individual and Business / Showroom, or update Business Name & What We Trade. Photo + Item Story rules are untouched. */
+export function updateAccountType(traderId: string, input: { kind: unknown; businessName?: unknown; businessFocus?: unknown }) {
+  const t = state.traders.get(traderId)
+  if (!t) throw new FloorError('Join the floor first', 401)
+  if (!isTraderKind(input.kind)) throw new FloorError('Pick who is trading')
+  const biz = businessFields(input.kind, input.businessName, input.businessFocus)
+  t.kind = input.kind
+  t.businessName = biz.businessName
+  t.businessFocus = biz.businessFocus
+  save()
 }
 
 // ---------- Returning-trader Sign In (never creates a new trader) ----------
@@ -1826,6 +1853,9 @@ function summarize(trader: Trader, now: number): TraderSummary {
     id: trader.id,
     name: trader.name,
     kind: trader.kind,
+    accountType: accountTypeOf(trader.kind),
+    businessName: trader.businessName ?? null,
+    businessFocus: trader.businessFocus ?? null,
     neighborhood: trader.neighborhood,
     tag: trader.tag,
     tagVerified: !!trader.verified,
@@ -2002,7 +2032,7 @@ export function getPlatformCounts(now = Date.now()): PlatformCounts {
   for (const d of state.drops.values()) for (const e of d.edges) if (e.doneAt) trades.push({ at: e.doneAt, ids: [e.fromId, e.toId] })
   return platformCounts(
     {
-      traders: [...state.traders.values()].map((t) => ({ id: t.id, joinedAt: t.joinedAt, verified: !!t.verified })),
+      traders: [...state.traders.values()].map((t) => ({ id: t.id, joinedAt: t.joinedAt, verified: !!t.verified, business: accountTypeOf(t.kind) === 'business' })),
       items: [...state.items.values()].map((i) => ({ ownerId: i.ownerId, at: i.createdAt })),
       offers: [...state.offers.values()].map((o) => ({ fromId: o.fromId, at: o.createdAt })),
       trades,

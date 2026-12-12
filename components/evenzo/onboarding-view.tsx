@@ -4,11 +4,13 @@ import { useEffect, useState, type FormEvent } from 'react'
 import Image from 'next/image'
 import { ArrowLeft, ArrowRight, BadgeCheck, Compass, Fingerprint, ListOrdered, LogIn, MapPin, ShieldCheck, Sparkles, Stamp, UserPlus, X } from 'lucide-react'
 import { browserSupportsWebAuthn, startAuthentication } from '@simplewebauthn/browser'
-import { TRADER_KINDS } from '@/lib/catalog'
 import { send } from '@/lib/floor-client'
 import { cn } from '@/lib/utils'
 import { AreaOptions } from './area-options'
 import { Field, inputClass } from './bits'
+import { AccountFields } from './account-fields'
+
+const EVERYONE_WELCOME = 'Individuals, local shops, brands, studios & showrooms—everyone who trades is welcome on the Evenzo Showroom Floor.'
 
 export type OnboardingMode = 'welcome' | 'signup' | 'signin' | 'tour'
 export const ONBOARDING_DISMISSED_KEY = 'evz_onboarding_dismissed'
@@ -18,7 +20,7 @@ const TOUR = [
     icon: Compass,
     title: 'The Live Trading Floor',
     body: 'Trade across 31 categories — from video games, PSA graded cards and art to vehicles, sealed pantry finds, pet gear and tech — across all 5 NYC boroughs and Long Island (Nassau & Suffolk).',
-    points: ['Designer and non-designer, vintage, old and new — everything has trade value.', 'Every listing shows Make/Brand, Model, Year, Type and Condition.'],
+    points: [EVERYONE_WELCOME, 'Designer and non-designer, vintage, old and new — everything has trade value.', 'Every listing shows Make/Brand, Model, Year, Type and Condition.'],
   },
   {
     icon: ShieldCheck,
@@ -141,6 +143,7 @@ function Welcome({ signedIn, go, onClose }: { signedIn: boolean; go: (m: Onboard
         <h2 className="text-balance text-3xl sm:text-4xl font-bold leading-tight tracking-tight">Welcome to the Evenzo Trading Floor</h2>
         <p className="text-balance text-base font-medium text-foreground">Trade what you have for what you really want.</p>
         <p className="text-sm text-soft">Real data. Zero cash. Zero middlemen.</p>
+        <p data-testid="onb-everyone" className="rounded-lg border border-live/40 bg-live/10 px-3 py-2 text-sm font-semibold text-foreground">{EVERYONE_WELCOME}</p>
         <p data-testid="onb-story-rule" className="text-sm font-medium text-value">Every item — from individuals and businesses alike — comes with a real photo and its story, so nothing is ever a blank listing.</p>
       </div>
       <div className="flex flex-col gap-3 short:col-start-2 short:row-span-2 short:row-start-1">
@@ -256,10 +259,11 @@ function SignUp({ onAuthed, go }: { onAuthed: () => void; go: (m: OnboardingMode
       <div className="text-center">
         <h2 className="text-2xl font-bold">Sign Up · new trader</h2>
         <p className="mt-1 text-sm text-soft">Get your Digital ID Tag, then verify it with a live selfie and a device passkey.</p>
+        <p data-testid="onb-signup-everyone" className="mt-2 rounded-lg border border-live/40 bg-live/10 px-3 py-2 text-sm font-semibold text-foreground">{EVERYONE_WELCOME}</p>
         <p data-testid="onb-signup-story-rule" className="mt-2 rounded-lg border border-value/40 bg-value/10 px-3 py-2 text-sm font-medium text-foreground">Every trader — individuals and businesses alike — attaches a real photo and the story and significance behind every item they list, so nothing is ever a blank listing.</p>
       </div>
       <form className="flex flex-col gap-4" onSubmit={submit}>
-        <Field label="Your trader name or handle">
+        <Field label="Your name or handle">
           <input name="name" required minLength={2} maxLength={30} autoComplete="nickname" placeholder="Maya" className={inputClass} />
         </Field>
         <Field label="Neighborhood (NYC or Long Island)">
@@ -267,13 +271,7 @@ function SignUp({ onAuthed, go }: { onAuthed: () => void; go: (m: OnboardingMode
             <AreaOptions />
           </select>
         </Field>
-        <Field label="You are trading as">
-          <select name="kind" defaultValue="person" className={inputClass}>
-            {TRADER_KINDS.map((k) => (
-              <option key={k.id} value={k.id}>{k.name}</option>
-            ))}
-          </select>
-        </Field>
+        <AccountFields />
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <button type="submit" disabled={pending} className="min-h-13 rounded-xl bg-offer text-base font-bold text-offer-foreground disabled:opacity-50">
           {pending ? 'Creating your Tag…' : 'Create my Digital ID Tag'}

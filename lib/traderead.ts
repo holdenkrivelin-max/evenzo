@@ -307,7 +307,7 @@ export function tradeUpPaths(input: {
 
 // ---------- Platform Trades & Traders counter: strictly real timestamps in America/New_York, 0 when nothing happened ----------
 export interface PlatformInput {
-  traders: { id: string; joinedAt: number; verified: boolean }[]
+  traders: { id: string; joinedAt: number; verified: boolean; business: boolean }[]
   items: { ownerId: string; at: number }[]
   offers: { fromId: string; at: number }[]
   /** Every completed trade (completed offer, Clear-Out lot swap, Drop swap) with both traders. */
@@ -381,6 +381,8 @@ export function platformCounts(input: PlatformInput, now: number): PlatformCount
     timeZone: NY_TZ,
     tradersTotal: input.traders.length,
     tradersVerified: input.traders.filter((t) => t.verified).length,
+    businessesTotal: input.traders.filter((t) => t.business).length,
+    individualsTotal: input.traders.filter((t) => !t.business).length,
     windows: {
       today: win(todayStart, 'Today', 'Since midnight New York time'),
       week: win(now - 7 * DAY, 'This week', 'Last 7 days'),

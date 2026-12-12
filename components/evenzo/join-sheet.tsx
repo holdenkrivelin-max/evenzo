@@ -1,10 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { TRADER_KINDS } from '@/lib/catalog'
 import { AreaOptions } from './area-options'
 import { send } from '@/lib/floor-client'
 import { Field, Sheet, inputClass } from './bits'
+import { AccountFields } from './account-fields'
 
 export function JoinSheet({ open, onClose, onJoined }: { open: boolean; onClose: () => void; onJoined: () => void }) {
   const [error, setError] = useState<string | null>(null)
@@ -40,15 +40,7 @@ export function JoinSheet({ open, onClose, onJoined }: { open: boolean; onClose:
             <AreaOptions />
           </select>
         </Field>
-        <Field label="You are trading as">
-          <select name="kind" defaultValue="person" className={inputClass}>
-            {TRADER_KINDS.map((k) => (
-              <option key={k.id} value={k.id}>
-                {k.name}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <AccountFields />
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <button type="submit" disabled={pending} className="min-h-12 rounded-lg bg-live font-semibold text-live-foreground disabled:opacity-50">
           {pending ? 'Joining…' : 'Go live'}

@@ -59,6 +59,10 @@ export function PlatformCountsCard({ platform }: { platform: PlatformCounts }) {
       </div>
       <p data-testid="pc-note" className="text-xs text-foreground/80">{w.label} · {w.note} · New York time</p>
 
+      <p data-testid="pc-split" className="text-sm font-semibold text-foreground">
+        <span data-testid="pc-individuals">{platform.individualsTotal}</span> {platform.individualsTotal === 1 ? 'person' : 'people'} · <span data-testid="pc-businesses">{platform.businessesTotal}</span> {platform.businessesTotal === 1 ? 'business / showroom' : 'businesses / showrooms'}
+      </p>
+
       <div className="grid grid-cols-2 gap-2">
         <Tile id="trades" label="Trades Completed" value={w.trades} tone="text-live" />
         <Tile id="traders" label="Traders" value={win === 'all' ? platform.tradersTotal : w.tradersActive} tone="text-value">

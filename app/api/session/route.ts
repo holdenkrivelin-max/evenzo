@@ -7,7 +7,7 @@ export async function POST(req: Request) {
   try {
     await ready()
     const body = await readJson(req)
-    const { sessionId } = joinFloor({ name: body.name, neighborhood: body.neighborhood, kind: body.kind })
+    const { sessionId } = joinFloor({ name: body.name, neighborhood: body.neighborhood, kind: body.kind, businessName: body.businessName, businessFocus: body.businessFocus })
     const jar = await cookies()
     jar.set(SESSION_COOKIE, sessionId, {
       httpOnly: true,

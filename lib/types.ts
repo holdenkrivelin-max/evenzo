@@ -1,9 +1,12 @@
-import type { CategoryId, Condition, MicroId, NeighborhoodId, TraderKind } from './catalog'
+import type { AccountType, CategoryId, Condition, MicroId, NeighborhoodId, TraderKind } from './catalog'
 
 export interface TraderSummary {
   id: string
   name: string
   kind: TraderKind
+  accountType: AccountType
+  businessName: string | null
+  businessFocus: string | null
   neighborhood: NeighborhoodId
   tag: string
   tagVerified: boolean
@@ -221,6 +224,8 @@ export interface FeedParty {
   name: string
   neighborhood: NeighborhoodId
   kind: TraderKind
+  accountType: AccountType
+  businessName?: string | null
 }
 
 export interface FeedEvent {
@@ -650,6 +655,9 @@ export interface PlatformCounts {
   timeZone: 'America/New_York'
   tradersTotal: number
   tradersVerified: number
+  /** Real split of tradersTotal: Business / Showroom accounts vs individuals (0 when none). */
+  businessesTotal: number
+  individualsTotal: number
   windows: Record<PlatformWindowKey, PlatformWindow & { label: string; note: string }>
   daily: PlatformPeriod[]
   weekly: PlatformPeriod[]

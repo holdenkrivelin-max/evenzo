@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { Sheet } from './bits'
 import { Avatar } from './avatar'
 import { ItemTagCard } from './item-tag'
+import { BusinessBadge } from './business-badge'
 
 const DAY = 86_400_000
 const FRAMES = [
@@ -91,8 +92,11 @@ export function TraderItemsDropdown({ trader, className }: { trader: TraderRef; 
   if (!ctx) return null
   const items = ctx.byOwner.get(trader.id) ?? []
   const n = items.length
+  const known = ctx.owners.get(trader.id)
+  const badgeSrc = { accountType: trader.accountType ?? known?.accountType, kind: trader.kind ?? known?.kind }
   return (
     <>
+      <BusinessBadge trader={badgeSrc} />
       <button
         type="button"
         data-testid="trader-items-trigger"
@@ -165,8 +169,10 @@ function Panel({ ctx, trader, items, onClose }: { ctx: Ctx; trader: TraderRef; i
             <p className="flex min-w-0 items-center gap-1.5 text-base font-semibold">
               <span className="truncate">{t.name}</span>
               {t.idVerified && <BadgeCheck className="size-4 shrink-0 text-live" aria-label="Verified Digital ID" />}
+              <BusinessBadge trader={t} />
             </p>
-            <p className="truncate text-sm text-soft">
+            {t.businessName && <p data-testid="trader-items-business" className="break-words text-sm font-semibold text-value">{t.businessName}{t.businessFocus ? ' · ' + t.businessFocus : ''}</p>}
+            <p className="text-sm text-soft">
               {t.idVerified ? 'Verified Digital ID' : t.tagVerified ? 'Verified tag' : 'Digital ID not verified yet'}
               {hood ? ' · ' + hood : ''}
             </p>

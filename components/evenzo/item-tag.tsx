@@ -7,6 +7,7 @@ import { brandLabel, getCategory, getMicro, getNeighborhood, getTraderKind, isEx
 import type { ItemTag } from '@/lib/types'
 import { LiveDot, Pct, Trend } from './bits'
 import { Avatar, PerkBadge } from './avatar'
+import { BusinessBadge } from './business-badge'
 import { useAskExperts } from './ask-context'
 import { QueueStrip } from './queue-view'
 
@@ -46,8 +47,8 @@ export function ItemTagCard({
       )}
       <header className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-xs text-muted-foreground">
-            {category?.name} <span aria-hidden="true">›</span> {micro?.name}
+          <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            <BusinessBadge trader={item.owner} /> {category?.name} <span aria-hidden="true">›</span> {micro?.name}
           </p>
           <h3 className="text-pretty text-base font-semibold leading-snug">{item.title}</h3>
           <p className="text-xs text-muted-foreground">

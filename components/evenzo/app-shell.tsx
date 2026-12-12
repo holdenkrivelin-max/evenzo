@@ -204,7 +204,7 @@ export function AppShell() {
                 <span className="font-mono text-xs text-value">{floor.wants.length} wanted</span>
               </button>
             </div>
-            <FloorView floor={floor} onOpenCounts={() => go('ask')} />
+            <FloorView floor={floor} onOpenCounts={() => go('ask')} onOffer={offer} canOffer={floor.myItems.some((i) => i.status === 'available')} busyId={busyId} />
           </>
         )}
         {floor && tab === 'search' && (
