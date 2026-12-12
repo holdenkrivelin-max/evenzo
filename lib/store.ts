@@ -53,6 +53,9 @@ import type {
   ConsistencyTier,
   ProfileView,
   TradeStampView,
+  StampHandoff,
+  HandoffView,
+  SafeHandoffCounts,
   ConsistencyView,
   BandRows,
   ValueBaselines,
@@ -67,6 +70,7 @@ import { SLOT_MINUTES, advanceQueues, isActiveTicket, lineOf, nextCode, queueKey
 import { bandOf, gapPctOf, platformCounts, tradeUpPaths } from './traderead'
 import * as db from './db'
 import { storyProblem } from './validation'
+import { areaNameOf, getSafeSpot, suggestSafeSpots, validateCustomSpot, SAFE_SPOT_TYPE_LABEL, SAFE_SPOT_WHY, SAFE_SPOTS } from './safe-spots'
 import { LISTING_PHOTO_MESSAGE, similarity, MATCH_THRESHOLD, type Fingerprint, type PhotoPurpose } from './photos'
 
 const ONLINE_WINDOW_MS = 45_000
@@ -134,6 +138,21 @@ export interface Item {
   clearOutId?: string
 }
 
+export interface Handoff {
+  spotId?: string
+  /** Empty until a spot is chosen (a safety alert can be raised before that). */
+  spotName: string
+  custom: boolean
+  spotBy: string
+  spotAt: number
+  meetAt?: string | null
+  checkIns: Record<string, number>
+  paused: boolean
+  pausedBy?: string
+  events: { id: string; by: string; at: number; kind: 'alert' | 'resume'; note: string }[]
+  safetyStatus?: 'confirmed_safe' | 'completed_unconfirmed'
+}
+
 export interface Offer {
   id: string
   fromId: string
@@ -153,6 +172,8 @@ export interface Offer {
   answeredAt?: number | null
   completedAt?: number | null
   swap?: Record<string, SwapSide>
+  /** Safe Trade Spot, check-ins and safety log — stored inside the offer JSON (no schema change). */
+  handoff?: Handoff
   mode?: 'meet' | 'stoop'
   stoopBy?: string
   stoopAt?: number
@@ -629,6 +650,15 @@ export interface TradeStamp {
   stampedAt: number
   /** Exact elapsed ms from the offer / drop start to the completed swap or handoff. */
   durationMs?: number | null
+  /** Permanent Safe Trade Spot handoff record (shared by both traders' stamps). */
+  handoff?: {
+    spotId?: string
+    spotName: string
+    custom: boolean
+    checkIns: { traderId: string; name: string; at: number }[]
+    safetyStatus: 'confirmed_safe' | 'completed_unconfirmed'
+    alertsLogged: number
+  }
 }
 const gStamp = globalThis as unknown as { __evzStampIdx?: Map<string, TradeStamp[]>; __evzCCache?: Map<string, Consistency> }
 const stampsByTrader = (gStamp.__evzStampIdx ??= new Map<string, TradeStamp[]>())
@@ -642,7 +672,7 @@ function rebuildStampIndex() {
   consistencyCache.clear()
 }
 interface StampSide { traderId: string; counterpartId: string; gave: string[]; got: string[] }
-function stampTrade(refId: string, at: number, startAt: number, type: StampType, neighborhood: string, sides: StampSide[]) {
+function stampTrade(refId: string, at: number, startAt: number, type: StampType, neighborhood: string, sides: StampSide[], handoff?: TradeStamp['handoff']) {
   const fresh = sides.filter((sd) => !state.stamps.has(stampId(refId, sd.traderId)))
   if (!fresh.length) return
   const code = 'EVZ-' + String(++state.meta.stampSeq).padStart(4, '0')
@@ -660,6 +690,7 @@ function stampTrade(refId: string, at: number, startAt: number, type: StampType,
       neighborhood,
       stampedAt: at,
       durationMs: Number.isFinite(startAt) && at >= startAt ? Math.round(at - startAt) : null,
+      ...(handoff ? { handoff } : {}),
     }
     state.stamps.set(st.id, st)
     const arr = stampsByTrader.get(sd.traderId) ?? []
@@ -681,10 +712,21 @@ function stampOffer(o: Offer, at: number) {
   const ti = state.items.get(o.toItemId)
   if (!fi || !ti || !state.traders.has(o.fromId) || !state.traders.has(o.toId)) return
   const hood = state.traders.get(o.toId)!.neighborhood
+  const h = o.handoff
+  const handoff: TradeStamp['handoff'] = h && h.spotName && o.mode !== 'stoop' && h.safetyStatus
+    ? {
+        spotId: h.spotId,
+        spotName: h.spotName,
+        custom: h.custom,
+        checkIns: Object.entries(h.checkIns).map(([traderId, t]) => ({ traderId, name: state.traders.get(traderId)?.name ?? 'A trader', at: t })).sort((x, y) => x.at - y.at),
+        safetyStatus: h.safetyStatus,
+        alertsLogged: h.events.filter((e) => e.kind === 'alert').length,
+      }
+    : undefined
   stampTrade('o' + o.id.slice(0, 8), at, o.createdAt, offerType(o, fi, ti), hood, [
     { traderId: o.fromId, counterpartId: o.toId, gave: [fi.title], got: [ti.title] },
     { traderId: o.toId, counterpartId: o.fromId, gave: [ti.title], got: [fi.title] },
-  ])
+  ], handoff)
 }
 function stampLot(l: Lot, at: number) {
   const owner = state.traders.get(l.ownerId)
@@ -817,6 +859,22 @@ function consistencyView(traderId: string, now: number): ConsistencyView {
   }
 }
 
+function stampHandoffView(x: TradeStamp, viewerId: string): StampHandoff | null {
+  const h = x.handoff
+  if (!h) return null
+  const spot = getSafeSpot(h.spotId)
+  return {
+    spotName: h.spotName,
+    typeLabel: spot ? SAFE_SPOT_TYPE_LABEL[spot.type] : null,
+    address: spot?.address ?? null,
+    areaName: spot ? areaNameOf(spot.area) : null,
+    custom: h.custom,
+    checkIns: h.checkIns.map((c) => ({ name: c.name, byMe: c.traderId === viewerId, at: c.at })),
+    safetyStatus: h.safetyStatus,
+    alertsLogged: h.alertsLogged,
+  }
+}
+
 function profileView(viewer: Trader, now: number, sum: (t: Trader) => TraderSummary): ProfileView {
   const list = stampsByTrader.get(viewer.id) ?? []
   const stamps: TradeStampView[] = [...list].reverse().map((x) => {
@@ -833,6 +891,7 @@ function profileView(viewer: Trader, now: number, sum: (t: Trader) => TraderSumm
       counterpart: other ? sum(other) : null,
       counterpartName: x.counterpartName,
       first: list[0]?.id === x.id,
+      handoff: stampHandoffView(x, viewer.id),
     }
   })
   return { stamps, consistency: consistencyView(viewer.id, now) }
@@ -1602,6 +1661,114 @@ export function actOnOffer(traderId: string, offerId: string, input: Record<stri
   save()
 }
 
+// ---------- Safe Trade Spots & tracked handoffs ----------
+const HANDOFF_ALERT_GUIDANCE = 'Step away to a staffed public space. Call 911 in an emergency.'
+function handoffError(fn: () => string): string {
+  try { return fn() } catch (e) { throw new FloorError(e instanceof Error ? e.message : 'Could not use that spot') }
+}
+/** One handoff step on an accepted trade: pick_spot, check_in, safety_alert, resume. Stored inside the offer JSON. */
+export function handoffAction(traderId: string, offerId: string, input: Record<string, unknown>) {
+  requireVerified(state.traders.get(traderId))
+  const offer = state.offers.get(offerId)
+  if (!offer || (offer.fromId !== traderId && offer.toId !== traderId)) throw new FloorError('Offer not found', 404)
+  if (offer.status !== 'accepted') throw new FloorError('Safe Trade Spots open once the trade is accepted', 409)
+  if (offer.completedAt) throw new FloorError('This trade is complete', 409)
+  if (offer.mode === 'stoop') throw new FloorError('A Stoop Drop has no meetup, so there is no handoff spot to track', 409)
+  const now = Date.now()
+  const me = state.traders.get(traderId)!
+  const say = (text: string) => { (offer.messages ??= []).push({ id: randomUUID(), by: traderId, text, at: now }) }
+  const h = offer.handoff
+  const action = input.action
+  if (action === 'pick_spot') {
+    if (h?.paused) throw new FloorError('This handoff is paused for safety — resume it first', 409)
+    if (h && Object.keys(h.checkIns).length) throw new FloorError('Someone has already checked in, so the spot is locked', 409)
+    const safe = getSafeSpot(input.spotId)
+    let spotName: string
+    if (safe) spotName = safe.name
+    else if (input.spotId) throw new FloorError('Unknown Safe Trade Spot')
+    else spotName = handoffError(() => validateCustomSpot(input.customName))
+    const meetAt = input.meetAt ? parseMeetAt(input.meetAt) : h?.meetAt ?? offer.meetAt
+    offer.handoff = { spotId: safe?.id, spotName, custom: !safe, spotBy: traderId, spotAt: now, meetAt, checkIns: {}, paused: false, events: h?.events ?? [] }
+    say('Safe Trade Spot: ' + spotName + ' · ' + new Date(meetAt).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET')
+  } else if (action === 'check_in') {
+    if (!h?.spotName) throw new FloorError('Pick a Safe Trade Spot first', 409)
+    if (h.paused) throw new FloorError('This handoff is paused for safety. ' + HANDOFF_ALERT_GUIDANCE, 409)
+    if (h.checkIns[traderId]) throw new FloorError('You are already checked in', 409)
+    h.checkIns[traderId] = now
+    say(me.name + ' is here at ' + h.spotName)
+  } else if (action === 'safety_alert') {
+    const note = cleanText(input.note, 'Note', 200)
+    const base: Handoff = h ?? { spotName: '', custom: true, spotBy: traderId, spotAt: now, meetAt: null, checkIns: {}, paused: false, events: [] }
+    if (base.paused) throw new FloorError('This handoff is already paused', 409)
+    base.paused = true
+    base.pausedBy = traderId
+    base.events.push({ id: randomUUID(), by: traderId, at: now, kind: 'alert', note })
+    offer.handoff = base
+    say('Safety alert: ' + me.name + ' paused the handoff. ' + HANDOFF_ALERT_GUIDANCE)
+  } else if (action === 'resume') {
+    if (!h?.paused) throw new FloorError('This handoff is not paused', 409)
+    if (h.pausedBy !== traderId) throw new FloorError('Only the person who raised the alert can resume. You can still call off the swap.', 409)
+    h.paused = false
+    h.pausedBy = undefined
+    h.events.push({ id: randomUUID(), by: traderId, at: now, kind: 'resume', note: '' })
+    say(me.name + ' resumed the handoff')
+  } else throw new FloorError('Unknown handoff action')
+  offer.updatedAt = now
+  save()
+}
+
+function handoffView(o: Offer, viewer: Trader, counterpart: Trader): HandoffView | null {
+  if (o.status !== 'accepted' || o.mode === 'stoop') return null
+  const h = o.handoff
+  const spot = getSafeSpot(h?.spotId)
+  const done = !!o.completedAt
+  const paused = !!h?.paused
+  const nameOf = (id: string) => state.traders.get(id)?.name ?? 'A trader'
+  return {
+    suggestions: suggestSafeSpots(viewer.neighborhood, counterpart.neighborhood),
+    myAreaName: areaNameOf(viewer.neighborhood),
+    theirAreaName: areaNameOf(counterpart.neighborhood),
+    spot: h?.spotName
+      ? {
+          id: h.spotId ?? null,
+          name: h.spotName,
+          typeLabel: spot ? SAFE_SPOT_TYPE_LABEL[spot.type] : null,
+          address: spot?.address ?? null,
+          areaName: spot ? areaNameOf(spot.area) : null,
+          custom: h.custom,
+          why: spot ? SAFE_SPOT_WHY[spot.type] : 'A public place you chose together. Pick somewhere well lit, busy and open — never a private spot.',
+        }
+      : null,
+    spotByMe: h?.spotBy === viewer.id,
+    spotAt: h?.spotName ? h.spotAt : null,
+    meetAt: h?.meetAt ?? null,
+    checkIns: { me: h?.checkIns[viewer.id] ?? null, them: h?.checkIns[counterpart.id] ?? null },
+    paused,
+    pausedByMe: paused && h?.pausedBy === viewer.id,
+    events: (h?.events ?? []).map((e) => ({ id: e.id, byMe: e.by === viewer.id, byName: nameOf(e.by), at: e.at, kind: e.kind, note: e.note })),
+    canPick: !done && !paused && !(h && Object.keys(h.checkIns).length),
+    safetyStatus: h?.safetyStatus ?? null,
+  }
+}
+
+/** Real counts only: completed trades where a spot was chosen and both traders checked in. 0 when none. */
+export function safeHandoffCounts(): SafeHandoffCounts {
+  let total = 0
+  const by = new Map<string, number>()
+  for (const o of state.offers.values()) {
+    if (o.status !== 'accepted' || !o.completedAt || o.handoff?.safetyStatus !== 'confirmed_safe') continue
+    total++
+    if (o.handoff.spotId) by.set(o.handoff.spotId, (by.get(o.handoff.spotId) ?? 0) + 1)
+  }
+  const spots: SafeHandoffCounts['spots'] = []
+  for (const [id, count] of by) {
+    const s = SAFE_SPOTS.find((x) => x.id === id)
+    if (s) spots.push({ id, name: s.name, typeLabel: SAFE_SPOT_TYPE_LABEL[s.type], areaName: areaNameOf(s.area), count })
+  }
+  spots.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+  return { total, spots }
+}
+
 const STOOP_GRACE_MS = 2 * 60 * 60_000
 
 // Stoop Drop: if the pickup is not confirmed by both sides inside the agreed window (meet time + 2 hours), the trade
@@ -1660,6 +1827,7 @@ function swapStep(offer: Offer, traderId: string, action: string, input: Record<
     offer.updatedAt = now
     return
   }
+  if (offer.handoff?.paused) throw new FloorError('This handoff is paused for safety. Step away to a staffed public space — call 911 in an emergency. The person who raised the alert can resume it.', 409)
   const itemId = typeof input.itemId === 'string' ? input.itemId : ''
   if (!itemIds.includes(itemId)) throw new FloorError('That item is not part of this trade')
   const item = state.items.get(itemId)!
@@ -1683,6 +1851,9 @@ function swapStep(offer: Offer, traderId: string, action: string, input: Record<
   offer.lastActorId = traderId
   if (itemIds.every((id) => offer.swap![id]?.confirmed)) {
     offer.completedAt = now
+    if (offer.handoff?.spotName && offer.mode !== 'stoop') {
+      offer.handoff.safetyStatus = offer.handoff.checkIns[offer.fromId] && offer.handoff.checkIns[offer.toId] ? 'confirmed_safe' : 'completed_unconfirmed'
+    }
     const a = state.traders.get(offer.fromId)!
     const b = state.traders.get(offer.toId)!
     const fi = state.items.get(offer.fromItemId)!
@@ -2036,7 +2207,7 @@ export function getPlatformCounts(now = Date.now()): PlatformCounts {
   for (const o of state.offers.values()) if (o.status === 'accepted' && o.completedAt) trades.push({ at: o.completedAt, ids: [o.fromId, o.toId] })
   for (const l of state.lots.values()) if (l.completedAt) trades.push({ at: l.completedAt, ids: [l.ownerId, l.takerId] })
   for (const d of state.drops.values()) for (const e of d.edges) if (e.doneAt) trades.push({ at: e.doneAt, ids: [e.fromId, e.toId] })
-  return platformCounts(
+  return { ...platformCounts(
     {
       traders: [...state.traders.values()].map((t) => ({ id: t.id, joinedAt: t.joinedAt, verified: !!t.verified, business: accountTypeOf(t.kind) === 'business' })),
       items: [...state.items.values()].map((i) => ({ ownerId: i.ownerId, at: i.createdAt })),
@@ -2044,7 +2215,7 @@ export function getPlatformCounts(now = Date.now()): PlatformCounts {
       trades,
     },
     now,
-  )
+  ), safeHandoffs: safeHandoffCounts() }
 }
 
 export function getFloor(viewerId: string | null): FloorPayload {
@@ -2129,6 +2300,7 @@ export function getFloor(viewerId: string | null): FloorPayload {
           const counterpart = state.traders.get(iAmInitiator ? o.toId : o.fromId)!
           return {
             id: o.id,
+            handoff: handoffView(o, viewer, counterpart),
             messages: (o.messages ?? []).map((m) => ({ id: m.id, byMe: m.by === viewer.id, text: m.text, at: m.at })),
             iAmInitiator,
             myTurn: o.status === 'open' && o.turn === viewer.id,

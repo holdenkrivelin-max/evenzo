@@ -17,6 +17,7 @@ import { LotCard } from './clearout-view'
 import { DecisionHint, TradeReadCard } from './trade-read'
 import { UpForTrade } from './up-for-trade'
 import { MyQueueCard } from './queue-view'
+import { SafeHandoffCard } from './safe-handoff-card'
 import { bandLabel, bandOf, gapPctOf, sideOf, tradeRead } from '@/lib/traderead'
 import type { ItemTag } from '@/lib/types'
 
@@ -289,6 +290,7 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
           Stoop Drop instead — no meetup (small items: pet gear, sealed snacks, games, tools, art supplies…)
         </button>
       )}
+      {offer.handoff && <SafeHandoffCard offer={offer} onChange={onChange} />}
       {offer.status === 'accepted' && !offer.completedAt && <SwapPanel offer={offer} busy={busy} act={act} />}
       {offer.completedAt && (
         <p className="text-sm text-live">

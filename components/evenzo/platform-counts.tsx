@@ -63,6 +63,18 @@ export function PlatformCountsCard({ platform }: { platform: PlatformCounts }) {
         <span data-testid="pc-individuals">{platform.individualsTotal}</span> {platform.individualsTotal === 1 ? 'person' : 'people'} · <span data-testid="pc-businesses">{platform.businessesTotal}</span> {platform.businessesTotal === 1 ? 'business / showroom' : 'businesses / showrooms'}
       </p>
 
+      <p data-testid="pc-safe" className="text-sm font-semibold text-foreground">
+        Tracked Safe Handoffs: <span data-testid="pc-safe-total" className="font-mono text-live">{platform.safeHandoffs.total}</span>
+        <span className="ml-1 text-xs font-normal text-foreground/80">· both traders checked in at a public Safe Trade Spot</span>
+      </p>
+      {platform.safeHandoffs.spots.length > 0 && (
+        <ul data-testid="pc-safe-spots" className="flex flex-col gap-1 text-xs text-foreground/80">
+          {platform.safeHandoffs.spots.slice(0, 3).map((s) => (
+            <li key={s.id} className="break-words">{s.name} · {s.areaName} · <span className="font-mono text-live">{s.count}</span> {s.count === 1 ? 'handoff' : 'handoffs'}</li>
+          ))}
+        </ul>
+      )}
+
       <div className="grid grid-cols-2 gap-2">
         <Tile id="trades" label="Trades Completed" value={w.trades} tone="text-live" />
         <Tile id="traders" label="Traders" value={win === 'all' ? platform.tradersTotal : w.tradersActive} tone="text-value">

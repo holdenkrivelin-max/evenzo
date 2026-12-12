@@ -28,6 +28,20 @@ export interface TraderSummary {
 export type StampType = 'Floor Swap' | 'Stoop Drop' | 'Clear-Out' | 'Sample-Sale Drop' | 'Drop'
 export type ConsistencyTier = 'first-stamp' | 'steady' | 'regular' | 'anchor'
 
+/** The Safe Trade Spot handoff record kept permanently on a Trade Stamp. */
+export interface StampHandoff {
+  spotName: string
+  /** Null for a custom public spot the traders named themselves. */
+  typeLabel: string | null
+  address: string | null
+  areaName: string | null
+  custom: boolean
+  checkIns: { name: string; byMe: boolean; at: number }[]
+  safetyStatus: HandoffSafetyStatus
+  alertsLogged: number
+}
+export type HandoffSafetyStatus = 'confirmed_safe' | 'completed_unconfirmed'
+
 export interface TradeStampView {
   id: string
   code: string
@@ -41,6 +55,7 @@ export interface TradeStampView {
   counterpart: TraderSummary | null
   counterpartName: string
   first: boolean
+  handoff: StampHandoff | null
 }
 
 export interface ConsistencyView {
@@ -133,6 +148,11 @@ export interface ItemTag {
   coaching?: string[]
 }
 
+import type { SuggestedSpot } from './safe-spots'
+export interface SafeHandoffCounts {
+  total: number
+  spots: { id: string; name: string; typeLabel: string; areaName: string; count: number }[]
+}
 export type OfferAction = 'offered' | 'countered_time' | 'countered_item' | 'accepted' | 'declined'
 
 export type GapBand = 'close' | 'fair' | 'wide'
@@ -194,8 +214,38 @@ export interface TradeRead {
 
 export interface OfferMessage { id: string; byMe: boolean; text: string; at: number }
 
+export interface HandoffSpotView {
+  id: string | null
+  name: string
+  typeLabel: string | null
+  address: string | null
+  areaName: string | null
+  custom: boolean
+  why: string
+}
+export interface HandoffEventView { id: string; byMe: boolean; byName: string; at: number; kind: 'alert' | 'resume'; note: string }
+export interface HandoffView {
+  /** The suggested Safe Trade Spots for BOTH traders' areas (3–5). */
+  suggestions: SuggestedSpot[]
+  myAreaName: string
+  theirAreaName: string
+  spot: HandoffSpotView | null
+  spotByMe: boolean
+  spotAt: number | null
+  meetAt: string | null
+  checkIns: { me: number | null; them: number | null }
+  paused: boolean
+  /** Who raised the open alert (only that person can resume). */
+  pausedByMe: boolean
+  events: HandoffEventView[]
+  /** Spot can still be changed (nobody has checked in, not paused, not complete). */
+  canPick: boolean
+  safetyStatus: HandoffSafetyStatus | null
+}
+
 export interface OfferView {
   id: string
+  handoff: HandoffView | null
   messages: OfferMessage[]
   iAmInitiator: boolean
   myTurn: boolean
@@ -658,6 +708,8 @@ export interface PlatformCounts {
   /** Real split of tradersTotal: Business / Showroom accounts vs individuals (0 when none). */
   businessesTotal: number
   individualsTotal: number
+  /** Real tracked handoffs: completed trades where both traders checked in at a chosen public spot (0 when none). */
+  safeHandoffs: SafeHandoffCounts
   windows: Record<PlatformWindowKey, PlatformWindow & { label: string; note: string }>
   daily: PlatformPeriod[]
   weekly: PlatformPeriod[]

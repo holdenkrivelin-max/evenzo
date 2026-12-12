@@ -13,6 +13,7 @@ import { SectionTitle } from './bits'
 import { CameraCapture } from './camera'
 import { BusinessBadge } from './business-badge'
 import { AccountFields } from './account-fields'
+import { StampHandoffRecord } from './safe-handoff-card'
 
 const dateLabel = (at: number) => new Date(at).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' })
 const timeLabel = (at: number) => new Date(at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })
@@ -229,6 +230,7 @@ function StampRow({ s }: { s: TradeStampView }) {
         {s.counterpart && <TraderItemsDropdown trader={s.counterpart} />}
         <span className="min-w-0 break-words">with {s.counterpart?.name ?? s.counterpartName} · {hoodName(s.neighborhood)} · {dateLabel(s.stampedAt)}, {timeLabel(s.stampedAt)} ET</span>
       </p>
+      {s.handoff && <StampHandoffRecord handoff={s.handoff} />}
       {s.durationMs !== null && <p data-testid="stamp-duration" className="text-xs font-medium text-live">Completed in {fmtDuration(s.durationMs)}</p>}
     </li>
   )
