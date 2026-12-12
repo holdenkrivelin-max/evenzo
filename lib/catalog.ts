@@ -318,8 +318,9 @@ export const CATEGORIES = [
     name: 'Video Games & Retro Gaming',
     search: 'video game store',
     micros: [
-      micro('vg-ps5', 'PS5 Games & Consoles', 'ps5 playstation-5 playstation5'),
-      micro('vg-xbox', 'Xbox Games & Consoles', 'xbox series-x series-s xbox360 xbox-one'),
+      micro('vg-ps5', 'PS5 Consoles, Games & Controllers', 'ps5 playstation-5 playstation5 dualsense ps5-controller ps5-console ps5-game'),
+      micro('vg-xbox-classic', 'Original Xbox (1st Gen) & Xbox 360 (All Models, Games & Controllers)', 'original-xbox xbox-classic xbox-1st-gen xbox-first-gen xbox-og xbox-360 xbox360 xbox-360-s xbox-360-e xbox-360-elite xbox-360-arcade xbox-360-pro xbox-360-controller xbox-controller'),
+      micro('vg-xbox', 'Xbox One & Xbox Series X|S (Consoles, Games & Controllers)', 'xbox xbox-one xbox-one-s xbox-one-x series-x series-s xbox-series-x xbox-series-s xbox-controller'),
       micro('vg-switch', 'Nintendo Switch Games & Consoles', 'switch joy-con'),
       micro('vg-switch2', 'Nintendo Switch 2 Games & Consoles', 'switch-2 switch2 switch'),
       micro('vg-ds', 'Nintendo DS, 2DS & 3DS', 'ds 2ds 3ds nintendo-ds dsi ds-lite new-3ds'),
@@ -344,7 +345,10 @@ export const CATEGORIES = [
       micro('hair-styling', 'Flat Irons, Curling Irons & Styling Tools', 'flat-iron straightener straighteners curling-iron curling-wand wand curler curlers styling crimper hot-comb'),
       micro('hair-clippers', 'Clippers, Trimmers & Brushes', 'clippers clipper trimmer trimmers shaver hairbrush hair-brush brush comb detangler'),
       micro('hair-products', 'Hair Products & Supplies (Sealed/Unused)', 'shampoo conditioner gel hairspray hair-spray pomade mousse serum hair-oil hair-products hair-dye extensions wig wigs scrunchie hair-ties'),
-      micro('skincare', 'Skincare & Personal Care (Factory-Sealed)', 'skincare moisturizer sunscreen lotion cleanser perfume cologne deodorant razor toothbrush makeup cosmetics lipstick'),
+      micro('skincare', 'Skincare & Personal Care (Untouched / Factory-Sealed)', 'skincare moisturizer sunscreen cleanser razor toothbrush'),
+      micro('hb-makeup', 'Makeup & Cosmetics (Untouched / Factory-Sealed)', 'makeup cosmetics cosmetic lipstick lipsticks foundation eyeshadow eyeshadow-palette palette palettes mascara blush concealer primer bronzer lip-gloss lipgloss makeup-brush makeup-brushes beauty-blender'),
+      micro('hb-fragrance', 'Cologne, Perfumes & Fragrances (Unused / Sealed)', 'chanel-perfume chanel-fragrance dior-perfume dior-fragrance cologne-chanel perfume-chanel cologne colognes perfume perfumes fragrance fragrances eau-de-parfum eau-de-toilette parfum body-mist body-spray'),
+      micro('hb-hygiene', 'Deodorant & Personal Hygiene (Untouched / Factory-Sealed)', 'deodorant deodorants antiperspirant antiperspirants body-wash shower-gel body-lotion lotion bath-products soap feminine-hygiene'),
     ],
   },
   {
@@ -580,7 +584,7 @@ export function classifyItem(title: string, kind?: string, hint?: string, microH
       for (const w of m.words) {
         if (!w) continue
         if (w.includes('-')) {
-          if (joined.includes(w.replace(/-/g, ' ')) || words.includes(w)) score += 2
+          if (joined.includes(w.replace(/-/g, ' ')) || words.includes(w)) score += 3
           continue
         }
         const exact = words.findIndex((x, i) => !used.has(i) && x === w)
@@ -777,9 +781,9 @@ const G: Record<string, Omit<Guideline, 'key' | 'expiry' | 'expiryLabel'>> = {
     rules: ['Clean and usable', 'Honest note of any wear or missing parts', 'Safe to use — no recalled or broken-cord items'],
   },
   'hair-products': {
-    title: 'Sealed hair & beauty',
-    summary: 'Liquid, cream & spray products factory-sealed / unopened and unexpired.',
-    rules: ['Factory-sealed / unopened', 'Unexpired — add the expiration date if printed on it'],
+    title: 'Untouched & factory-sealed hair & beauty',
+    summary: 'Makeup, deodorant, fragrance, skincare and beauty products must be untouched & factory-sealed (fragrances unused / sealed or a full bottle, boxed) and unexpired. No opened, used, swatched or partially used products.',
+    rules: ['Untouched & factory-sealed — never opened, used, swatched or sampled (makeup, deodorant, personal hygiene, skincare and beauty products)', 'Fragrances: authentic, untouched / sealed, or a full bottle in its box', 'Unexpired — add the expiration date if printed on it'],
   },
   'hair-tools': {
     title: 'Hot tools & grooming',
@@ -893,7 +897,7 @@ export function guidelineFor(category: string, micro: string, title = ''): Guide
     case 'home-improvement': key = micro === 'hi-power' ? 'power-tools' : micro === 'hi-paint' ? 'paint-sealed' : 'hand-tools'; break
     case 'art': key = 'art'; break
     case 'bedding': key = micro === 'bed-candles' ? 'candles' : 'bedding'; break
-    case 'hair-beauty': key = micro === 'hair-products' || micro === 'skincare' ? 'hair-products' : 'hair-tools'; break
+    case 'hair-beauty': key = ['hair-products', 'skincare', 'hb-makeup', 'hb-fragrance', 'hb-hygiene'].includes(micro) ? 'hair-products' : 'hair-tools'; break
     case 'electronics': key = micro === 'headphones' ? 'earphones' : 'electronics'; break
     case 'jewelry': key = micro === 'jw-eyewear' ? 'eyewear' : micro === 'jw-apple' || micro === 'jw-android' ? 'smartwatch' : micro === 'jw-watches' || micro === 'jw-bands' ? 'watch' : 'jewelry'; break
   }
