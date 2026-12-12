@@ -14,6 +14,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       action: body.action,
       shift: body.shift,
       meetAt: body.meetAt,
+      message: body.message,
       side: body.side,
       itemId: body.itemId,
       photoId: body.photoId,

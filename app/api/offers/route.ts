@@ -10,6 +10,7 @@ export async function POST(req: Request) {
       theirItemId: body.theirItemId,
       myItemId: body.myItemId,
       meetAt: body.meetAt,
+      message: body.message,
     })
     return NextResponse.json({ id })
   } catch (error) {

@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, SendHorizontal } from 'lucide-react'
 import { CATEGORIES, NEIGHBORHOODS, getCategory, getMicro, getNeighborhood, type CategoryId, type MicroId } from '@/lib/catalog'
 import { send, timeAgo } from '@/lib/floor-client'
-import type { AreaRead, FloorPayload, ItemTag, SwapRead, TradeExpertsResult, ValueRange } from '@/lib/types'
+import type { AreaRead, FloorPayload, ItemTag, SwapRead, TradeExpertsResult, TradeRead, ValueRange } from '@/lib/types'
+import { TradeReadCard } from './trade-read'
 import { cn } from '@/lib/utils'
 import { Field, SectionTitle, inputClass } from './bits'
 import { ItemTagCard } from './item-tag'
@@ -15,9 +16,10 @@ const PROMPTS = [
   'How are lamps moving today?',
   'Who is trading furniture right now?',
   'What pairs with a vintage armchair?',
+  'Trade my lamp for an armchair — close in value?',
 ]
 
-type Turn = { q: string; a: string | null; result?: TradeExpertsResult | null; error?: boolean }
+type Turn = { q: string; a: string | null; result?: TradeExpertsResult | null; read?: TradeRead | null; error?: boolean }
 type Form = { item: string; category: string; micro: string; brand: string; size: string; weight: string; description: string; area: string }
 const EMPTY: Form = { item: '', category: '', micro: '', brand: '', size: '', weight: '', description: '', area: '' }
 
@@ -78,8 +80,8 @@ export function AskView({
     setQuestion('')
     setTurns((t) => [{ q: text, a: null }, ...t])
     try {
-      const { answer, result } = await send<{ answer: string; result: TradeExpertsResult | null }>('/api/ask', 'POST', { question: text })
-      setTurns((t) => t.map((x, i) => (i === 0 ? { ...x, a: answer, result } : x)))
+      const { answer, result, tradeRead: read } = await send<{ answer: string; result: TradeExpertsResult | null; tradeRead?: TradeRead | null }>('/api/ask', 'POST', { question: text })
+      setTurns((t) => t.map((x, i) => (i === 0 ? { ...x, a: answer, result, read } : x)))
     } catch (e) {
       setTurns((t) => t.map((x, i) => (i === 0 ? { ...x, a: e instanceof Error ? e.message : 'No answer', error: true } : x)))
     }
@@ -232,6 +234,11 @@ export function AskView({
               <p className={cn('mx-4 whitespace-pre-line rounded-xl bg-card p-4 text-sm leading-relaxed', t.error ? 'text-destructive' : 'text-muted-foreground')}>
                 {t.a ?? 'Reading the floor…'}
               </p>
+            )}
+            {t.read && (
+              <div className="px-4">
+                <TradeReadCard read={t.read} />
+              </div>
             )}
           </li>
         ))}

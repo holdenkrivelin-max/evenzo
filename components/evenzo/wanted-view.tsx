@@ -145,7 +145,7 @@ export function WantedView({
                             <span className="text-xs text-live">Offer sent</span>
                           ) : (
                             <button type="button" disabled={busyId === item.id || !canOffer} onClick={() => onOffer(item, w.id)} className="min-h-11 shrink-0 rounded-lg bg-offer px-3 text-sm font-semibold text-offer-foreground disabled:opacity-50">
-                              {canOffer ? 'Offer — one tap' : 'Put an item up first'}
+                              {canOffer ? 'Offer — see the value read' : 'Put an item up first'}
                             </button>
                           )}
                         </li>

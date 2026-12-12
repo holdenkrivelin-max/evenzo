@@ -4,6 +4,8 @@ import { getFloor, pairsFor } from '@/lib/store'
 import type { FloorPayload, ItemTag } from '@/lib/types'
 import { currentTraderId, errorResponse, readJson } from '@/lib/session'
 import { tradeExperts } from '@/lib/experts'
+import { bandLabel, sideOf, tradeRead } from '@/lib/traderead'
+import type { TradeRead } from '@/lib/types'
 
 // Beck & Becka read the live floor directly: every number below is computed from real listings and completed swaps.
 // Where the floor has nothing yet they say so. Nothing is generated or guessed.
@@ -21,6 +23,63 @@ function findItems(floor: FloorPayload, q: string): ItemTag[] {
     .sort((a, b) => b.n - a.n)
     .slice(0, 5)
     .map((x) => x.i)
+}
+
+function pickItems(pool: ItemTag[], q: string): ItemTag[] {
+  const qw = words(q).filter((w) => !STOP.has(w))
+  if (!qw.length) return []
+  return pool
+    .map((i) => ({ i, n: words(i.title + ' ' + (i.brand ?? '')).filter((w) => qw.includes(w) || qw.includes(w.replace(/s$/, ''))).length }))
+    .filter((x) => x.n > 0 && x.n / qw.length >= 0.5)
+    .sort((a, b) => b.n - a.n || a.i.valueRef - b.i.valueRef)
+    .map((x) => x.i)
+}
+
+const TRADE_RE = /\b(?:trade|trading|swap|swapping|offer|offering|give|giving)\s+(?:in\s+)?(?:my\s+|the\s+|a\s+|an\s+)?(.+?)\s+(?:for|to get|against)\s+(?:a\s+|an\s+|the\s+|some\s+)?(.+?)[?.!]*$/i
+
+/** "Can I trade my lamp for a chair?" — Beck & Becka read the value match from the real floor. */
+function tradeQuestion(floor: FloorPayload, q: string): { text: string; read: TradeRead | null } | null {
+  const m = q.match(TRADE_RE)
+  if (!m) return null
+  const [, mineText, theirText] = m
+  const myAvail = floor.myItems.filter((i) => i.status === 'available' && !i.inDrop)
+  const mine = pickItems(myAvail, mineText)[0] ?? null
+  let theirs: ItemTag | null = pickItems(floor.directory.filter((i) => i.status === 'available' && !i.inDrop), theirText)[0] ?? null
+  if (!mine) {
+    return { read: null, text: floor.me ? 'Beck: I could not match "' + mineText.trim() + '" to one of your items up for trade. Name one of yours (or put it up with the Plus) and I will read the value match.' : 'Beck: join the floor and put an item up, then I can read your value match against the item you want.' }
+  }
+  let get = theirs ? sideOf(theirs) : null
+  if (!get) {
+    const micro = findMicro(theirText)
+    const cat = findCategory(theirText)
+    const bl = micro ? floor.valueRead.baselines.micros[micro] : cat ? floor.valueRead.baselines.categories[cat] : undefined
+    const category = micro ? getMicro(micro)!.category : cat
+    if (!bl || bl.n < 2 || !category) {
+      return { read: null, text: 'Becka: nothing on the floor matches "' + theirText.trim() + '" with enough real listings to set a value baseline yet, so there is no value read — honestly.' }
+    }
+    get = { id: null, title: (micro ? getMicro(micro)!.name : getCategory(cat!)!.name) + ' (floor average)', valueRef: bl.avg, category: category as CategoryId, micro: micro ?? null }
+  }
+  const read = tradeRead({
+    give: sideOf(mine),
+    get,
+    bands: floor.valueRead.bands,
+    baselines: floor.valueRead.baselines,
+    mine: myAvail,
+    floor: floor.directory,
+  })
+  const lines = [
+    'Beck: ' + read.alignment,
+    'Becka: ' + (read.likelihood === null ? 'go-through likelihood — no percentage yet. ' : 'go-through likelihood ' + read.likelihood + '%. ') + read.likelihoodNote,
+  ]
+  if (read.baseline) lines.push('Floor baseline for ' + read.baseline.name + ': avg ref ' + read.baseline.avg + ' across ' + read.baseline.n + ' real pieces (' + read.baseline.min + '–' + read.baseline.max + ').')
+  if (read.band === 'wide') {
+    if (read.closerMine) lines.push('Closer pick from your floor list: "' + read.closerMine.title + '" (ref ' + read.closerMine.valueRef + ', ' + read.closerMine.gapPct + '% apart).')
+    if (read.closerFloor.length) lines.push('Closer-value pieces up now: ' + read.closerFloor.map((c) => '"' + c.item.title + '" ref ' + c.item.valueRef + ' (' + c.item.owner.name + ')').join('; ') + '.')
+    if (!read.closerMine && !read.closerFloor.length) lines.push('Nothing closer in value is up on the floor right now.')
+  } else {
+    lines.push('That is a ' + bandLabel(read.band) + ' — worth an offer.')
+  }
+  return { read, text: lines.join('\n') }
 }
 
 function findCategory(q: string): CategoryId | null {
@@ -108,7 +167,9 @@ export async function POST(req: Request) {
     const question = typeof body.question === 'string' ? body.question.trim() : ''
     if (!question) return NextResponse.json({ error: 'Ask a question' }, { status: 400 })
     if (question.length > 500) return NextResponse.json({ error: 'Keep it under 500 characters' }, { status: 400 })
-    const text = answer(getFloor(viewerId), question)
+    const floorNow = getFloor(viewerId)
+    const tq = tradeQuestion(floorNow, question)
+    const text = tq ? tq.text : answer(floorNow, question)
     let result = null
     try {
       const r = tradeExperts(viewerId, { text: question })
@@ -116,7 +177,7 @@ export async function POST(req: Request) {
     } catch {
       result = null
     }
-    return NextResponse.json({ answer: text, result })
+    return NextResponse.json({ answer: text, result: tq ? null : result, tradeRead: tq?.read ?? null })
   } catch (error) {
     return errorResponse(error)
   }

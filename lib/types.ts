@@ -80,8 +80,33 @@ export interface ItemTag {
 
 export type OfferAction = 'offered' | 'countered_time' | 'countered_item' | 'accepted' | 'declined'
 
+export type GapBand = 'close' | 'fair' | 'wide'
+export interface BandRow { answered: number; accepted: number }
+export type BandRows = Record<GapBand, BandRow>
+export interface TradeBands { all: BandRows; byCategory: Record<string, BandRows> }
+export interface BaselineRow { n: number; avg: number; min: number; max: number }
+export interface ValueBaselines { micros: Record<string, BaselineRow>; categories: Record<string, BaselineRow> }
+
+export interface TradeRead {
+  give: { id: string | null; title: string; valueRef: number }
+  get: { id: string | null; title: string; valueRef: number }
+  gap: number
+  gapPct: number
+  band: GapBand
+  alignment: string
+  likelihood: number | null
+  basis: { scope: 'category' | 'floor' | null; answered: number; accepted: number; need: number; categoryName: string | null }
+  likelihoodNote: string
+  baseline: ({ scope: 'micro' | 'category'; name: string } & BaselineRow) | null
+  closerMine: { id: string; title: string; valueRef: number; gapPct: number } | null
+  closerFloor: { item: ItemTag; gapPct: number }[]
+}
+
+export interface OfferMessage { id: string; byMe: boolean; text: string; at: number }
+
 export interface OfferView {
   id: string
+  messages: OfferMessage[]
   iAmInitiator: boolean
   myTurn: boolean
   status: 'open' | 'accepted' | 'declined'
@@ -156,6 +181,7 @@ export interface FloorPayload {
   clearoutStats: { completed: number; piecesTraded: number }
   drops: DropView[]
   dropStats: { closed: number; piecesMoved: number }
+  valueRead: { bands: TradeBands; baselines: ValueBaselines }
   serverTime: number
 }
 

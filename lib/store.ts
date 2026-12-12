@@ -37,7 +37,11 @@ import type {
   DropEdgeView,
   DropRecordView,
   TradeHistoryEntry,
+  TradeBands,
+  BandRows,
+  ValueBaselines,
 } from './types'
+import { bandOf, gapPctOf } from './traderead'
 import * as db from './db'
 import { similarity, MATCH_THRESHOLD, type Fingerprint, type PhotoPurpose } from './photos'
 
@@ -119,6 +123,7 @@ export interface Offer {
   stoopWindowEnd?: number
   stoopReopenedAt?: number | null
   history: { by: string; action: OfferAction; at: number; meetAt?: string; itemId?: string }[]
+  messages?: { id: string; by: string; text: string; at: number }[]
 }
 
 interface FloorState {
@@ -865,6 +870,8 @@ export function previewPlacement(title: unknown, kind?: string) {
   return classifyItem(text, kind)
 }
 
+const MESSAGE_MAX = 300
+
 export function createOffer(traderId: string, input: Record<string, unknown>) {
   const from = requireVerified(state.traders.get(traderId))
   const toItem = typeof input.theirItemId === 'string' ? state.items.get(input.theirItemId) : undefined
@@ -896,6 +903,7 @@ export function createOffer(traderId: string, input: Record<string, unknown>) {
   if (!to.verified) throw new FloorError('That trader has not verified their Tag yet', 409)
   const now = Date.now()
   const meetAt = input.meetAt ? parseMeetAt(input.meetAt) : proposeMeetAt(now)
+  const note = cleanText(input.message, 'Message', MESSAGE_MAX)
   const offer: Offer = {
     id: randomUUID(),
     fromId: from.id,
@@ -912,6 +920,7 @@ export function createOffer(traderId: string, input: Record<string, unknown>) {
     updatedAt: now,
     acceptedAt: null,
     history: [{ by: from.id, action: 'offered', at: now, meetAt }],
+    messages: note ? [{ id: randomUUID(), by: from.id, text: note, at: now }] : [],
   }
   state.offers.set(offer.id, offer)
   // Once a wanter has made their offer, the item circulates on the floor as usual.
@@ -928,13 +937,28 @@ export function createOffer(traderId: string, input: Record<string, unknown>) {
 }
 
 export function actOnOffer(traderId: string, offerId: string, input: Record<string, unknown>) {
+  requireVerified(state.traders.get(traderId))
   const offer = state.offers.get(offerId)
   if (!offer || (offer.fromId !== traderId && offer.toId !== traderId)) {
     throw new FloorError('Offer not found', 404)
   }
-  requireVerified(state.traders.get(traderId))
   const action = input.action
+  const note = cleanText(input.message, 'Message', MESSAGE_MAX)
+  const addNote = (at: number) => {
+    if (!note) return
+    ;(offer.messages ??= []).push({ id: randomUUID(), by: traderId, text: note, at })
+  }
   reopenExpiredStoops()
+  if (action === 'message') {
+    if (!note) throw new FloorError('Write a message first')
+    if (offer.status === 'declined') throw new FloorError('This offer is closed — start a new offer to talk about another trade', 409)
+    if (offer.status === 'accepted' && offer.completedAt) throw new FloorError('This trade is complete', 409)
+    const at = Date.now()
+    addNote(at)
+    offer.updatedAt = at
+    save()
+    return
+  }
   if (action === 'swap_photo' || action === 'swap_confirm' || action === 'cancel_swap' || action === 'stoop_choose' || action === 'stoop_meet') {
     swapStep(offer, traderId, action, input)
     save()
@@ -1024,6 +1048,7 @@ export function actOnOffer(traderId: string, offerId: string, input: Record<stri
       offer.history.push({ by: traderId, action: 'countered_item', at: now, itemId: item.id })
       offer.lastActorId = traderId
       offer.updatedAt = now
+      addNote(now)
       save()
       return
     } else {
@@ -1038,6 +1063,7 @@ export function actOnOffer(traderId: string, offerId: string, input: Record<stri
   })
   offer.lastActorId = traderId
   offer.updatedAt = now
+  addNote(now)
   save()
 }
 
@@ -1298,6 +1324,49 @@ function summarize(trader: Trader, now: number): TraderSummary {
   }
 }
 
+function emptyBands(): BandRows {
+  return { close: { answered: 0, accepted: 0 }, fair: { answered: 0, accepted: 0 }, wide: { answered: 0, accepted: 0 } }
+}
+/** Real answered offers (accepted or declined by a trader — never system closures) bucketed by value-gap band. */
+function computeTradeBands(): TradeBands {
+  const all = emptyBands()
+  const byCategory: Record<string, BandRows> = {}
+  for (const o of state.offers.values()) {
+    if (o.status === 'open' || o.closedBySystem) continue
+    const a = state.items.get(o.fromItemId)
+    const b = state.items.get(o.toItemId)
+    if (!a || !b) continue
+    const band = bandOf(gapPctOf(a.valueRef, b.valueRef))
+    const rows = (byCategory[b.category] ??= emptyBands())
+    for (const r of [all, rows]) {
+      r[band].answered++
+      if (o.status === 'accepted') r[band].accepted++
+    }
+  }
+  return { all, byCategory }
+}
+/** Value-ref baselines per micro category / category from real listings plus items in completed swaps this month. */
+function computeBaselines(now: number): ValueBaselines {
+  const ids = new Set<string>()
+  for (const i of state.items.values()) if (i.status === 'available') ids.add(i.id)
+  for (const o of state.offers.values()) {
+    if (o.status === 'accepted' && o.completedAt && now - o.completedAt <= MONTH_MS) { ids.add(o.fromItemId); ids.add(o.toItemId) }
+  }
+  const micros: Record<string, number[]> = {}
+  const cats: Record<string, number[]> = {}
+  for (const id of ids) {
+    const i = state.items.get(id)
+    if (!i) continue
+    ;(micros[i.micro] ??= []).push(i.valueRef)
+    ;(cats[i.category] ??= []).push(i.valueRef)
+  }
+  const row = (v: number[]) => ({ n: v.length, avg: Math.round(v.reduce((s, x) => s + x, 0) / v.length), min: Math.min(...v), max: Math.max(...v) })
+  return {
+    micros: Object.fromEntries(Object.entries(micros).map(([k, v]) => [k, row(v)])),
+    categories: Object.fromEntries(Object.entries(cats).map(([k, v]) => [k, row(v)])),
+  }
+}
+
 function coachingFor(item: Item, stat: CategoryStat, offersReceived: number) {
   const name = getCategory(item.category)!.name
   const tips: string[] = []
@@ -1396,6 +1465,7 @@ export function getFloor(viewerId: string | null): FloorPayload {
           const counterpart = state.traders.get(iAmInitiator ? o.toId : o.fromId)!
           return {
             id: o.id,
+            messages: (o.messages ?? []).map((m) => ({ id: m.id, byMe: m.by === viewer.id, text: m.text, at: m.at })),
             iAmInitiator,
             myTurn: o.status === 'open' && o.turn === viewer.id,
             status: o.status,
@@ -1447,6 +1517,7 @@ export function getFloor(viewerId: string | null): FloorPayload {
     ...wantedBoard(viewerId, now, tagFor),
     ...clearOutBoard(viewerId, now, tagFor),
     ...dropBoard(viewerId, now, tagFor),
+    valueRead: { bands: computeTradeBands(), baselines: computeBaselines(now) },
     serverTime: now,
   }
 }

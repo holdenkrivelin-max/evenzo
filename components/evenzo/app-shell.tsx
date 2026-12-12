@@ -22,6 +22,7 @@ import { WantedView } from './wanted-view'
 import { TossView } from './toss-view'
 import { ClearOutView } from './clearout-view'
 import { DropsView } from './drops-view'
+import { TradeSheet, UpForTrade } from './up-for-trade'
 
 type Tab = 'floor' | 'search' | 'plus' | 'offers' | 'ask' | 'wanted' | 'toss' | 'clearout' | 'drops'
 
@@ -36,6 +37,7 @@ export function AppShell() {
   const [askSeed, setAskSeed] = useState<AskSeed | null>(null)
   const [askNonce, setAskNonce] = useState(0)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [tradeTarget, setTradeTarget] = useState<ItemTag | null>(null)
   const [toast, setToast] = useState<{ text: string; tone: 'live' | 'error' } | null>(null)
 
   const refresh = useCallback(() => void mutate(), [mutate])
@@ -68,20 +70,18 @@ export function AppShell() {
     window.scrollTo({ top: 0 })
   }, [])
 
-  async function offer(item: ItemTag, _wantId?: string) {
+  // Every offer goes through the Trade sheet: pick your item, read Beck & Becka's value match, add a message, send.
+  function offer(item: ItemTag, _wantId?: string) {
     if (!me) return setJoinOpen(true)
     if (!me.tagVerified) return setVerifyOpen(true)
-    setBusyId(item.id)
-    try {
-      await send('/api/offers', 'POST', { theirItemId: item.id })
-      setToast({ text: `Offer sent to ${item.owner.name}. Beck matched your closest-value item and proposed the meet.`, tone: 'live' })
-      await mutate()
-    } catch (e) {
-      setToast({ text: e instanceof Error ? e.message : 'Could not send', tone: 'error' })
-    } finally {
-      setBusyId(null)
-      setTimeout(() => setToast(null), 4000)
-    }
+    setTradeTarget(item)
+  }
+  const closeTrade = useCallback(() => setTradeTarget(null), [])
+  function sent(text: string) {
+    setTradeTarget(null)
+    setToast({ text, tone: 'live' })
+    void mutate()
+    setTimeout(() => setToast(null), 4000)
   }
 
   async function leave() {
@@ -152,6 +152,7 @@ export function AppShell() {
         {floor && tab === 'floor' && (
           <>
             <div className="flex flex-col gap-2 px-4 pt-4">
+              <UpForTrade floor={floor} onMessage={offer} />
               {myLinkDrops > 0 && (
                 <button type="button" onClick={() => go('drops')} className="min-h-12 rounded-xl border border-live/60 bg-live/10 px-4 text-left text-sm font-semibold text-live">
                   Your link in the chain is waiting — Becka walks you through it →
@@ -196,7 +197,7 @@ export function AppShell() {
             <PlusView floor={floor} onPosted={refresh} onNeedVerify={() => setVerifyOpen(true)} />
           </>
         )}
-        {floor && tab === 'offers' && <OffersView floor={floor} onChange={refresh} />}
+        {floor && tab === 'offers' && <OffersView floor={floor} onChange={refresh} onMessage={offer} />}
         {tab === 'ask' && (
           <AskView key={askNonce} floor={floor} seed={askSeed} onSeedUsed={() => setAskSeed(null)} onOffer={offer} busyId={busyId} onOpenSearch={openSearch} />
         )}
@@ -255,6 +256,7 @@ export function AppShell() {
           window.scrollTo({ top: 0 })
         }}
       />
+      {floor && <TradeSheet floor={floor} target={tradeTarget} onClose={closeTrade} onSent={sent} />}
       <JoinSheet open={joinOpen} onClose={closeJoin} onJoined={() => { refresh(); setVerifyOpen(true) }} />
       <VerifySheet open={verifyOpen} onClose={() => setVerifyOpen(false)} me={me} onVerified={refresh} />
     </div>

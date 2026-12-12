@@ -6,11 +6,16 @@ import { getNeighborhood } from '@/lib/catalog'
 import { meetLabel, send, timeAgo } from '@/lib/floor-client'
 import type { FloorPayload, OfferView } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { inputClass } from './bits'
 import { LiveDot, SectionTitle } from './bits'
 import { Empty } from './floor-view'
 import { CameraCapture } from './camera'
 import { startAuthentication } from '@simplewebauthn/browser'
 import { LotCard } from './clearout-view'
+import { TradeReadCard } from './trade-read'
+import { UpForTrade } from './up-for-trade'
+import { bandLabel, bandOf, gapPctOf, sideOf, tradeRead } from '@/lib/traderead'
+import type { ItemTag } from '@/lib/types'
 
 const LAST: Record<OfferView['lastAction'], string> = {
   offered: 'offered',
@@ -20,7 +25,7 @@ const LAST: Record<OfferView['lastAction'], string> = {
   declined: 'declined',
 }
 
-export function OffersView({ floor, onChange }: { floor: FloorPayload; onChange: () => void }) {
+export function OffersView({ floor, onChange, onMessage }: { floor: FloorPayload; onChange: () => void; onMessage: (item: ItemTag) => void }) {
   const inSwap = (o: OfferView) => o.status === 'accepted' && !o.completedAt
   const lotOpen = (l: FloorPayload['lots'][number]) => l.status === 'open' || (l.status === 'accepted' && !l.completedAt)
   const openLots = floor.lots.filter(lotOpen)
@@ -29,6 +34,9 @@ export function OffersView({ floor, onChange }: { floor: FloorPayload; onChange:
   const closed = floor.offers.filter((o) => o.status !== 'open' && !inSwap(o)).slice(0, 10)
   return (
     <div className="flex flex-col gap-6 py-4">
+      <div className="px-4">
+        <UpForTrade floor={floor} onMessage={onMessage} />
+      </div>
       <section className="flex flex-col gap-3">
         <SectionTitle>Open · {open.length + openLots.length}</SectionTitle>
         {openLots.length > 0 && (
@@ -41,7 +49,7 @@ export function OffersView({ floor, onChange }: { floor: FloorPayload; onChange:
           </ul>
         )}
         {open.length === 0 && openLots.length === 0 ? (
-          <Empty>No open offers. Search an item and tap Offer — Beck picks your closest-value item and the app proposes the meet.</Empty>
+          <Empty>No open offers. Open Up for a trade? above, or search an item and tap Offer — Beck and Becka read the value match before you send.</Empty>
         ) : (
           <ul className="flex flex-col gap-3 px-4">
             {open.map((o) => (
@@ -81,6 +89,8 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [swap, setSwap] = useState<'mine' | 'theirs' | null>(null)
+  const [note, setNote] = useState('')
+  const [when, setWhen] = useState('')
 
   const myAlternatives = floor.myItems.filter((i) => i.status === 'available' && i.id !== offer.myItem.id)
   const theirAlternatives = floor.directory.filter(
@@ -98,8 +108,12 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
         if (!res.ok) throw new Error(optionsJSON.error ?? 'Could not start the passkey check')
         body = { ...body, assertion: await startAuthentication({ optionsJSON }) }
       }
+      const text = note.trim()
+      if (text) body = { ...body, message: text }
       await send(`/api/offers/${offer.id}`, 'PATCH', body)
       setSwap(null)
+      setNote('')
+      setWhen('')
       onChange()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not update')
@@ -109,6 +123,11 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
   }
 
   const isOpen = offer.status === 'open'
+  const canTalk = isOpen || (offer.status === 'accepted' && !offer.completedAt)
+  const read = isOpen
+    ? tradeRead({ give: sideOf(offer.myItem), get: sideOf(offer.theirItem), bands: floor.valueRead.bands, baselines: floor.valueRead.baselines, mine: floor.myItems, floor: floor.directory })
+    : null
+  const tag = (mineRef: number, theirRef: number) => bandLabel(bandOf(gapPctOf(mineRef, theirRef)))
   return (
     <article
       className={cn(
@@ -157,6 +176,49 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
         {LAST[offer.lastAction]} {timeAgo(offer.updatedAt, floor.serverTime)}
       </p>
 
+      {read && (
+        <TradeReadCard
+          read={read}
+          onPickMine={offer.myTurn ? (id) => void act({ action: 'counter_item', side: 'mine', itemId: id }) : undefined}
+          onPickFloor={offer.myTurn ? (item) => void act({ action: 'counter_item', side: 'theirs', itemId: item.id }) : undefined}
+          canPickFloor={(i) => i.owner.id === offer.counterpart.id}
+          pickFloorLabel="Ask for this instead"
+          busy={busy}
+        />
+      )}
+
+      <section aria-label="Messages" className="flex min-w-0 flex-col gap-2">
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Messages</p>
+        {offer.messages.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No messages yet.</p>
+        ) : (
+          <ul className="flex flex-col gap-2" data-testid="thread">
+            {offer.messages.map((m) => (
+              <li key={m.id} className={cn('max-w-[85%] break-words rounded-xl px-3 py-2 text-sm', m.byMe ? 'self-end bg-offer/20' : 'self-start bg-secondary')}>
+                <span className="block text-[10px] uppercase tracking-wider text-muted-foreground">{m.byMe ? 'You' : offer.counterpart.name} · {timeAgo(m.at, floor.serverTime)}</span>
+                {m.text}
+              </li>
+            ))}
+          </ul>
+        )}
+        {canTalk && (
+          <div className="flex flex-col gap-2">
+            <textarea
+              aria-label="Message"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={300}
+              rows={2}
+              placeholder="Write a message — answers and counters carry it too"
+              className={cn(inputClass, 'h-auto min-h-16 py-2 text-sm')}
+            />
+            <button type="button" disabled={busy || !note.trim()} onClick={() => act({ action: 'message' })} className="min-h-11 rounded-lg border border-border text-sm font-medium disabled:opacity-40">
+              Send message
+            </button>
+          </div>
+        )}
+      </section>
+
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
       {isOpen && offer.myTurn && (
@@ -166,7 +228,7 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
               Accept
             </button>
             <button type="button" disabled={busy} onClick={() => act({ action: 'decline' })} className="min-h-12 rounded-lg border border-border text-sm disabled:opacity-50">
-              Decline
+              Reject
             </button>
           </div>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Counter the time">
@@ -175,6 +237,12 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
                 {s === 'later' ? '+2 hrs' : s}
               </button>
             ))}
+          </div>
+          <div className="flex min-w-0 gap-2">
+            <input type="datetime-local" aria-label="Counter with another time" value={when} onChange={(e) => setWhen(e.target.value)} className={cn(inputClass, 'min-w-0 flex-1 appearance-none px-2 text-sm')} />
+            <button type="button" disabled={busy || !when} onClick={() => act({ action: 'counter_time', meetAt: new Date(when).toISOString() })} className="min-h-12 shrink-0 rounded-lg border border-offer/40 px-3 text-sm text-offer disabled:opacity-40">
+              Counter time
+            </button>
           </div>
           <div className="flex gap-2">
             <button type="button" disabled={busy || myAlternatives.length === 0} onClick={() => setSwap(swap === 'mine' ? null : 'mine')} className="min-h-11 flex-1 rounded-lg border border-border text-sm disabled:opacity-40">
@@ -189,8 +257,13 @@ function OfferCard({ offer, floor, onChange }: { offer: OfferView; floor: FloorP
               {(swap === 'mine' ? myAlternatives : theirAlternatives).map((i) => (
                 <li key={i.id}>
                   <button type="button" disabled={busy} onClick={() => act({ action: 'counter_item', side: swap, itemId: i.id })} className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg bg-surface px-3 text-left text-sm">
-                    <span className="truncate">{i.title}</span>
-                    <span className="font-mono text-xs text-value">ref {i.valueRef}</span>
+                    <span className="min-w-0 flex-1 break-words">{i.title}</span>
+                    <span className="shrink-0 text-right font-mono text-xs text-value">
+                      ref {i.valueRef}
+                      <span className="block font-sans text-[10px] text-muted-foreground">
+                        {swap === 'mine' ? tag(i.valueRef, offer.theirItem.valueRef) : tag(offer.myItem.valueRef, i.valueRef)}
+                      </span>
+                    </span>
                   </button>
                 </li>
               ))}

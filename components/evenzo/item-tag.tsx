@@ -149,7 +149,7 @@ export function ItemTagCard({
           onClick={() => onOffer?.(item)}
           className="min-h-12 rounded-lg bg-offer font-semibold text-offer-foreground transition-opacity disabled:opacity-50"
         >
-          {busy ? 'Sending…' : canOffer ? 'Offer — one tap' : 'Put an item up to offer'}
+          {busy ? 'Opening…' : canOffer ? 'Offer — see Beck & Becka’s read' : 'Put an item up to offer'}
         </button>
       )}
     </article>
