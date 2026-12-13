@@ -1,5 +1,6 @@
 'use client'
 
+import { FoundingBadge } from './founding-badge'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { BadgeCheck, ChevronDown, MessageCircle, X } from 'lucide-react'
@@ -120,8 +121,10 @@ export function TraderItemsDropdown({ trader, className }: { trader: TraderRef; 
   const n = items.length
   const known = ctx.owners.get(trader.id)
   const badgeSrc = { accountType: trader.accountType ?? known?.accountType, kind: trader.kind ?? known?.kind }
+  const foundingNum = trader.foundingNumber ?? known?.foundingNumber ?? null
   return (
     <>
+      <FoundingBadge num={foundingNum} />
       <BusinessBadge trader={badgeSrc} />
       <button
         type="button"
@@ -197,6 +200,7 @@ function Panel({ ctx, trader, items, onClose }: { ctx: Ctx; trader: TraderRef; i
               {t.idVerified && <BadgeCheck className="size-4 shrink-0 text-live" aria-label="Verified Digital ID" />}
               <BusinessBadge trader={t} />
             </p>
+            {t.foundingNumber ? <p><FoundingBadge num={t.foundingNumber} /></p> : null}
             {t.businessName && <p data-testid="trader-items-business" className="break-words text-sm font-semibold text-value">{t.businessName}{t.businessFocus ? ' · ' + t.businessFocus : ''}</p>}
             <p className="text-sm text-soft">
               {t.idVerified ? 'Verified Digital ID' : t.tagVerified ? 'Verified tag' : 'Digital ID not verified yet'}

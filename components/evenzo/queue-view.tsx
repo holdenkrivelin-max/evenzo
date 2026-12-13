@@ -1,5 +1,6 @@
 'use client'
 
+import { FoundingBadge } from './founding-badge'
 import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useEffect, useState } from 'react'
 import { Clock, Ticket } from 'lucide-react'
@@ -70,7 +71,7 @@ function TicketRow({ t, busy, run, showControls }: { t: QueueTicketView; busy: b
         <span className="font-mono text-xs text-value">{t.code}</span>
         <Avatar trader={t.trader} size={24} />
         <span className="min-w-0 flex-1 break-words text-sm font-medium">{t.mine ? 'You' : t.trader.name}</span>
-        {!t.mine && <TraderItemsDropdown trader={t.trader} />}
+        {t.mine ? <FoundingBadge num={t.trader.foundingNumber} /> : <TraderItemsDropdown trader={t.trader} />}
         <StatusBadge t={t} />
       </div>
       <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">

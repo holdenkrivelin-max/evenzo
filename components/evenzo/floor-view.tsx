@@ -1,5 +1,6 @@
 'use client'
 
+import { FoundingBadge } from './founding-badge'
 import { ActiveTradesTracker } from './trade-tracker'
 import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useState } from 'react'
@@ -15,6 +16,7 @@ import { FutureBlueprintFloorCard } from './future-blueprint'
 import { TradingPlacesFloorCard } from './trading-places-guide'
 import { BusinessBadge, isBusinessTrader } from './business-badge'
 import { ItemTagCard } from './item-tag'
+import { FoundingCounter, EvenzoSpotlight, WhosOnline } from './founding-floor'
 import type { ItemTag } from '@/lib/types'
 
 type PeopleFilter = 'all' | 'people' | 'business'
@@ -48,6 +50,10 @@ export function FloorView({ floor, onOpenPulse, onOpenCounts, onOpenBlueprint, o
       {onOpenPulse && <LivePulseStrip onOpen={onOpenPulse} />}
 
       <PlatformCountsStrip platform={floor.platform} onOpen={onOpenCounts} />
+
+      <FoundingCounter founding={floor.founding} />
+
+      <EvenzoSpotlight spotlight={floor.spotlight} />
 
       <dl className="grid grid-cols-3 gap-2 px-4">
         <Count label="Online now" value={floor.counts.tradersOnline} tone="live" />
@@ -91,6 +97,8 @@ export function FloorView({ floor, onOpenPulse, onOpenCounts, onOpenBlueprint, o
           {floor.platform.individualsTotal} {floor.platform.individualsTotal === 1 ? 'person' : 'people'} · {floor.platform.businessesTotal} {floor.platform.businessesTotal === 1 ? 'business / showroom' : 'businesses / showrooms'} trading · counts show items up now
         </p>
       </section>
+
+      <WhosOnline online={floor.online} />
 
       <section aria-label="Items on the floor" className="flex flex-col gap-3">
         <SectionTitle><span>Up on the floor now</span></SectionTitle>
@@ -137,7 +145,7 @@ export function FloorView({ floor, onOpenPulse, onOpenCounts, onOpenBlueprint, o
                         <span>{e.otherItem.title}</span>
                       </>
                     )}
-                    {e.counterpart && <span className="text-muted-foreground"> with {e.counterpart.name}</span>}
+                    {e.counterpart && <span className="text-muted-foreground"> with {e.counterpart.name}</span>}{e.counterpart?.foundingNumber ? <> <FoundingBadge num={e.counterpart.foundingNumber} /></> : null}
                   </p>
                   {e.actor.id && <TraderItemsDropdown trader={e.actor} className="self-start" />}
                   <p className="text-xs text-muted-foreground">

@@ -76,7 +76,7 @@ export function SearchView({
     .filter((i) => (area === 'all' ? true : area.startsWith('b:') ? getNeighborhood(i.owner.neighborhood)?.borough === area.slice(2) : i.owner.neighborhood === area))
     .map((item, order) => ({ item, s: score(item, words), order }))
     .filter((r) => r.s > 0)
-    .sort((a, b) => b.s - a.s || Number(b.item.owner.online) - Number(a.item.owner.online) || a.order - b.order)
+    .sort((a, b) => (a.item.owner.foundingNumber ?? 1e9) - (b.item.owner.foundingNumber ?? 1e9) || b.s - a.s || Number(b.item.owner.online) - Number(a.item.owner.online) || a.order - b.order)
     .map((r) => r.item)
 
   const activeCat = filter.category ? CATEGORIES.find((c) => c.id === filter.category) : null

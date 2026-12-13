@@ -8,6 +8,7 @@ export interface PulseParty {
   areaName: string
   boroughId: string
   boroughName: string
+  foundingNumber?: number | null
 }
 
 export interface PulseEvent {

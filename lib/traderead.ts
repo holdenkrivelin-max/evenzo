@@ -349,7 +349,7 @@ function periodOf(input: PlatformInput, from: number, to: number): PlatformWindo
 }
 const slim = (label: string, w: PlatformWindow, date?: string): PlatformPeriod => ({ label, ...(date ? { date } : {}), trades: w.trades, tradersJoined: w.tradersJoined, tradersActive: w.tradersActive, itemsListed: w.itemsListed })
 
-export function platformCounts(input: PlatformInput, now: number): Omit<PlatformCounts, "safeHandoffs"> {
+export function platformCounts(input: PlatformInput, now: number): Omit<PlatformCounts, "safeHandoffs" | "foundingTotal" | "foundingClaimed" | "foundingRemaining"> {
   const DAY = 86_400_000
   const n = nyParts(now)
   const todayStart = nyMidnight(n.y, n.m, n.d)

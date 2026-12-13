@@ -1,5 +1,6 @@
 'use client'
 
+import { FoundingBadge } from './founding-badge'
 import { LegalHubCard } from './legal-hub'
 import { TraderItemsDropdown } from './trader-items-dropdown'
 import { useState } from 'react'
@@ -69,10 +70,16 @@ export function ProfileView({ floor, onChange, onNeedVerify, onLeave, onReplayTo
             <h2 className="flex min-w-0 flex-wrap items-center gap-2 text-lg font-bold leading-tight">
               <span className="break-words">{me.name}</span>
               <BusinessBadge trader={me} />
+              <FoundingBadge num={me.foundingNumber} />
               <PerkBadge tier={me.consistencyTier} spotlight />
             </h2>
             {me.accountType === 'business' && me.businessName && <p data-testid="profile-business" className="break-words text-sm font-semibold text-value">{me.businessName}{me.businessFocus ? ' · ' + me.businessFocus : ''}</p>}
             <p className="font-mono text-xs text-muted-foreground">{me.tag}</p>
+            {me.foundingNumber ? (
+              <p data-testid="founding-stamp-callout" className="rounded-lg border border-[#FFC53D]/60 bg-[#FFC53D]/10 px-2 py-1 text-xs font-semibold text-[#FFC53D]">
+                Founding Trader Stamp #{me.foundingNumber} of 50 · permanent{me.foundingIssuedAt ? ' · issued ' + new Date(me.foundingIssuedAt).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' }) : ''}
+              </p>
+            ) : null}
             <p className="flex items-center gap-1 text-xs">
               {me.idVerified ? <><BadgeCheck className="size-4 text-live" aria-hidden="true" /> <span className="text-live">Digital ID verified</span></> : <button type="button" onClick={onNeedVerify} className="font-semibold text-offer underline">Verify your Tag</button>}
               <span className="text-muted-foreground"> · {hoodName(me.neighborhood)}</span>

@@ -23,6 +23,27 @@ export interface TraderSummary {
   firstTradeAt: number | null
   firstTradeStampId: string | null
   consistencyTier: ConsistencyTier | null
+  /** THE FIRST 50: permanent Founding Trader stamp number (#1..#50, in verification order); null for everyone else. */
+  foundingNumber: number | null
+  foundingIssuedAt: number | null
+}
+
+/** THE FIRST 50 — real counts only (claimed never goes down; numbers are never re-issued). */
+export interface FoundingStats {
+  foundingTotal: 50
+  foundingClaimed: number
+  foundingRemaining: number
+}
+
+/** Evenzo Spotlight: a real completed trade involving at least one Founding Trader. */
+export interface SpotlightTrade {
+  id: string
+  kind: 'offer' | 'lot'
+  code: string | null
+  completedAt: number
+  areaName: string
+  a: { trader: TraderSummary; gave: string }
+  b: { trader: TraderSummary; gave: string }
 }
 
 // ---------- Trade Stamps & Consistency ----------
@@ -281,6 +302,7 @@ export interface FeedParty {
   kind: TraderKind
   accountType: AccountType
   businessName?: string | null
+  foundingNumber?: number | null
 }
 
 export interface FeedEvent {
@@ -335,6 +357,8 @@ export interface FloorPayload {
   valueRead: { bands: TradeBands; baselines: ValueBaselines; timing: TimingSample[]; choices: ChoiceBands; dropLinks: DropLinkStats }
   queue: QueueView
   platform: PlatformCounts
+  founding: FoundingStats
+  spotlight: SpotlightTrade[]
   serverTime: number
 }
 
@@ -653,6 +677,8 @@ export interface QueueTicket {
   expiresAt?: number
   checkedInAt?: number
   endedAt?: number
+  /** Drop lines: the trader's Founding Trader number at join time — Founding Traders get first entry. */
+  priority?: number | null
 }
 
 export interface QueueTicketView {
@@ -721,4 +747,7 @@ export interface PlatformCounts {
   daily: PlatformPeriod[]
   weekly: PlatformPeriod[]
   monthly: PlatformPeriod[]
+  foundingTotal: 50
+  foundingClaimed: number
+  foundingRemaining: number
 }

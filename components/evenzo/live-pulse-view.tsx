@@ -1,5 +1,6 @@
 'use client'
 
+import { FoundingBadge } from './founding-badge'
 import { useState } from 'react'
 import useSWR from 'swr'
 import { ArrowUp, ChevronRight, RefreshCw, ShieldCheck, Zap } from 'lucide-react'
@@ -163,13 +164,13 @@ function PulseRow({ e, now, mine }: { e: PulseEvent; now?: number; mine: boolean
       <span className={cn('mt-2 size-2 shrink-0 rounded-full', dot)} aria-hidden="true" />
       <div className="flex min-w-0 flex-col gap-1">
         <p className="text-pretty break-words text-sm leading-relaxed">
-          <span className="font-semibold">{e.actor.name}</span>
+          <span className="font-semibold">{e.actor.name}</span>{e.actor.foundingNumber ? <> <FoundingBadge num={e.actor.foundingNumber} /></> : null}
           {mine && e.actor.id && <span className="text-live"> (you)</span>}
           {e.kind === 'trade' && (
             <>
               <span className="text-muted-foreground"> just traded </span><span className="text-live">{e.itemA}</span>
               <span className="text-muted-foreground"> ⇄ </span><span className="text-live">{e.itemB}</span>
-              <span className="text-muted-foreground"> with </span><span className="font-semibold">{e.counterpart?.name}</span>
+              <span className="text-muted-foreground"> with </span><span className="font-semibold">{e.counterpart?.name}</span>{e.counterpart?.foundingNumber ? <> <FoundingBadge num={e.counterpart.foundingNumber} /></> : null}
               <span className="text-muted-foreground"> in {e.areaName}</span>
             </>
           )}

@@ -1,5 +1,6 @@
 'use client'
 
+import { FoundingBadge } from './founding-badge'
 import { TraderItemsDropdown } from './trader-items-dropdown'
 import { SampleSaleMessenger } from './sample-sale-message'
 import { BrandField } from './brand-field'
@@ -74,6 +75,9 @@ export function DropsView({
           {floor.dropStats.closed === 0
             ? 'No drop has closed yet — records and counts fill from real drops only.'
             : floor.dropStats.closed + ' drop' + (floor.dropStats.closed === 1 ? '' : 's') + ' closed · ' + floor.dropStats.piecesMoved + ' pieces moved'}
+        </p>
+        <p data-testid="founding-first-entry-note" className="rounded-lg border border-[#FFC53D]/50 bg-[#FFC53D]/10 px-3 py-2 text-sm font-medium text-[#FFC53D]">
+          Founding Trader · First Entry — Founding Traders (the first 50 verified) get an early queue position ahead of non-founding traders in every Sample Sale Drop.
         </p>
       </section>
       <SampleSaleMessenger floor={floor} onChange={onChange} onNeedJoin={onNeedJoin} onNeedVerify={onNeedVerify} />
@@ -317,7 +321,7 @@ function DropCard({
 
       {d.status !== 'closed' && d.entries.length > 0 && (
         <div className="flex flex-col gap-2">
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Who is in · the app is the line</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Who is in · the app is the line · Founding Traders first</p>
           <ol className="flex flex-col gap-2">
             {d.entries.map((e) => <EntryRow key={e.place + e.trader.id} e={e} sample={sample} />)}
           </ol>
@@ -361,8 +365,8 @@ function EntryRow({ e, sample }: { e: DropEntryView; sample: boolean }) {
   return (
     <li className={cn('flex flex-col gap-2 rounded-lg border bg-surface p-3', e.mine ? 'border-offer/50' : 'border-border', e.status !== 'in' && 'opacity-60')}>
       <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="font-mono text-value">Entry #{e.place} · {clock(e.enteredAt)}</span>
-        <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"><Avatar trader={e.trader} size={24} /><span className="truncate">{e.mine ? 'You' : e.trader.name}{e.trader.tagVerified ? ' ✓' : ''}</span><PerkBadge tier={e.trader.consistencyTier} />{!e.mine && <TraderItemsDropdown trader={e.trader} />}</span>
+        <span className="flex min-w-0 flex-col gap-1"><span className="font-mono text-value">Entry #{e.place} · {clock(e.enteredAt)}</span>{e.trader.foundingNumber ? <span data-testid="founding-first-entry" className="text-xs font-semibold text-[#FFC53D]">Founding Trader · First Entry</span> : null}</span>
+        <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"><Avatar trader={e.trader} size={24} /><span className="truncate">{e.mine ? 'You' : e.trader.name}{e.trader.tagVerified ? ' ✓' : ''}</span><PerkBadge tier={e.trader.consistencyTier} />{e.mine ? <FoundingBadge num={e.trader.foundingNumber} /> : <TraderItemsDropdown trader={e.trader} />}</span>
       </div>
       <div className="flex gap-3">
         {e.item.photoId && (

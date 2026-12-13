@@ -42,7 +42,7 @@ export function UpForTrade({ floor, onMessage, defaultOpen = false }: { floor: F
     }
     return [...byOwner.values()]
       .map((g) => ({ ...g, items: g.items.sort((a, b) => b.createdAt - a.createdAt) }))
-      .sort((a, b) => Number(b.owner.online) - Number(a.owner.online) || b.items.length - a.items.length)
+      .sort((a, b) => (a.owner.foundingNumber ?? 1e9) - (b.owner.foundingNumber ?? 1e9) || Number(b.owner.online) - Number(a.owner.online) || b.items.length - a.items.length)
   }, [floor.directory, floor.serverTime, f.ms, area])
   const itemCount = groups.reduce((s, g) => s + g.items.length, 0)
   const areaName = area === 'all' ? 'All NYC & Long Island' : area.startsWith('b:') ? 'All ' + (getBorough(area.slice(2))?.name ?? area) : getNeighborhood(area)?.name ?? area

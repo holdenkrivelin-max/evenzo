@@ -70,6 +70,8 @@ import type {
   QueueTicketView,
   QueueLineView,
   QueueView,
+  FoundingStats,
+  SpotlightTrade,
 } from './types'
 import { SLOT_MINUTES, advanceQueues, isActiveTicket, lineOf, nextCode, queueKey, waitMinutes } from './queue'
 import { bandOf, gapPctOf, platformCounts, tradeUpPaths } from './traderead'
@@ -105,6 +107,9 @@ export interface Trader {
   avatarPhotoId?: string | null
   verified?: { at: number; credentialId: string; publicKey: string; counter: number; transports?: string[]; selfieId: string } | null
   challenge?: { value: string; at: number } | null
+  /** THE FIRST 50: permanent Founding Trader stamp #1..#50 (issued once, in verification order, never re-issued). */
+  foundingNumber?: number | null
+  foundingIssuedAt?: number | null
 }
 
 interface PhotoMeta {
@@ -218,7 +223,7 @@ interface FloorState {
   queue: Map<string, QueueTicket>
   /** Trader Suggestions & Same-Day Updates (stored in the existing JSON state — no schema change). */
   suggestions: Map<string, Suggestion>
-  meta: { stampSeq: number; stampsBackfilled: boolean }
+  meta: { stampSeq: number; stampsBackfilled: boolean; foundingSeq?: number; foundingBackfilled?: boolean }
 }
 
 export interface Suggestion {
@@ -992,6 +997,7 @@ export function ready() {
     state.meta = ext.meta ?? { stampSeq: 0, stampsBackfilled: false }
     rebuildStampIndex()
     backfillStamps()
+    backfillFounding()
     // One-time cleanup of the Dec 12 verification-walk test account "ColetteTwo" (owner-approved).
     // Runs only if it is still the ONLY trader and the floor has no listings, offers or stamps.
     const only = [...state.traders.values()]
@@ -1077,8 +1083,39 @@ export function completeVerification(traderId: string, cred: { credentialId: str
   if (t.verified) throw new FloorError('Your Tag is already verified', 409)
   const ph = takeFreshPhoto(traderId, selfieId, 'selfie')
   t.verified = { at: Date.now(), ...cred, selfieId: ph.id }
+  issueFoundingStamp(t)
   save()
 }
+
+// ---------- THE FIRST 50 — Founding Traders ----------
+export const FOUNDING_TOTAL = 50 as const
+/** Issues the next Founding Trader stamp (#1..#50) to a trader who just verified. Permanent; never issued after #50; never re-issued. */
+function issueFoundingStamp(t: Trader, at = Date.now()) {
+  if (t.foundingNumber || !t.verified) return false
+  const seq = Math.max(0, state.meta.foundingSeq ?? 0)
+  if (seq >= FOUNDING_TOTAL) {
+    t.foundingNumber = null
+    t.foundingIssuedAt = null
+    return false
+  }
+  state.meta.foundingSeq = seq + 1
+  t.foundingNumber = state.meta.foundingSeq
+  t.foundingIssuedAt = at
+  return true
+}
+/** One-time: traders who verified before this feature shipped get their stamps in verification order (still capped at 50). */
+function backfillFounding() {
+  if (state.meta.foundingBackfilled) return
+  const pending = [...state.traders.values()].filter((t) => t.verified && !t.foundingNumber).sort((a, b) => a.verified!.at - b.verified!.at)
+  for (const t of pending) issueFoundingStamp(t, t.verified!.at)
+  state.meta.foundingBackfilled = true
+}
+export function foundingStats(): FoundingStats {
+  const claimed = Math.min(FOUNDING_TOTAL, Math.max(0, state.meta.foundingSeq ?? 0))
+  return { foundingTotal: FOUNDING_TOTAL, foundingClaimed: claimed, foundingRemaining: FOUNDING_TOTAL - claimed }
+}
+/** Sort key: Founding Traders first (#1..#50), then everyone else. */
+const foundingKey = (n: number | null | undefined) => n ?? 1e9
 export function bumpCounter(traderId: string, counter: number) {
   const t = state.traders.get(traderId)
   if (t?.verified) { t.verified.counter = counter; save() }
@@ -1186,7 +1223,7 @@ function shiftMeetAt(current: string, shift: unknown, now: number) {
 }
 
 function party(t: Trader): FeedParty {
-  return { id: t.id, name: t.name, neighborhood: t.neighborhood, kind: t.kind, accountType: accountTypeOf(t.kind), businessName: t.businessName ?? null }
+  return { id: t.id, name: t.name, neighborhood: t.neighborhood, kind: t.kind, accountType: accountTypeOf(t.kind), businessName: t.businessName ?? null, foundingNumber: t.foundingNumber ?? null }
 }
 
 function pushFeed(event: Omit<FeedEvent, 'id' | 'at'>) {
@@ -2140,6 +2177,8 @@ function summarize(trader: Trader, now: number): TraderSummary {
     firstTradeAt: first?.stampedAt ?? null,
     firstTradeStampId: first?.id ?? null,
     consistencyTier: c.tier,
+    foundingNumber: trader.foundingNumber ?? null,
+    foundingIssuedAt: trader.foundingIssuedAt ?? null,
   }
 }
 
@@ -2307,7 +2346,7 @@ export function getPlatformCounts(now = Date.now()): PlatformCounts {
       trades,
     },
     now,
-  ), safeHandoffs: safeHandoffCounts() }
+  ), safeHandoffs: safeHandoffCounts(), ...foundingStats() }
 }
 
 export function getFloor(viewerId: string | null): FloorPayload {
@@ -2364,7 +2403,10 @@ export function getFloor(viewerId: string | null): FloorPayload {
   const directory = evenDistribute(
     available.filter((i) => i.ownerId !== viewerId && !i.heldDropId && !isExpired(i.expiresOn) && !heldForFirstLook(i, viewerId, now)),
     now,
-  ).map((i) => tagFor(i))
+  )
+    .map((i, order) => ({ i, order, k: foundingKey(state.traders.get(i.ownerId)?.foundingNumber) }))
+    .sort((a, b) => a.k - b.k || a.order - b.order)
+    .map((x) => tagFor(x.i))
 
   const online = [...state.traders.values()]
     .filter((t) => t.id !== viewerId && now - t.lastSeen <= ONLINE_WINDOW_MS)
@@ -2373,7 +2415,7 @@ export function getFloor(viewerId: string | null): FloorPayload {
       distanceMi: viewer ? Math.round(milesBetween(viewer.neighborhood, t.neighborhood) * 10) / 10 : 0,
       items: directory.filter((i) => i.owner.id === t.id),
     }))
-    .sort((a, b) => a.distanceMi - b.distanceMi || b.items.length - a.items.length)
+    .sort((a, b) => foundingKey(a.trader.foundingNumber) - foundingKey(b.trader.foundingNumber) || a.distanceMi - b.distanceMi || b.items.length - a.items.length)
 
   const myItems = viewer
     ? [...state.items.values()]
@@ -2435,7 +2477,11 @@ export function getFloor(viewerId: string | null): FloorPayload {
     directory,
     myItems,
     offers,
-    feed: state.feed.slice(0, 40),
+    feed: state.feed.slice(0, 40).map((e) => ({
+      ...e,
+      actor: { ...e.actor, foundingNumber: (e.actor?.id && state.traders.get(e.actor.id)?.foundingNumber) || null },
+      ...(e.counterpart ? { counterpart: { ...e.counterpart, foundingNumber: (e.counterpart.id && state.traders.get(e.counterpart.id)?.foundingNumber) || null } } : {}),
+    })),
     stats: { categories, micros, dayTotal, weekTotal, monthTotal, movers: computeMovers(now) },
     counts: {
       tradersOnline: [...state.traders.values()].filter((t) => now - t.lastSeen <= ONLINE_WINDOW_MS).length,
@@ -2447,9 +2493,45 @@ export function getFloor(viewerId: string | null): FloorPayload {
     ...dropBoard(viewerId, now, tagFor),
     queue: queueBoard(viewerId, now),
     platform,
+    founding: foundingStats(),
+    spotlight: computeSpotlight(now),
     valueRead: { bands: computeTradeBands(), baselines: computeBaselines(now), timing: computeTiming(), choices: computeChoiceBands(), dropLinks: computeDropLinkStats() },
     serverTime: now,
   }
+}
+
+/** Evenzo Spotlight: real completed trades where at least one side is a Founding Trader, newest first. Empty until one completes. */
+function computeSpotlight(now: number): SpotlightTrade[] {
+  const codes = new Map<string, string>()
+  for (const s of state.stamps.values()) if (!codes.has(s.refId)) codes.set(s.refId, s.code)
+  const out: SpotlightTrade[] = []
+  for (const o of state.offers.values()) {
+    if (o.status !== 'accepted' || !o.completedAt) continue
+    const a = state.traders.get(o.fromId)
+    const b = state.traders.get(o.toId)
+    const fi = state.items.get(o.fromItemId)
+    const ti = state.items.get(o.toItemId)
+    if (!a || !b || !fi || !ti || (!a.foundingNumber && !b.foundingNumber)) continue
+    const spot = o.handoff?.spotId ? getSafeSpot(o.handoff.spotId) : undefined
+    out.push({
+      id: o.id, kind: 'offer', code: codes.get('o' + o.id.slice(0, 8)) ?? null, completedAt: o.completedAt,
+      areaName: spot ? areaNameOf(spot.area) : getNeighborhood(a.neighborhood)?.name ?? '',
+      a: { trader: summarize(a, now), gave: fi.title }, b: { trader: summarize(b, now), gave: ti.title },
+    })
+  }
+  for (const l of state.lots.values()) {
+    if (l.status !== 'accepted' || !l.completedAt) continue
+    const a = state.traders.get(l.takerId)
+    const b = state.traders.get(l.ownerId)
+    const c = state.clearouts.get(l.clearOutId)
+    if (!a || !b || !c || (!a.foundingNumber && !b.foundingNumber)) continue
+    const n = l.takerItemIds.length
+    out.push({
+      id: l.id, kind: 'lot', code: codes.get('l' + l.id.slice(0, 8)) ?? null, completedAt: l.completedAt, areaName: getNeighborhood(a.neighborhood)?.name ?? '',
+      a: { trader: summarize(a, now), gave: n + ' piece' + (n === 1 ? '' : 's') }, b: { trader: summarize(b, now), gave: 'the whole lot: ' + c.title },
+    })
+  }
+  return out.sort((x, y) => y.completedAt - x.completedAt).slice(0, 5)
 }
 
 function wantedBoard(viewerId: string | null, now: number, tagFor: (i: Item, c?: boolean) => ItemTag) {
@@ -2703,6 +2785,12 @@ function planCycle(d: Drop, entries: DropEntry[]): DropEntry[] {
   return order
 }
 
+/** First entry into every Drop: Founding Traders (#1..#50) slot ahead of non-founding traders; then the order people entered. */
+function orderDropEntries(d: Drop) {
+  const k = (e: DropEntry) => foundingKey(state.traders.get(e.traderId)?.foundingNumber)
+  d.entries.sort((a, b) => k(a) - k(b) || a.enteredAt - b.enteredAt)
+}
+
 function nameOf(id: string) {
   return state.traders.get(id)?.name ?? 'A trader'
 }
@@ -2910,6 +2998,7 @@ export function actOnDrop(traderId: string, dropId: string, input: Record<string
       throw new FloorError('This drop is themed ' + (getCategory(d.category)?.name ?? d.category) + ' — enter a piece from that category')
     }
     d.entries.push({ traderId, itemId: item.id, enteredAt: now, mySize: cleanText(input.mySize, 'Your size', 40), status: 'in' })
+    orderDropEntries(d)
     item.heldDropId = d.id
     closeOpenOffersOn(item.id, now)
     if (now >= d.opensAt && activeEntries(d).length >= 2) routeChain(d, now)
@@ -2980,7 +3069,8 @@ function dropBoard(viewerId: string | null, now: number, tagFor: (i: Item, c?: b
     if (d.status === 'closed' && !involved && now - (d.closedAt ?? 0) > 14 * DAY_MS) continue
     const host = state.traders.get(d.hostId)
     if (!host) continue
-    const entryViews: DropEntryView[] = d.entries
+    const entryViews: DropEntryView[] = [...d.entries]
+      .sort((a, b) => foundingKey(state.traders.get(a.traderId)?.foundingNumber) - foundingKey(state.traders.get(b.traderId)?.foundingNumber) || a.enteredAt - b.enteredAt)
       .map((e, i) => ({ e, i, t: state.traders.get(e.traderId), item: state.items.get(e.itemId) }))
       .filter((x) => x.t && x.item)
       .map((x) => ({
@@ -3162,6 +3252,7 @@ export function joinQueue(traderId: string, input: Record<string, unknown>) {
     id: randomUUID(),
     code: nextCode(state.queue.values(), scope, targetId),
     scope, targetId, targetTitle, area, traderId, offeredItemId,
+    priority: scope === 'drop' ? state.traders.get(traderId)?.foundingNumber ?? null : null,
     position: 0, status: 'waiting', slotMinutes: SLOT_MINUTES, joinedAt: now,
   }
   state.queue.set(ticket.id, ticket)
@@ -3241,7 +3332,7 @@ const PULSE_LIMIT = 60
 function pulseParty(t: Trader): PulseParty {
   const n = getNeighborhood(t.neighborhood)
   const b = getBorough(n?.borough ?? '')
-  return { id: t.id, name: t.name, areaName: n?.name ?? t.neighborhood, boroughId: n?.borough ?? '', boroughName: b?.name ?? '' }
+  return { id: t.id, name: t.name, areaName: n?.name ?? t.neighborhood, boroughId: n?.borough ?? '', boroughName: b?.name ?? '', foundingNumber: t.foundingNumber ?? null }
 }
 
 /** A real-time, newest-first activity stream built only from real events: completed trades, listings, drops / clear-outs, and new traders. */

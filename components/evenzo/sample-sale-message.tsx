@@ -1,5 +1,6 @@
 'use client'
 
+import { FoundingBadge } from './founding-badge'
 import { useState } from 'react'
 import { ChevronDown, Send } from 'lucide-react'
 import { startAuthentication } from '@simplewebauthn/browser'
@@ -31,7 +32,7 @@ export function SampleSaleMessenger({ floor, onChange, onNeedJoin, onNeedVerify 
   const areaName = BOROUGHS.find((b) => b.id === area)?.name ?? 'that area'
   const nearby = floor.directory
     .filter((i) => i.status === 'available' && !i.inDrop && getNeighborhood(i.owner.neighborhood)?.borough === area)
-    .sort((a, b) => Number(b.owner.online) - Number(a.owner.online) || (myItem ? Math.abs(a.valueRef - myItem.valueRef) - Math.abs(b.valueRef - myItem.valueRef) : 0))
+    .sort((a, b) => (a.owner.foundingNumber ?? 1e9) - (b.owner.foundingNumber ?? 1e9) || Number(b.owner.online) - Number(a.owner.online) || (myItem ? Math.abs(a.valueRef - myItem.valueRef) - Math.abs(b.valueRef - myItem.valueRef) : 0))
   const shown = nearby.slice(0, 12)
 
   function guard() {
@@ -131,7 +132,7 @@ export function SampleSaleMessenger({ floor, onChange, onNeedJoin, onNeedVerify 
                   const gap = myItem ? gapPctOf(myItem.valueRef, i.valueRef) : null
                   return (
                     <li key={i.id} data-testid="sample-sale-row" className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-surface p-3">
-                      <p className="break-words text-sm"><span className="font-semibold">{i.owner.name}</span>{i.owner.online ? ' · online' : ''} · {getNeighborhood(i.owner.neighborhood)?.name} · up for trade: <span className="text-live">{i.title}</span></p>
+                      <p className="break-words text-sm"><span className="font-semibold">{i.owner.name}</span>{i.owner.foundingNumber ? <> <FoundingBadge num={i.owner.foundingNumber} /></> : null}{i.owner.online ? ' · online' : ''} · {getNeighborhood(i.owner.neighborhood)?.name} · up for trade: <span className="text-live">{i.title}</span></p>
                       <p data-testid="sample-sale-tally" className="text-sm text-soft">Beck &amp; Becka tally: yours ref <span className="font-mono text-value">{myItem?.valueRef ?? '—'}</span> vs theirs ref <span className="font-mono text-value">{i.valueRef}</span>{gap === null ? ' · put an item up to read the balance' : ' · ' + gap + '% apart — ' + bandLabel(bandOf(gap))}</p>
                       <button type="button" disabled={busy !== null} onClick={() => void sendOne(i.id)} data-testid="sample-sale-send" className="flex min-h-11 items-center justify-center gap-2 rounded-lg border-2 border-offer px-3 text-sm font-semibold text-offer disabled:opacity-50">
                         <Send className="size-4" aria-hidden="true" /> {busy === i.id ? 'Sending…' : !me ? 'Get my Tag to message' : !me.tagVerified ? 'Verify to message' : 'Send to ' + i.owner.name}
@@ -203,6 +204,7 @@ function DropOfferCard({ offer, floor, onChange }: { offer: OfferView; floor: Fl
       <p className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
         <Avatar trader={offer.counterpart} size={24} />
         <span className="break-words font-semibold">{offer.counterpart.name}</span>
+        <FoundingBadge num={offer.counterpart.foundingNumber} />
         <span className="text-soft">· {offer.iAmInitiator ? 'you messaged them' : 'they messaged you'}</span>
         <span data-testid="drop-offer-state" className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', offer.status === 'accepted' ? 'bg-live/15 text-live' : open ? (offer.myTurn ? 'bg-offer/15 text-offer' : 'bg-secondary text-soft') : 'bg-secondary text-soft')}>
           {offer.status === 'accepted' ? (offer.completedAt ? 'Traded' : 'Accepted') : open ? (offer.myTurn ? 'Your answer' : 'Waiting on them') : 'Rejected'}

@@ -7,9 +7,18 @@ export const isActiveTicket = (t: QueueTicket) => ACTIVE_STATUSES.includes(t.sta
 
 export const queueKey = (scope: string, targetId: string) => scope + ':' + targetId
 
-/** Active tickets of one line, in the order people joined. */
+/**
+ * Line order: whoever is already called (Up Now / Checked In) keeps their turn; then Founding Traders (priority #1..#50,
+ * Drop lines only — first entry into every Sample Sale Drop); then everyone else in the order they joined.
+ */
+const calledRank = (t: QueueTicket) => (t.status === 'up_now' || t.status === 'checked_in' ? 0 : 1)
+export function lineOrder(a: QueueTicket, b: QueueTicket) {
+  return calledRank(a) - calledRank(b) || (a.priority ?? 1e9) - (b.priority ?? 1e9) || a.joinedAt - b.joinedAt || a.code.localeCompare(b.code)
+}
+
+/** Active tickets of one line, in line order (Founding Traders first on Drop lines, then join time). */
 export function lineOf(tickets: Iterable<QueueTicket>, scope: string, targetId: string) {
-  return [...tickets].filter((t) => t.scope === scope && t.targetId === targetId && isActiveTicket(t)).sort((a, b) => a.joinedAt - b.joinedAt || a.code.localeCompare(b.code))
+  return [...tickets].filter((t) => t.scope === scope && t.targetId === targetId && isActiveTicket(t)).sort(lineOrder)
 }
 
 /** Next code for a line: Q-001, Q-002, … (never reused inside one line). */
@@ -38,7 +47,7 @@ export function advanceQueues(state: { queue: Map<string, QueueTicket> }, now: n
     else lines.set(k, [t])
   }
   for (const line of lines.values()) {
-    line.sort((a, b) => a.joinedAt - b.joinedAt || a.code.localeCompare(b.code))
+    line.sort(lineOrder)
     for (let guard = 0; guard < line.length + 1; guard++) {
       const head = line[0]
       if (head && (head.status === 'up_now' || head.status === 'checked_in') && head.expiresAt != null && now >= head.expiresAt) {

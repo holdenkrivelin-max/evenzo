@@ -1,5 +1,6 @@
 'use client'
 
+import { FoundingBadge } from './founding-badge'
 import { useCallback, useEffect, useState } from 'react'
 import Image from 'next/image'
 import { ArrowLeftRight, ChevronLeft, LayoutGrid, MessageCircle, Plus, Radio, Search } from 'lucide-react'
@@ -175,7 +176,7 @@ export function AppShell() {
 
       {me && (
         <p className="px-4 pt-3 text-xs text-muted-foreground">
-          Trading in {getNeighborhood(me.neighborhood)?.name} · tag <span className="font-mono">{me.tag}</span>{' '}
+          <FoundingBadge num={me.foundingNumber} className="mr-1.5" />Trading in {getNeighborhood(me.neighborhood)?.name} · tag <span className="font-mono">{me.tag}</span>{' '}
           {me.tagVerified ? (
             <span className="text-live">· verified</span>
           ) : (
