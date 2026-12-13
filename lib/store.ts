@@ -998,24 +998,6 @@ export function ready() {
     rebuildStampIndex()
     backfillStamps()
     backfillFounding()
-    // One-time cleanup of the Dec 12 verification-walk test account "ColetteTwo" (owner-approved).
-    // Runs only if it is still the ONLY trader and the floor has no listings, offers or stamps.
-    const only = [...state.traders.values()]
-    if (
-      only.length === 1 &&
-      only[0].id === '54f0c5e5-9ec3-4a52-a915-db2e5288a234' &&
-      only[0].name === 'ColetteTwo' &&
-      only[0].tag === 'EVZ-6DE1-5CA7' &&
-      state.items.size === 0 &&
-      state.offers.size === 0 &&
-      state.stamps.size === 0
-    ) {
-      state.traders.clear()
-      state.sessions.clear()
-      state.feed = state.feed.filter((e) => e.actor?.id !== only[0].id && e.counterpart?.id !== only[0].id)
-      if (db.hasDb()) await db.saveState(serialize())
-      console.log('[evenzo] cleared test account ColetteTwo')
-    }
   })().catch((e) => {
     persistG.__evzLoaded = undefined
     throw e

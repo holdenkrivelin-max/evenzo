@@ -366,7 +366,7 @@ function EntryRow({ e, sample }: { e: DropEntryView; sample: boolean }) {
     <li className={cn('flex flex-col gap-2 rounded-lg border bg-surface p-3', e.mine ? 'border-offer/50' : 'border-border', e.status !== 'in' && 'opacity-60')}>
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="flex min-w-0 flex-col gap-1"><span className="font-mono text-value">Entry #{e.place} · {clock(e.enteredAt)}</span>{e.trader.foundingNumber ? <span data-testid="founding-first-entry" className="text-xs font-semibold text-[#FFC53D]">Founding Trader · First Entry</span> : null}</span>
-        <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"><Avatar trader={e.trader} size={24} /><span className="truncate">{e.mine ? 'You' : e.trader.name}{e.trader.tagVerified ? ' ✓' : ''}</span><PerkBadge tier={e.trader.consistencyTier} />{e.mine ? <FoundingBadge num={e.trader.foundingNumber} /> : <TraderItemsDropdown trader={e.trader} />}</span>
+        <span className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 text-xs text-muted-foreground"><Avatar trader={e.trader} size={24} /><span className="truncate">{e.mine ? 'You' : e.trader.name}{e.trader.tagVerified ? ' ✓' : ''}</span><PerkBadge tier={e.trader.consistencyTier} />{e.mine ? <FoundingBadge num={e.trader.foundingNumber} /> : <TraderItemsDropdown trader={e.trader} />}</span>
       </div>
       <div className="flex gap-3">
         {e.item.photoId && (

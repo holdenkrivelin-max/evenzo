@@ -140,7 +140,7 @@ export function WantedView({
                           )}
                           <div className="flex min-w-0 flex-1 flex-col">
                             <span className="truncate text-sm font-medium">{item.title}</span>
-                            <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Avatar trader={item.owner} size={20} /><span className="truncate">{item.owner.name} · {getNeighborhood(item.owner.neighborhood)?.name}</span><PerkBadge tier={item.owner.consistencyTier} /><TraderItemsDropdown trader={item.owner} /></span>
+                            <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"><Avatar trader={item.owner} size={20} /><span className="truncate">{item.owner.name} · {getNeighborhood(item.owner.neighborhood)?.name}</span><PerkBadge tier={item.owner.consistencyTier} /><TraderItemsDropdown trader={item.owner} /></span>
                           </div>
                           {offered ? (
                             <span className="text-xs text-live">Offer sent</span>

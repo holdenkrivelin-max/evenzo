@@ -242,7 +242,7 @@ function StampRow({ s }: { s: TradeStampView }) {
         <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold">{s.type}{s.first ? ' · First Trade Deal' : ''}</span>
       </p>
       <p className="break-words text-sm">Gave <span className="text-offer">{s.gave.join(', ')}</span> · got <span className="text-live">{s.got.join(', ')}</span></p>
-      <p className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+      <p className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
         {s.counterpart && <Avatar trader={s.counterpart} size={22} />}
         {s.counterpart && <TraderItemsDropdown trader={s.counterpart} />}
         <span className="min-w-0 break-words">with {s.counterpart?.name ?? s.counterpartName} · {hoodName(s.neighborhood)} · {dateLabel(s.stampedAt)}, {timeLabel(s.stampedAt)} ET</span>

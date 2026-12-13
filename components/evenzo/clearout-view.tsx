@@ -384,7 +384,7 @@ export function LotCard({ lot, floor, onChange }: { lot: LotView; floor: FloorPa
   return (
     <article className={cn('flex flex-col gap-3 rounded-xl border bg-card p-4', lot.status === 'accepted' ? 'border-live/50' : 'border-border')}>
       <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="flex items-center gap-2"><Avatar trader={lot.counterpart} size={28} /><LiveDot on={lot.counterpart.online} /><span className="font-medium">{lot.counterpart.name}</span><PerkBadge tier={lot.counterpart.consistencyTier} /><TraderItemsDropdown trader={lot.counterpart} /></span>
+        <span className="flex min-w-0 flex-wrap items-center gap-2"><Avatar trader={lot.counterpart} size={28} /><LiveDot on={lot.counterpart.online} /><span className="font-medium">{lot.counterpart.name}</span><PerkBadge tier={lot.counterpart.consistencyTier} /><TraderItemsDropdown trader={lot.counterpart} /></span>
         <span className="rounded-full bg-secondary px-2 py-1 text-xs">{lot.status === 'open' ? 'Whole lot' : lot.completedAt ? 'Lot traded' : lot.status === 'accepted' ? 'Lot swap' : 'Closed'}</span>
       </div>
       <p className="text-sm">Whole lot · <span className="font-medium">{lot.clearOutTitle}</span> · meet {meetLabel(lot.meetAt)}</p>

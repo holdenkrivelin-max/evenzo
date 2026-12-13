@@ -95,7 +95,7 @@ export function UpForTrade({ floor, onMessage, defaultOpen = false }: { floor: F
             <ul className="flex flex-col gap-3" data-testid="up-list">
               {groups.map((g) => (
                 <li key={g.owner.id} className="flex min-w-0 flex-col gap-2 rounded-lg bg-card p-3">
-                  <div className="flex min-w-0 items-center gap-2 text-sm">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
                     <Avatar trader={g.owner} size={28} />
                     <LiveDot on={g.owner.online} />
                     <span className="truncate font-semibold">{g.owner.name}</span>

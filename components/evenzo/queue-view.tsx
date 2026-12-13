@@ -67,7 +67,7 @@ function TicketRow({ t, busy, run, showControls }: { t: QueueTicketView; busy: b
   const left = t.expiresAt != null ? t.expiresAt - now : null
   return (
     <li data-testid="queue-ticket" data-code={t.code} data-status={t.status} className={cn('flex min-w-0 flex-col gap-2 rounded-lg border p-2', t.mine ? 'border-live/50 bg-live/5' : 'border-border bg-surface')}>
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <span className="font-mono text-xs text-value">{t.code}</span>
         <Avatar trader={t.trader} size={24} />
         <span className="min-w-0 flex-1 break-words text-sm font-medium">{t.mine ? 'You' : t.trader.name}</span>
